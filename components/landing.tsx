@@ -224,7 +224,7 @@ export async function Landing() {
               <br />
               <UiText text={"starts with a clearer view."} />
             </h2>
-            <p><UiText text={"Free includes unlimited projects, audits, and saved reports."} /></p>
+            <p><UiText text={"Free includes unlimited projects, scans, saved keywords and reports."} /></p>
           </div>
             <Link href={user?'/app':'/sign-up'} className="btn primary">
               {user?<UiText text={"Continue to your workspace"} />:<UiText text={"Create your free account"} />}

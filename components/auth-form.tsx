@@ -2,13 +2,17 @@
 import { UiText, useUiLanguage } from '@/components/ui-language';
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { ArrowRight, Eye, EyeSlash, SpinnerGap } from "@phosphor-icons/react";
 import {safeReturnPath} from '@/lib/workspace-routes';
 import {apiFetch} from '@/lib/api';
 export function AuthForm({ signup,returnTo='/app' }: { signup: boolean;returnTo?:string }) {
   const router = useRouter();
   const { t } = useUiLanguage();
+  const [next, setNext] = useState(safeReturnPath(returnTo));
+  useEffect(() => {
+    setNext(safeReturnPath(new URLSearchParams(window.location.search).get("next") ?? returnTo));
+  }, [returnTo]);
   const [error, setError] = useState(""),
     [pending, setPending] = useState(false),
     [visible, setVisible] = useState(false);
@@ -29,7 +33,7 @@ export function AuthForm({ signup,returnTo='/app' }: { signup: boolean;returnTo?
       });
       const data = await r.json();
       if (!r.ok) throw new Error(data.error);
-      router.replace(safeReturnPath(returnTo));
+      router.replace(next);
       router.refresh();
     } catch (e) {
       setError(
@@ -112,7 +116,7 @@ export function AuthForm({ signup,returnTo='/app' }: { signup: boolean;returnTo?
       </button>
       <p className="auth-switch">
         {signup ? <UiText text={"Already have an account?"} /> : <UiText text={"New to SiteRadar?"} />}{" "}
-        <Link href={(signup ? "/sign-in" : "/sign-up")+`?next=${encodeURIComponent(safeReturnPath(returnTo))}`}>
+        <Link href={(signup ? "/sign-in" : "/sign-up")+`?next=${encodeURIComponent(next)}`}>
           {signup ? <UiText text={"Log in"} /> : <UiText text={"Create a free account"} />}
         </Link>
       </p>

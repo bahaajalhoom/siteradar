@@ -40,7 +40,7 @@ export function AuthPage({ signup,returnTo }: { signup: boolean;returnTo?:string
         </div>
         <span>
           <ShieldCheck size={18} />
-          <UiText text={"Free includes unlimited projects and audits."} />
+          <UiText text={"Free includes one project and one scan."} />
         </span>
       </section>
       <section className="auth-panel">

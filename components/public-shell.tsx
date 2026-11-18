@@ -7,7 +7,7 @@ export async function PublicHeader({ active }: { active?: string }) {
   const user=await currentUser();
   return (
     <header className="public-header">
-      <Link href="/" className="public-brand">
+      <Link href="/" className="public-brand" dir="ltr">
         <Scan size={30} weight="bold" />
         SiteRadar<span>.</span>
       </Link>
@@ -27,8 +27,10 @@ export async function PublicHeader({ active }: { active?: string }) {
         </Link>
         <Link href="/about" aria-current={active==='about'?'page':undefined}><UiText text={"About"} /></Link>
       </nav>
-      <PublicAccount initialUser={user}/>
-      <LanguageSwitch />
+      <div className="public-header-actions">
+        <PublicAccount initialUser={user}/>
+        <LanguageSwitch />
+      </div>
     </header>
   );
 }

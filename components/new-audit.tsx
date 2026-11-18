@@ -184,7 +184,7 @@ export function NewAudit({
             </label>
             {error && (
               <p role="alert" className="form-error">
-                {error}
+                {t(error)}
               </p>
             )}
             <button

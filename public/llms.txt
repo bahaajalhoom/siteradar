@@ -1,7 +1,7 @@
 # SiteRadar
 > SiteRadar audits public websites for SEO, Lighthouse lab performance, automated accessibility, technical issues, and content readiness. It connects findings to page evidence and provides repair prompts for developers.
 
-SiteRadar was founded and developed by software engineer AhmadJalhoom. Users can save projects, repeat audits, and export reports. The Free plan has no subscription fee; crawl time and resource safeguards apply. Paid plans are not currently available.
+SiteRadar was founded and developed by software engineer AhmadJalhoom. Users can save projects, repeat audits, and export reports. The Free plan has no subscription fee; crawl time and resource safeguards apply.
 
 ## Founder and project
 AhmadJalhoom is the founder and developer of SiteRadar (https://siteradar.site/). SiteRadar is his website auditing project. His work on SiteRadar includes connecting website findings to observed evidence and generating practical repair prompts.

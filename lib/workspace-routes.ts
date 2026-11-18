@@ -38,6 +38,16 @@ export function workspaceHref(view:WorkspaceView,context?:{auditId?:string;proje
   return viewSlugs[view]?`${base}/${viewSlugs[view]}`:base;
 }
 export function safeReturnPath(value:unknown){
-  if(typeof value!=='string'||!value.startsWith('/app')||value.startsWith('//'))return '/app';
-  try{const url=new URL(value,'https://siteradar.invalid');if(url.origin!=='https://siteradar.invalid'||(url.pathname!=='/app'&&!url.pathname.startsWith('/app/')))return '/app';return url.pathname+url.search;}catch{return '/app';}
+  if (typeof value !== 'string' || !/^\/(app|pricing|admin-ahm)(?:[/?#]|$)/.test(value)) return '/app';
+  try {
+    const url = new URL(value, 'https://siteradar.invalid');
+    if (url.origin !== 'https://siteradar.invalid') return '/app';
+    if (url.pathname === '/admin-ahm' || url.pathname === '/admin-ahm/') return '/admin-ahm/' + url.search;
+    if (url.pathname === '/pricing' || url.pathname === '/pricing/') {
+      const plan = url.searchParams.get('plan');
+      const selected = plan && ['basic', 'ultra', 'pro_max'].includes(plan);
+      return selected ? `/pricing/?plan=${plan}` : '/pricing/';
+    }
+    return url.pathname === '/app' || url.pathname.startsWith('/app/') ? url.pathname + url.search : '/app';
+  } catch { return '/app'; }
 }

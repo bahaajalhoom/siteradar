@@ -150,8 +150,7 @@ export function IntegrationsPanel({ demo = false }: { demo?: boolean }) {
           >
             SerpApi account
           </a>
-          , get your key, and paste it here. Provider charges are separate from
-          the unlimited Free plan.
+          , get your key, and paste it here. The search provider may charge separately.
         </p>
         <label>
           <UiText text={"SerpApi API key"} />

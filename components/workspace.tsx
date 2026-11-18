@@ -397,7 +397,7 @@ export function Workspace({
       created(data.data);
       toast.success("Audit started with your saved settings.");
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Could not start audit.");
+      toast.error(t(e instanceof Error ? e.message : "Could not start audit."));
     } finally {
       setRerunning(false);
     }
@@ -418,7 +418,7 @@ export function Workspace({
       <div className="public-site">
         <Toaster position="bottom-right" richColors closeButton />
         <header className="public-header">
-          <Link className="public-brand" href="/">
+          <Link className="public-brand" href="/" dir="ltr">
             <Scan size={28} />
             SiteRadar.
           </Link>
@@ -426,10 +426,12 @@ export function Workspace({
             <Link href="/pricing"><UiText text={"Free · Unlimited"} /></Link>
             <Link href="/docs"><UiText text={"Docs"} /></Link>
           </nav>
-          <button className="btn" onClick={signOut}>
-            <UiText text={"Sign out"} />
-          </button>
-          <LanguageSwitch />
+          <div className="public-header-actions">
+            <button className="btn" onClick={signOut}>
+              <UiText text={"Sign out"} />
+            </button>
+            <LanguageSwitch />
+          </div>
         </header>
         <main className="public-container">
           <div className="workspace-empty">
@@ -576,7 +578,7 @@ export function Workspace({
               <UiText text={"Docs"} />
             </Link>
             <Link href="/pricing">
-              <UiText text={"Free · Unlimited"} />
+              <UiText text="Pricing" />
               <ArrowUpRight size={14} />
             </Link>
           </div>
@@ -592,7 +594,7 @@ export function Workspace({
             <div>
               <strong><bdi>{user?.name ?? t("Example visitor")}</bdi></strong>
               <span>
-                {demo ? <UiText text={"Example workspace"} /> : <UiText text={"Free plan · Unlimited"} />}
+                {demo ? <UiText text="Example workspace" /> : <UiText text="Free plan · Unlimited" />}
               </span>
             </div>
             {user && (
@@ -1812,7 +1814,7 @@ export function Workspace({
               />
               <div className="account-actions">
                 <Link className="btn" href="/pricing">
-                  Free · Unlimited plan
+                  <UiText text="Pricing" />
                 </Link>
                 <Link className="btn" href="/docs/account-and-security">
                   <UiText text={"Account & security"} />
@@ -1890,8 +1892,8 @@ export function Workspace({
               <h3>Your workspace is local</h3>
               <p>
                 Reports are saved to your account on this server. Sessions
-                protect access to your projects. Free is unlimited; paid plans
-                are coming soon. Sharing and scheduled scans are not available.
+                protect access to your projects. Visit Pricing to view plans and
+                manage your subscription.
               </p>
             </div>
           </Dialog.Content>
@@ -2033,8 +2035,7 @@ function Settings({
         <div className="notice">
           <ShieldCheck size={19} />
           <p>
-            Your workspace uses an unlimited Free account. Saved projects and
-            reports are private to your account.
+            Saved projects and reports are private to your account.
           </p>
         </div>
         <button className="btn primary">

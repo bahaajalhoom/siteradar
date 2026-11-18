@@ -2,6 +2,23 @@
 .public-eyebrow { display: inline-block; font-family: var(--font-mono); font-size: 10px; letter-spacing: 1.5px; color: #637d50; margin-bottom: 22px; }
 .public-site { background: #f8faf5; }
 .public-site .public-header { max-width: 1280px; padding-inline: 40px; }
+.public-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+.public-header-actions > .language-switch,
+.public-header .public-auth > :is(a, button) { flex-shrink: 0; }
+.public-header .public-auth { min-width: 0; }
+.public-header .public-account-name {
+  max-width: 12ch;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.public-header > .public-brand { white-space: nowrap; }
+.public-header > nav a { white-space: nowrap; }
 .public-site .public-footer { max-width: 1280px; padding-block: 40px; }
 .public-site .public-footer > nav { flex-wrap: wrap; gap: 14px 24px; }
 .public-site .public-page-title { padding: 76px 0 48px; margin: 0; max-width: 920px; }
@@ -85,6 +102,22 @@
 .auth-page .auth-form input { border-radius: 7px; background: #fff; }
 .auth-page .auth-form > .btn { border-radius: 7px; }
 @media (max-width: 1000px) {
+  .public-site .public-header {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    height: auto;
+    min-height: 0;
+    gap: 12px;
+    padding-block: 14px 0;
+  }
+  .public-header > nav {
+    grid-column: 1 / -1;
+    order: 3;
+    justify-content: center;
+    flex-wrap: wrap;
+    padding-block: 0 14px;
+  }
+  .public-header .public-account-name { display: none; }
   .public-site .docs-layout { gap: 30px; grid-template-columns: 200px minmax(0, 1fr); }
   .public-site .pricing-grid { grid-template-columns: 1fr 1fr; }
   .auth-page .auth-story, .auth-page .auth-panel { padding-inline: 32px; }
@@ -122,3 +155,12 @@
   .auth-page .auth-panel > div { padding-block: 34px; }
   .auth-page .auth-panel h2 { font-size: 29px; }
 }
+
+@media (max-width: 480px) {
+  .public-header-actions { display: contents; }
+  .public-header-actions > .language-switch { grid-column: 2; grid-row: 1; }
+  .public-header-actions > :not(.language-switch) { grid-column: 1 / -1; justify-self: center; }
+  .public-site .public-header { padding-inline: 16px; }
+}
+
+.public-site .free-pricing-grid { max-width: 560px; grid-template-columns: minmax(0, 1fr); }

@@ -41,7 +41,7 @@ export const docs = [
       },
       {
         title: "Unlimited Free",
-        body: "Free has no quotas on projects, audit runs, saved keywords, or report history. All-pages crawls still have configurable technical resource and time safeguards, shown as crawl safety bounds rather than paid-plan limits.",
+        body: "Free includes unlimited projects, scans, saved keywords and reports. Crawl time and resource safeguards apply to keep the service available.",
       },
     ],
   },

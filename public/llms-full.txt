@@ -26,5 +26,5 @@ Users can save keywords or review initial phrases extracted from page titles and
 Source: https://siteradar.site/docs/search-rankings/
 
 ## Availability and pricing
-The current Free plan includes unlimited projects, audits, history, and saved keywords, subject to crawl time and resource safeguards. No credit card is required. Basic, Pro, and Max are described as future plans; their prices and features are not announced. External search-data providers may charge separately.
+SiteRadar is free ($0) with unlimited projects, scans, saved keywords and reports. Crawl time and resource safeguards apply to keep the service available. External search-data providers may charge separately.
 Source: https://siteradar.site/pricing/
