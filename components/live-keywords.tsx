@@ -1,16 +1,20 @@
 import { UiText } from '@/components/ui-language';
+import { previousKeywordPositions } from "@/lib/search-insights";
 import type { Audit } from "@/lib/types";
 import { SemanticReviewPanel } from './semantic-review';
 import { MagnifyingGlass, ArrowRight, ArrowSquareOut, GearSix } from "@phosphor-icons/react";
 export function LiveKeywords({
   audit,
+  history,
   onConnect,
   onEdit,
 }: {
   audit: Audit;
+  history: Audit[];
   onConnect: () => void;
   onEdit: () => void;
 }) {
+  const previousPositions = previousKeywordPositions(audit, history);
   const checked = audit.rankings?.filter((r) => !r.error) ?? [];
   const found = checked.filter((r) => r.position !== null);
   return (
@@ -20,7 +24,7 @@ export function LiveKeywords({
         <div>
           <h2><UiText text={"Google search visibility"} /></h2>
           <p>
-            Google · {audit.config.country} · {audit.config.language} ·{" "}
+            Google · {[audit.config.city, audit.config.country].filter(Boolean).join(", ")} · {audit.config.language} ·{" "}
             {audit.config.device}
           </p>
         </div>
@@ -75,6 +79,7 @@ export function LiveKeywords({
             <tr>
               <th><UiText text={"Keyword"} /></th>
               <th><UiText text={"Observed position"} /></th>
+              <th><UiText text="Change since previous check" /></th>
               <th><UiText text={"Observed depth"} /></th>
               <th><UiText text={"Result / status"} /></th>
             </tr>
@@ -82,6 +87,8 @@ export function LiveKeywords({
           <tbody>
             {audit.config.keywords.map((phrase) => {
               const r = audit.rankings?.find((x) => x.phrase === phrase);
+              const previous = previousPositions.get(phrase);
+              const change = previous?.position != null && r?.position != null ? previous.position - r.position : null;
               return (
                 <tr key={phrase}>
                   <td>
@@ -156,6 +163,17 @@ export function LiveKeywords({
                           ))}
                         </ol>
                       </details>
+                    )}
+                  </td>
+                  <td>
+                    {!previous || change === null ? "—" : (
+                      <>
+                        <bdi>{change > 0 ? "+" : ""}{change}</bdi>
+                        <span className="table-sub">
+                          <UiText text="Previous position" /> <bdi>#{previous.position}</bdi>
+                          {" · "}{new Date(previous.checkedAt).toLocaleDateString()}
+                        </span>
+                      </>
                     )}
                   </td>
                   <td>

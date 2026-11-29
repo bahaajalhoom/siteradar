@@ -54,7 +54,7 @@ export async function checkRankings(
       gl: countries[config.country] ?? "us",
       hl: languages[config.language] ?? "en",
       device: config.device.toLowerCase(),
-      location: config.country,
+      location: config.city ? `${config.city}, ${config.country}` : config.country,
       google_domain: "google.com",
       api_key: key,
     });
@@ -92,7 +92,7 @@ export async function checkRankings(
         results,
         checkedAt: new Date().toISOString(),
         context: {
-          requestedLocation: config.country,
+          requestedLocation: query.get("location") ?? config.country,
           locationUsed: data.search_parameters?.location_used,
           googleDomain: data.search_parameters?.google_domain ?? "google.com",
           queryDisplayed: data.search_information?.query_displayed,

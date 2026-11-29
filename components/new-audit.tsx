@@ -41,6 +41,7 @@ export function NewAudit({
         body: JSON.stringify({
           url,
           country: fd.get("country"),
+          city: String(fd.get("city") ?? "").trim() || undefined,
           language: fd.get("language"),
           device: fd.get("device"),
           maxPages: Number(fd.get("maxPages")),
@@ -127,6 +128,10 @@ export function NewAudit({
                 </select>
               </label>
             </div>
+            <label>
+              <UiText text="Search city (optional)" />
+              <input name="city" maxLength={100} defaultValue={initialConfig?.city ?? ""} />
+            </label>
             <div className="form-grid">
               <label>
                 <UiText text={"Device context"} />

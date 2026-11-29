@@ -1,4 +1,6 @@
+import { checkArabicHtml } from "./arabic-checks.ts";
 import { load } from "cheerio";
+import { createHash } from "node:crypto";
 import type { AuditPage, Finding, Category, Severity } from "../lib/types";
 export function analyzeHtml(html: string, url: string, status: number) {
   const $ = load(html);
@@ -171,6 +173,11 @@ export function analyzeHtml(html: string, url: string, status: number) {
     .get();
   $("script,style,noscript").remove();
   const text = $("body").text().replace(/\s+/g, " ").trim();
+  if (status >= 200 && status < 300) checkArabicHtml($, title, text, url, canonical, add);
+  const main = $("main, [role=main]").first().clone();
+  main.find("nav, footer, aside, [hidden]").remove();
+  const mainText = main.text().normalize("NFC").replace(/\s+/g, " ").trim();
+  const contentFingerprint = mainText.length >= 200 ? createHash("sha256").update(mainText).digest("hex") : null;
   const page: AuditPage = {
     url,
     status,
@@ -183,7 +190,7 @@ export function analyzeHtml(html: string, url: string, status: number) {
     indexable: status >= 200 && status < 300 && !/\bnoindex\b/i.test(robots),
     schema,
   };
-  return { page, findings, links };
+  return { page, findings, links, contentFingerprint };
 }
 export function scoreCategory(
   findings: Finding[],

@@ -2,6 +2,7 @@ import robotsParser from "robots-parser";
 import { claimAudit, getAudit, saveAudit, db } from "./db.ts";
 import { safeFetch, validateTarget } from "./safe-fetch.ts";
 import { analyzeHtml, scoreCategory } from "./checks.ts";
+import { collectCrawlInsights, collectSitemapPages } from "./crawl-insights.ts";
 import { categories, type Audit } from "../lib/types.ts";
 import { startAuditBrowser } from "./browser-audit.ts";
 import { checkRankings } from "./rankings.ts";
@@ -73,18 +74,30 @@ async function run(a: Audit) {
       a.config.maxPages || 10000,
       Number(process.env.CRAWLER_MAX_PAGES) || 10000,
     );
+    const deadline = started + (Number(process.env.CRAWLER_MAX_SECONDS) || 300) * 1000;
+    const canCrawl = (url: string) => robots.isAllowed(url, "SiteRadar") === true;
+    const readSitemap = async (url: string) => {
+      if (Date.now() >= deadline || getAudit(a.id)?.status === "cancelled" || !canCrawl(url)) return null;
+      const response = await safeFetch(url, origin, 0, canCrawl).catch(() => null);
+      return response && response.status >= 200 && response.status < 300 ? response.body : null;
+    };
+    const sitemapUrl = `${origin}/sitemap.xml`;
+    const rootSitemap = limit > 1 ? await readSitemap(sitemapUrl) : null;
+    const sitemap = rootSitemap
+      ? await collectSitemapPages([{ url: sitemapUrl, content: rootSitemap }], origin, limit, readSitemap)
+      : new Set<string>();
+    const sitemapQueue = sitemap.values();
+    const crawlInsights = collectCrawlInsights(start.href, sitemap);
     while (
-      queue.length &&
-      a.pages.length < limit &&
-      Date.now() - started <
-        (Number(process.env.CRAWLER_MAX_SECONDS) || 300) * 1000
+      a.pages.length < limit && Date.now() < deadline
     ) {
       if (getAudit(a.id)?.status === "cancelled") {
         a.status = "cancelled";
         event(a, "Scan cancelled; partial observations preserved.");
         return;
       }
-      const target = queue.shift()!;
+      const target = queue.shift() ?? sitemapQueue.next().value;
+      if (!target) break;
       if (seen.has(target)) continue;
       seen.add(target);
       if (!robots.isAllowed(target, "SiteRadar")) {
@@ -93,7 +106,8 @@ async function run(a: Audit) {
       }
       event(a, `Fetching ${new URL(target).pathname}`);
       try {
-        const response = await safeFetch(target, origin);
+        const response = await safeFetch(target, origin, 0, canCrawl);
+        crawlInsights.recordResponse(target, response);
         if (!String(response.headers["content-type"]).includes("text/html")) {
           event(a, "Skipped a non-HTML response.");
           continue;
@@ -111,6 +125,10 @@ async function run(a: Audit) {
           }
         }
         const result = analyzeHtml(html, response.url, response.status);
+        result.page.linkCounts = crawlInsights.recordPage({
+          url: result.page.url, indexable: result.page.indexable, links: result.links,
+          contentFingerprint: result.contentFingerprint,
+        });
         a.pages.push(result.page);
         a.findings.push(...result.findings);
         if (a.pages.length === 1 && !a.config.keywords.length) {
@@ -204,6 +222,7 @@ async function run(a: Audit) {
           : "Keywords saved. Connect SerpApi to measure search positions.",
       );
     }
+    a.findings.push(...crawlInsights.findings());
     const grouped = new Map<string, (typeof a.findings)[number]>();
     for (const finding of a.findings) {
       const existing = grouped.get(finding.rule);
@@ -212,7 +231,7 @@ async function run(a: Audit) {
         existing.evidence += `\n${finding.pages[0]}: ${finding.evidence}`;
       } else grouped.set(finding.rule, { ...finding });
     }
-    a.findings = [...grouped.values()];
+    a.findings = [...grouped.values()].map(finding => ({ ...finding, pages: [...new Set(finding.pages)] }));
     const severity = ["Critical", "High", "Medium", "Low"];
     a.findings.sort(
       (x, y) => severity.indexOf(x.severity) - severity.indexOf(y.severity),

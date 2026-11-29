@@ -61,10 +61,17 @@ import {
 import { ScoreRing } from "./score-ring";
 import { HealthChart } from "./project-chart";
 import { NewAudit } from "./new-audit";
+import { ClientReportAccess } from "./client-report-access";
+import { SeoDraftPanel } from "./seo-draft-panel";
+import { ProReportTools } from "./pro-report-tools";
+import { ProjectMonitoring, MonitoringChanges } from "./project-monitoring";
+import { GoogleSearchPanel } from "./google-search-panel";
 import { IntegrationsPanel } from "./integrations-panel";
 import { PerformancePanel } from "./performance-panel";
 import { LiveKeywords } from "./live-keywords";
 import { LiveCompetitors } from "./live-competitors";
+import { BacklinkIntelligence } from "./backlink-intelligence";
+import { SearchInsights } from "./search-insights";
 import { DiscoveryFiles, PositiveSignals } from "./audit-evidence";
 import { SemanticReviewPanel } from './semantic-review';
 import {apiFetch} from "@/lib/api";
@@ -655,6 +662,13 @@ export function Workspace({
                   ? "You’re viewing the example report. Run an audit to collect your own evidence."
                   : audit.events.at(-1)?.message}
               </p>
+              {history.filter(report => report.monitoringChanges?.length).slice(0, 3).map(report => (
+                <Link key={report.id} className="text-link"
+                  href={workspaceHref("Overview", { auditId: report.id, scope: "audit" })}
+                  onClick={() => setNotifications(false)}>
+                  <bdi>{report.name}</bdi> · {report.monitoringChanges!.length} <UiText text="Monitoring changes" />
+                </Link>
+              ))}
               <button
                 className="text-link"
                 onClick={() => {
@@ -755,6 +769,11 @@ export function Workspace({
                         {f === "PDF" && <small><UiText text={"Print to PDF"} /></small>}
                       </button>
                     ))}
+                    {!demo && user && (
+                      <button onClick={() => { setExportOpen(false); navigate("Fix prompt"); }}>
+                        <UiText text="Branded report" />
+                      </button>
+                    )}
                   </div>
                 )}
               </div>
@@ -968,6 +987,9 @@ export function Workspace({
               )}
             </>
           )}
+          {view === "Overview" && !demo && audit.projectId && <ClientReportAccess key={`report-access-${audit.projectId}`} projectId={audit.projectId} />}
+          {view === "Overview" && !demo && audit.projectId && <ProjectMonitoring key={`monitoring-${audit.projectId}`} projectId={audit.projectId} />}
+          {view === "Overview" && !demo && <MonitoringChanges audit={audit} />}
           {view === "Overview" && (
             <>
               <section className="overview-summary">
@@ -1429,6 +1451,8 @@ export function Workspace({
                       <th>HTTP</th>
                       <th><UiText text={"Index directive"} /></th>
                       <th><UiText text={"Words"} /></th>
+                      <th><UiText text="Internal links" /></th>
+                      <th><UiText text="External links" /></th>
                       <th><UiText text={"Findings"} /></th>
                     </tr>
                   </thead>
@@ -1467,6 +1491,8 @@ export function Workspace({
                             </span>
                           </td>
                           <td>{p.words.toLocaleString("en-GB")}</td>
+                          <td>{p.linkCounts?.internal ?? "—"}</td>
+                          <td>{p.linkCounts?.external ?? "—"}</td>
                           <td>
                             <button
                               className="issue-link"
@@ -1570,6 +1596,7 @@ export function Workspace({
                 <>
                   <LiveKeywords
                     audit={audit}
+                    history={history}
                     onConnect={() => navigate("Integrations")}
                     onEdit={configure}
                   />
@@ -1577,6 +1604,7 @@ export function Workspace({
               )}
             </section>
           )}
+          {view === "Keywords" && <SearchInsights audit={audit} kind="overlap" />}
           {view === "Competitors" && (
             <section className="panel report-panel">
               <div className="section-heading">
@@ -1677,11 +1705,16 @@ export function Workspace({
               ) : (
                 <LiveCompetitors
                   audit={audit}
+                  history={history}
                   onConnect={() => navigate("Integrations")}
                 />
               )}
             </section>
           )}
+          {view === "Competitors" && <SearchInsights audit={audit} kind="opportunities" />}
+          {view === "Competitors" && !demo && audit.id !== "empty" && <BacklinkIntelligence key={audit.url} projectUrl={audit.url} />}
+          {view === "Fix prompt" && !demo && user && <SeoDraftPanel audit={audit} />}
+          {view === "Fix prompt" && !demo && user && audit.id !== "empty" && <ProReportTools audit={audit} userId={user.id} />}
           {view === "Fix prompt" && (
             <div className="prompt-layout">
               <section className="panel prompt-options">
@@ -1805,6 +1838,7 @@ export function Workspace({
             </section>
           )}
           {view === "Integrations" && <IntegrationsPanel demo={demo} />}
+          {view === "Integrations" && !demo && <GoogleSearchPanel projectUrl={audit.id === "empty" ? undefined : audit.url} />}
           {view === "Settings" && (
             <>
               <Settings

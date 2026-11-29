@@ -1,11 +1,14 @@
+import { compareSearchCompetitors } from '@/lib/search-insights';
 import { UiText } from '@/components/ui-language';
 import type { Audit } from "@/lib/types";
 import { ChartPieSlice, ArrowRight } from "@phosphor-icons/react";
 export function LiveCompetitors({
   audit,
+  history,
   onConnect,
 }: {
   audit: Audit;
+  history: Audit[];
   onConnect: () => void;
 }) {
   const map = new Map<
@@ -33,6 +36,7 @@ export function LiveCompetitors({
   const competitors = [...map.values()]
     .sort((a, b) => b.appearances - a.appearances)
     .slice(0, 20);
+  const benchmark = compareSearchCompetitors(audit, history, competitors.map(competitor => competitor.domain));
   return competitors.length ? (
     <>
       <div className="measurement-note">
@@ -70,6 +74,27 @@ export function LiveCompetitors({
           </tbody>
         </table>
       </div>
+      {benchmark && (
+        <section>
+          <div className="section-heading">
+            <div>
+              <h2><UiText text="Competitor changes" /></h2>
+              <p><UiText text="Matched queries" /> · {benchmark.queries} · <bdi>{benchmark.previousAt.slice(0, 10)}</bdi></p>
+            </div>
+          </div>
+          <div className="table-scroll">
+            <table>
+              <thead><tr><th><UiText text="Domain" /></th><th><UiText text="Earlier appearances" /></th><th><UiText text="Current appearances" /></th><th><UiText text="Mean position change" /></th></tr></thead>
+              <tbody>{benchmark.rows.map(row => (
+                <tr key={row.domain}>
+                  <td><bdi>{row.domain}</bdi></td><td>{row.before}</td><td>{row.after}</td>
+                  <td><bdi>{row.averageChange === null ? "—" : `${row.averageChange > 0 ? "+" : ""}${row.averageChange.toFixed(1)}`}</bdi></td>
+                </tr>
+              ))}</tbody>
+            </table>
+          </div>
+        </section>
+      )}
     </>
   ) : (
     <div className="empty-state">

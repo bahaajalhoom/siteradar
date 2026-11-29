@@ -40,6 +40,10 @@ export const docs = [
         body: "Only authorized public HTTPS pages are crawled. Robots.txt is respected, and off-origin navigation is blocked. Cancel stops additional work and preserves collected observations. An in-flight browser check may take a moment to close.",
       },
       {
+        title: "Crawl link and content evidence",
+        body: "Pages shows counts of distinct internal and external link destinations. Issues reports internal links to observed 404 or 410 responses, redirect chains, identical main text, and fetched pages listed in a URL sitemap with no inbound link observed. A sitemap index is followed up to two levels and six same-origin child sitemap reads within the crawl budget. Findings cover the pages collected within the crawl limits. External link destinations are counted from the page HTML.",
+      },
+      {
         title: "Unlimited Free",
         body: "Free includes unlimited projects, scans, saved keywords and reports. Crawl time and resource safeguards apply to keep the service available.",
       },
@@ -101,6 +105,18 @@ export const docs = [
         title: "Search competitors",
         body: "Competitors are grouped from the domains returned for the same queries. The comparison shows shared-query appearances and average observed result position. It does not invent competitor SEO scores or claim to know why Google ranked a page.",
       },
+      {
+        title: "Compare search snapshots",
+        body: "Keywords shows position changes from the previous comparable audit and lists distinct pages from your site that appeared for the same query. Competitors highlights the highest observed rival for queries where it outranked your site. These observations depend on the results collected for each query.",
+      },
+      {
+        title: "Scheduled monitoring and location",
+        body: "Choose a daily, seven-day, or 30-day audit schedule on the project overview. Scheduled keyword reports consume your connected SerpApi credits when a personal key is saved. Choose an optional city under Scan settings. The audit compares observed status, meta tags, noindex, and ranking changes and links to the comparison from workspace activity.",
+      },
+      {
+        title: "Compare backlink exports",
+        body: "In Competitors, import CSVs with source and target URL columns for your project, a previous snapshot, or a competitor. New and lost entries reflect the supplied snapshots. The comparison uses the rows in your exports and does not query a live backlink index.",
+      },
     ],
   },
   {
@@ -108,6 +124,10 @@ export const docs = [
     title: "Reports & repair prompts",
     description: "Keep the evidence connected to the work.",
     sections: [
+      {
+        title: "Branded and shared reports",
+        body: "Open Export report and choose Branded report to prepare a client copy with your name or logo, then print to PDF or download HTML. In a project’s Overview, create a report key to give the holder read-only access to recent audit summaries. Paste the key into the client report page. Owners can revoke keys from the project.",
+      },
       {
         title: "Investigate a finding",
         body: "Open an issue to see its rule, severity, evidence, affected URLs, and suggested next step. Filter by category, severity, or URL to focus on a page or a class of issues.",

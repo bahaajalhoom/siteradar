@@ -23,6 +23,7 @@ export type AuditPage = {
   description: string;
   h1: string[];
   canonical: string;
+  linkCounts?: { internal: number; external: number };
   words: number;
   issues: number;
   indexable: boolean;
@@ -32,6 +33,7 @@ export type Project = {id:string;name:string;origin:string;config:AuditConfig;cr
 export type AuditConfig = {
   url: string;
   country: string;
+  city?: string;
   language: string;
   device: string;
   maxPages: number;
@@ -75,6 +77,13 @@ export type PerformanceReport = {
   warnings: string[];
 };
 export type Audit = {
+  scheduled?: boolean;
+  monitoringChanges?: {
+    kind: "missing" | "noindex" | "title" | "description" | "rank" | "rank-missing";
+    subject: string;
+    before?: string;
+    after?: string;
+  }[];
   semanticReview?: {
     status: 'completed' | 'failed' | 'disabled'; model: string; reviewedAt: string;
     summary?: string; error?: string; rejectedItems?: number; totalKeywords?: number;
