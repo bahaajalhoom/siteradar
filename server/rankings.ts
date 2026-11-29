@@ -2,6 +2,8 @@ import type { AuditConfig, RankRecord } from "../lib/types";
 import { getSecret } from "./secrets.ts";
 import { z } from "zod";
 const resultSchema = z.object({
+  related_searches: z.array(z.object({ query: z.string() }).catch({ query: "" })).catch([]).optional(),
+  related_questions: z.array(z.object({ question: z.string() }).catch({ question: "" })).catch([]).optional(),
   organic_results: z
     .array(
       z.object({
@@ -86,6 +88,8 @@ export async function checkRankings(
       );
       records.push({
         phrase,
+        relatedSearches: data.related_searches?.map(row => row.query.trim().slice(0, 200)).filter(Boolean).slice(0, 12),
+        relatedQuestions: data.related_questions?.map(row => row.question.trim().slice(0, 200)).filter(Boolean).slice(0, 12),
         position: match?.position ?? null,
         url: match?.url ?? null,
         searched: results.length,

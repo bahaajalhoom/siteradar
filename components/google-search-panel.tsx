@@ -2,6 +2,8 @@
 
 import { useEffect, useState, type FormEvent } from "react";
 import { apiFetch } from "@/lib/api";
+import { diagnoseDecline, type SearchMetrics, type SearchReport, type SearchRow } from "@/lib/diagnosis/decline";
+import type { Audit } from "@/lib/types";
 import { UiText, useUiLanguage } from "./ui-language";
 
 const prefix = "/api/pro/google";
@@ -20,20 +22,9 @@ type Service = "search" | "analytics";
 type Connection = { granted: boolean; propertyId: string | null };
 type Status = { configured: boolean; connected: boolean; searchConsole: Connection; analytics: Connection };
 type Properties = { properties: { id: string; label: string }[]; truncated?: boolean };
-type DateRange = { startDate: string; endDate: string };
-type SearchMetrics = { clicks: number; impressions: number; ctr: number; position: number | null };
 type Comparison<T> = { current: T | null; previous: T | null };
-type SearchRow = Comparison<SearchMetrics> & { key: string };
 type Breakdown = "device" | "country";
 type SearchBreakdownReport = { propertyId: string; breakdown: Breakdown; topRows: number; rows: SearchRow[] };
-type SearchReport = {
-  propertyId: string;
-  periods: { current: DateRange; previous: DateRange };
-  topRows: number;
-  totals: Comparison<SearchMetrics>;
-  pages: SearchRow[];
-  queries: SearchRow[];
-};
 type AnalyticsMetrics = Record<
   "activeUsers" | "sessions" | "engagedSessions" | "engagementRate" | "screenPageViews" | "keyEvents",
   number | null
@@ -177,12 +168,6 @@ function SearchBreakdown({ dimension, rows, open }: { dimension: "Page" | "Query
 }
 
 function SearchOpportunities({ report }: { report: SearchReport }) {
-  const losses = report.pages.flatMap(row => {
-    if (!row.current || !row.previous?.clicks) return [];
-    const drop = row.previous.clicks - row.current.clicks;
-    const fraction = drop / row.previous.clicks;
-    return fraction >= 0.3 ? [{ url: row.key, drop, fraction }] : [];
-  }).sort((a, b) => b.drop - a.drop).slice(0, 10);
   const drops = report.queries.flatMap(row => {
     const before = row.previous?.position;
     const after = row.current?.position;
@@ -199,13 +184,6 @@ function SearchOpportunities({ report }: { report: SearchReport }) {
     row.position != null && row.position >= 5 && row.position <= 20).slice(0, 10);
   return (
     <div className="grid gap-3 md:grid-cols-2">
-      <section className="rounded-md border border-[var(--border)] p-3">
-        <h3><UiText text="Pages losing clicks" /></h3>
-        <p className="muted"><UiText text="At least 30% fewer clicks across comparable periods." /></p>
-        {losses.length ? <ul>{losses.map(({ url, drop, fraction }) => (
-          <li key={url} className="wrap-anywhere"><bdi>{url}</bdi> · <bdi>−{drop} ({display(fraction, true)})</bdi> <UiText text="Clicks" /></li>
-        ))}</ul> : <p><UiText text="No qualifying pages in the returned rows." /></p>}
-      </section>
       <section className="rounded-md border border-[var(--border)] p-3">
         <h3><UiText text="Queries to review for CTR" /></h3>
         <p className="muted"><UiText text="Positions 5–20 with at least 100 impressions and CTR below 2%." /></p>
@@ -230,7 +208,92 @@ function SearchOpportunities({ report }: { report: SearchReport }) {
   );
 }
 
-function SearchResults({ report }: { report: SearchReport }) {
+const signalLabels = {
+  impressions: "Fewer impressions",
+  ctr: "Lower click-through rate",
+  position: "Worse average position",
+} as const;
+type Diagnosis = ReturnType<typeof diagnoseDecline>;
+const diagnosisLimit = 10;
+
+function DeclineSignals({ signals }: { signals: NonNullable<Diagnosis["total"]>["signals"] }) {
+  return signals.length
+    ? <ul>{signals.map(signal => <li key={signal}><UiText text={signalLabels[signal]} /></li>)}</ul>
+    : <p><UiText text="The available impression, CTR, and position comparisons show no decline." /></p>;
+}
+
+function DeclineDiagnosis({ diagnosis }: { diagnosis: Diagnosis }) {
+  const { total, totalsComparable, snapshots, pages, queries } = diagnosis;
+  return (
+    <section className="grid gap-3 rounded-md border border-[var(--border)] p-3">
+      <div>
+        <h3><UiText text="Search decline diagnosis" /></h3>
+        <p><UiText text="Search metrics and saved observations show what changed across the two periods. The cause remains unverified." /></p>
+      </div>
+      {total ? <div>
+        <p><strong><UiText text="Property-wide click decline" /></strong> · <bdi>{display(total.previous.clicks)} → {display(total.current.clicks)}</bdi></p>
+        <DeclineSignals signals={total.signals} />
+      </div> : <p><UiText text={totalsComparable
+        ? "Property-wide clicks held steady or increased."
+        : "A property-wide comparison requires totals from both periods."} /></p>}
+      {(pages.length > 0 || queries.length > 0) && (
+        <div className="grid gap-3">
+          <p><UiText text="Page and query diagnosis uses rows returned for both periods. Query metrics cover the selected property, and saved search snapshots are point-in-time observations." /></p>
+          {snapshots
+            ? <p><UiText text="Comparable saved audits" /> · <bdi>{snapshots.previousAt} → {snapshots.currentAt}</bdi> · <bdi>{snapshots.device}</bdi></p>
+            : <p><UiText text="Saved evidence requires an authorized, comparable audit in each period for the selected site and property." /></p>}
+          {pages.length > 0 && <div className="grid gap-2">
+            <h4><UiText text="Pages losing clicks" /> ({Math.min(diagnosisLimit, pages.length)}/{pages.length})</h4>
+            {pages.slice(0, diagnosisLimit).map(row => (
+              <details className="rounded-md border border-[var(--border)] p-2" key={row.key}>
+                <summary className="cursor-pointer wrap-anywhere"><bdi>{row.key}</bdi> · <bdi>{display(row.previous.clicks)} → {display(row.current.clicks)}</bdi> <UiText text="Clicks" /></summary>
+                <div className="mt-2 grid gap-2">
+                  <MetricsTable name={row.key + " Search Console metrics"} metrics={searchMetrics} {...row} />
+                  <DeclineSignals signals={row.signals} />
+                  {snapshots && (row.technical?.length ? <div>
+                    <strong><UiText text="Saved page changes" /></strong>
+                    <ul>{row.technical.map(change => (
+                      <li className="wrap-anywhere" key={change.field}>
+                        <UiText text={change.field} /> · <bdi>{change.previous}</bdi> → <bdi>{change.current}</bdi>
+                        {change.evidence && <span className="table-sub"><bdi>{change.evidence}</bdi></span>}
+                      </li>
+                    ))}</ul>
+                  </div> : <p><UiText text={row.technical
+                    ? "The compared page snapshots show no changes in the checked technical fields."
+                    : "Comparable crawl observations are unavailable for this URL."} /></p>)}
+                </div>
+              </details>
+            ))}
+          </div>}
+          {queries.length > 0 && <div className="grid gap-2">
+            <h4><UiText text="Queries losing clicks" /> ({Math.min(diagnosisLimit, queries.length)}/{queries.length})</h4>
+            {queries.slice(0, diagnosisLimit).map(({ rival, ...row }) => (
+              <details className="rounded-md border border-[var(--border)] p-2" key={row.key}>
+                <summary className="cursor-pointer wrap-anywhere"><bdi>{row.key}</bdi> · <bdi>{display(row.previous.clicks)} → {display(row.current.clicks)}</bdi> <UiText text="Clicks" /></summary>
+                <div className="mt-2 grid gap-2">
+                  <MetricsTable name={row.key + " Search Console metrics"} metrics={searchMetrics} {...row} />
+                  <DeclineSignals signals={row.signals} />
+                  {rival ? <div className="wrap-anywhere">
+                    <strong><UiText text="Saved search result comparison" /></strong>
+                    <p><bdi>{rival.domain}</bdi> · <bdi>{rival.url}</bdi></p>
+                    <p><UiText text="Rival position" /> · {rival.previous == null
+                      ? <UiText text="Outside the saved results" />
+                      : <bdi>#{display(rival.previous)}</bdi>} → <bdi>#{display(rival.current)}</bdi></p>
+                    <p><UiText text="Site position" /> · <bdi>#{display(rival.ownPrevious)} → #{display(rival.ownCurrent)}</bdi></p>
+                    <p><bdi>{rival.previousAt} → {rival.currentAt}</bdi> · <bdi>{rival.market}</bdi> · {rival.searched} <UiText text="organic results per snapshot" /></p>
+                  </div> : snapshots && <p><UiText text="No comparable saved snapshots show a rival ahead for this query." /></p>}
+                </div>
+              </details>
+            ))}
+          </div>}
+        </div>
+      )}
+      {!pages.length && !queries.length && <p><UiText text="No page or query with data in both returned periods shows fewer clicks." /></p>}
+    </section>
+  );
+}
+
+function SearchResults({ report, projectUrl, history }: { report: SearchReport; projectUrl?: string; history?: readonly Audit[] }) {
   const { current, previous } = report.periods;
   return (
     <div className="grid gap-3">
@@ -238,6 +301,7 @@ function SearchResults({ report }: { report: SearchReport }) {
       {!report.totals.current && !report.totals.previous && <p><UiText text="Google returned no web search totals for either period." /></p>}
       <MetricsTable name="Search Console totals" metrics={searchMetrics} {...report.totals} />
       <p>Up to {report.topRows} rows by clicks from each period. A dash marks an unavailable value.</p>
+      <DeclineDiagnosis diagnosis={diagnoseDecline(report, projectUrl, history)} />
       <SearchOpportunities report={report} />
       <SearchBreakdown dimension="Page" rows={report.pages} />
       <SearchBreakdown dimension="Query" rows={report.queries} />
@@ -311,7 +375,7 @@ function PropertyControl({
   );
 }
 
-export function GoogleSearchPanel({ projectUrl }: { projectUrl?: string } = {}) {
+export function GoogleSearchPanel({ projectUrl, history }: { projectUrl?: string; history?: readonly Audit[] } = {}) {
   const { t } = useUiLanguage();
   const [version, setVersion] = useState(0);
   const [days, setDays] = useState(28);
@@ -438,7 +502,7 @@ export function GoogleSearchPanel({ projectUrl }: { projectUrl?: string } = {}) 
                   {searchId && <p>Web search for <bdi>{searchId}</bdi> · finalized data</p>}
                   {searchId && !searchReport && <p role="status"><UiText text="Loading Search Console report\u2026" /></p>}
                   {searchReport?.error && <p role="alert">{searchReport.error}</p>}
-                  {searchResults && searchResults.propertyId === searchId && <SearchResults report={searchResults} />}
+                  {searchResults && searchResults.propertyId === searchId && <SearchResults report={searchResults} projectUrl={projectUrl} history={history} />}
                   {searchId && <div className="grid gap-2">
                     <label className="flex flex-wrap items-center gap-2">
                       <UiText text="Break down Google Search results" />

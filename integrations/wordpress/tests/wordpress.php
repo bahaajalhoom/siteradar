@@ -123,6 +123,87 @@ try {
     $expired = siteradar_test_submit('preview', $patch);
     $wpdb->update($wpdb->prefix . 'siteradar_repairs', ['expires_at' => time() - 1], ['repair_id' => $expired['repair_id']]);
     siteradar_test_error('expired', siteradar_test_submit('apply', ['repair_id' => $expired['repair_id']]));
+
+    $yoast = defined('WPSEO_VERSION');
+    $rank = defined('RANK_MATH_VERSION');
+    $seo_fields = [
+        'yoast_t' => [$yoast, '_yoast_wpseo_title'],
+        'yoast_d' => [$yoast, '_yoast_wpseo_metadesc'],
+        'rank_t' => [$rank, 'rank_math_title'],
+        'rank_d' => [$rank, 'rank_math_description'],
+    ];
+    $before_seo = $read();
+    $sibling_key = 'siteradar_test_unrelated';
+    add_post_meta($id, $sibling_key, 'Unrelated metadata');
+    foreach ($seo_fields as $field => [$loaded, $key]) {
+        $seo_patch = array_replace($patch, ['field' => $field]);
+        if ($rank && $yoast) {
+            siteradar_test_error('seo_multiple', siteradar_test_submit('preview', $seo_patch));
+            continue;
+        }
+        if (!$loaded) {
+            siteradar_test_error('seo_inactive', siteradar_test_submit('preview', $seo_patch));
+            continue;
+        }
+        siteradar_test_error('input', siteradar_test_submit('preview', array_replace($seo_patch, ['field' => $key])));
+        siteradar_test_error('nonce', siteradar_test_submit('preview', $seo_patch, false));
+        delete_post_meta($id, $key);
+        siteradar_test_error('seo_inherited', siteradar_test_submit('preview', $seo_patch));
+
+        // Yoast deliberately skips inserting its default empty value via the
+        // metadata API. Seed the legacy row and intervening edits as raw bytes.
+        $insert_empty = static function () use ($wpdb, $id, $key): int {
+            $inserted = $wpdb->insert($wpdb->postmeta, ['post_id' => $id, 'meta_key' => $key, 'meta_value' => '']);
+            siteradar_test_expect(1, $inserted, 'fixture stores an explicit empty override');
+            wp_cache_delete($id, 'post_meta');
+            return (int) $wpdb->insert_id;
+        };
+        $edit_meta = static function (int $row, string $value) use ($wpdb, $id): void {
+            siteradar_test_expect(1, $wpdb->update($wpdb->postmeta, ['meta_value' => $value], ['meta_id' => $row]), 'fixture edits one SEO row');
+            wp_cache_delete($id, 'post_meta');
+        };
+        $meta_id = $insert_empty();
+        $preview = siteradar_test_submit('preview', $seo_patch);
+        siteradar_test_expect(false, is_wp_error($preview), 'SEO preview succeeds');
+        siteradar_test_expect('', $preview['before'], 'SEO preview preserves original empty value');
+        siteradar_test_expect($seo_patch['replacement'], $preview['after'], 'SEO preview shows exact replacement');
+        siteradar_test_expect([''], get_post_meta($id, $key), 'SEO preview leaves metadata unchanged');
+        $seo_repair = ['repair_id' => $preview['repair_id']];
+
+        wp_set_current_user($restricted);
+        siteradar_test_error('forbidden', siteradar_test_submit('preview', $seo_patch));
+        siteradar_test_error('forbidden', siteradar_test_submit('apply', $seo_repair));
+        wp_set_current_user($admin);
+        $duplicate = add_post_meta($id, $key, 'Duplicate');
+        siteradar_test_error('seo_ambiguous', siteradar_test_submit('preview', $seo_patch));
+        siteradar_test_error('conflict', siteradar_test_submit('apply', $seo_repair));
+        siteradar_test_expect('preview', siteradar_test_submit('lookup', $seo_repair)['phase'], 'duplicate keeps preview phase');
+        siteradar_test_expect(['', 'Duplicate'], get_post_meta($id, $key), 'duplicate leaves both values intact');
+        delete_metadata_by_mid('post', $duplicate);
+
+        $applied = siteradar_test_submit('apply', $seo_repair);
+        siteradar_test_expect(true, $applied['verified'] ?? false, 'SEO apply verifies exact bytes');
+        siteradar_test_expect([$seo_patch['replacement']], get_post_meta($id, $key), 'SEO apply clears the post meta cache');
+        siteradar_test_expect('applied', siteradar_test_submit('apply', $seo_repair)['phase'], 'SEO apply retry');
+        $edited = str_replace('Exact', 'exact', $seo_patch['replacement']);
+        $edit_meta($meta_id, $edited);
+        siteradar_test_error('conflict', siteradar_test_submit('rollback', $seo_repair));
+        siteradar_test_expect($edited, get_post_meta($id, $key, true), 'SEO rollback preserves case-only intervening edit');
+        $edit_meta($meta_id, $seo_patch['replacement']);
+
+        siteradar_test_expect(true, siteradar_test_submit('rollback', $seo_repair)['verified'] ?? false, 'SEO rollback verifies exact bytes');
+        siteradar_test_expect([''], get_post_meta($id, $key), 'SEO rollback restores the existing empty row');
+        siteradar_test_expect('rolled_back', siteradar_test_submit('rollback', $seo_repair)['phase'], 'SEO rollback retry');
+        $new_preview = siteradar_test_submit('preview', $seo_patch);
+        delete_metadata_by_mid('post', $meta_id);
+        $new_meta_id = $insert_empty();
+        siteradar_test_error('conflict', siteradar_test_submit('apply', ['repair_id' => $new_preview['repair_id']]));
+
+        $edit_meta($new_meta_id, $yoast ? '%%title%%' : '%title%');
+        siteradar_test_error('original', siteradar_test_submit('preview', $seo_patch));
+        siteradar_test_expect($before_seo, $read(), 'SEO repair leaves the post columns unchanged');
+        siteradar_test_expect('Unrelated metadata', get_post_meta($id, $sibling_key, true), 'SEO repair preserves unrelated metadata');
+    }
     echo "WordPress repair cases passed.\n";
 } finally {
     foreach ($posts as $id) {

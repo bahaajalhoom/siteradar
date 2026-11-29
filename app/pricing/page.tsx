@@ -50,12 +50,21 @@ export default async function Pricing() {
           </details>
           <details>
             <summary><UiText text="Are there usage limits?" /><CaretDown size={18} /></summary>
-            <p><UiText text="Projects and scans are unlimited. Crawl time and resource safeguards apply to keep the service available." /></p>
+            <p><UiText text="The plan includes unlimited projects and scans. Each scan has its own time and page limits." /></p>
+            <ul>
+              <li><UiText text="Default crawl ceiling: 10,000 discoverable pages or 300 seconds per scan, whichever comes first." /></li>
+              <li><UiText text="Default Lighthouse ceiling: 25 page measurements or 240 seconds per scan." /></li>
+              <li><UiText text="Targeted scans accept up to 200 selected URLs per import." /></li>
+            </ul>
+            <p><UiText text="For a 5,000-page site, a scan may finish earlier if it reaches the time limit. The report shows the actual coverage." /></p>
           </details>
           <details>
             <summary><UiText text={"Do I need a search-provider account?"} /><CaretDown size={18} /></summary>
             <p>
               <UiText text="Live keyword rankings and search competitors use an optional search-data provider. Audits and reports work without it." />
+            </p>
+            <p><UiText text="The shared service checks up to four saved keywords per audit when available. A personal SerpApi key uses your own credits, with up to three results requests per keyword. Provider billing is separate." /></p>
+            <p><a className="text-link" href="https://serpapi.com/pricing"><UiText text="Current SerpApi prices" /></a>
             </p>
           </details>
 

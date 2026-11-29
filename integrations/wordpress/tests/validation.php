@@ -9,6 +9,7 @@ define('ABSPATH', __DIR__ . '/');
 require dirname(__DIR__) . '/siteradar-repair/includes/rules.php';
 
 use function SiteRadar\WordPress\column_for;
+use function SiteRadar\WordPress\seo_field;
 use function SiteRadar\WordPress\parse_post_id;
 use function SiteRadar\WordPress\parse_repair_id;
 use function SiteRadar\WordPress\supports_record;
@@ -56,5 +57,24 @@ foreach (['<b>bold</b>', '&lt;b&gt;', '&#91;gallery&#93;', '[gallery]', '{{name}
     expect_same(false, valid_text('excerpt', $value), 'unsafe excerpt rejected');
     expect_same(false, valid_text('title', $value, true), 'unsafe original cannot be restored');
 }
+
+expect_same('_yoast_wpseo_title', (seo_field('yoast_t') ?? [])[1] ?? null, 'Yoast title exact key');
+expect_same('_yoast_wpseo_metadesc', seo_field('yoast_d')[1], 'Yoast description exact key');
+expect_same('rank_math_title', seo_field('rank_t')[1], 'Rank Math title exact key');
+expect_same('rank_math_description', seo_field('rank_d')[1], 'Rank Math description exact key');
+foreach (['canonical', 'yoast_c', 'rank_c', 'schema', '_yoast_wpseo_title', ['rank_t']] as $field) {
+    expect_same(null, seo_field($field), 'unsupported metadata field');
+}
+expect_same(true, supports_record('page', 'publish', 'yoast_d'), 'page SEO description');
+expect_same(false, supports_record('revision', 'inherit', 'rank_t'), 'revision SEO title');
+expect_same(true, valid_text('rank_d', 'Save 20% today &amp; tomorrow 🌍'), 'literal SEO description');
+expect_same(true, valid_text('yoast_d', '', true), 'restore an existing empty row');
+foreach (['%%title%%', '%title%', '%custom-field(price)%', '&#37;title&#37;', 'b:0;', 'N;', 'a:0:{}', "a\nb"] as $value) {
+    expect_same(false, valid_text('rank_d', $value), 'unsafe SEO replacement rejected');
+    expect_same(false, valid_text('yoast_t', $value, true), 'unsafe SEO original rejected');
+}
+expect_same(false, valid_text('rank_d', ''), 'SEO replacements require explicit text');
+expect_same(false, valid_text('yoast_d', str_repeat('é', 2001)), 'SEO description byte limit');
+expect_same(false, valid_text('rank_t', str_repeat('é', 151)), 'SEO title byte limit');
 
 echo "Validation cases passed.\n";

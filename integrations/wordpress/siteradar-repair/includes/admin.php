@@ -58,7 +58,7 @@ function handle_submission(array $input, string $method)
     $id = parse_post_id($input['post_id']);
     $field = $input['field'];
     $replacement = $input['replacement'];
-    if ($id === null || column_for($field) === null || !is_string($replacement)) {
+    if ($id === null || (column_for($field) === null && seo_field($field) === null) || !is_string($replacement)) {
         return new \WP_Error('input', 'Enter an exact numeric post ID, choose one field, and enter a replacement.');
     }
     // Browsers submit textarea newlines as CRLF. Preview the actual stored LF bytes.
@@ -95,11 +95,19 @@ function render_screen(): void
                 <select id="siteradar-field" name="field">
                     <option value="title">Title</option>
                     <option value="excerpt">Excerpt (posts only)</option>
+                    <optgroup label="SEO metadata">
+                        <?php foreach (SEO_FIELDS as $field => $seo) : ?>
+                            <option value="<?php echo esc_attr($field); ?>"><?php echo esc_html($seo[2]); ?></option>
+                        <?php endforeach; ?>
+                    </optgroup>
                 </select></p>
             <p><label for="siteradar-replacement">Replacement text</label><br>
                 <textarea id="siteradar-replacement" name="replacement" rows="4" cols="65" aria-describedby="siteradar-limits"></textarea></p>
             <p id="siteradar-limits">Use plain text. Titles require a single line up to 300 UTF-8 bytes.
-                Excerpts allow up to 4,000 UTF-8 bytes and can be cleared.</p>
+                Excerpts allow up to 4,000 UTF-8 bytes and can be cleared.
+                SEO titles and descriptions require a single line, up to 300 and 4,000 UTF-8 bytes respectively.</p>
+            <p>SEO repair requires an existing override and one active supported SEO plugin.
+                Canonicals and SEO templates are outside this tool’s scope.</p>
             <button type="submit" class="button button-primary">Preview replacement</button>
         </form>
 
@@ -120,6 +128,8 @@ function render_repair(array $repair, string $url): void
     $phase = $repair['phase'];
     $expired = (int) $repair['expires_at'] < time();
     $verified = $repair['verified'] ?? false;
+    $seo = seo_field($repair['field_name']);
+    $label = $seo[2] ?? ($repair['field_name'] === 'title' ? 'Title' : 'Excerpt');
     $status = [
         'preview' => $expired ? 'Preview expired' : 'Ready for review',
         'applied' => $verified ? 'Applied and verified' : 'Applied (recorded)',
@@ -128,7 +138,13 @@ function render_repair(array $repair, string $url): void
     ?>
     <h2><?php echo esc_html($status[$phase]); ?></h2>
     <p>Post ID <strong><?php echo esc_html((string) $repair['post_id']); ?></strong> ·
-        <?php echo $repair['field_name'] === 'title' ? 'Title' : 'Excerpt'; ?></p>
+        <?php echo esc_html($label); ?>
+        <?php if ($seo !== null) : ?>
+            (<code><?php echo esc_html($seo[1]); ?></code>)
+        <?php endif; ?></p>
+    <?php if ($seo !== null) : ?>
+        <p>Verification covers the stored metadata. The SEO plugin’s index and page cache may need a refresh.</p>
+    <?php endif; ?>
     <p>Repair ID <code><?php echo esc_html($repair['repair_id']); ?></code></p>
     <dl>
         <dt>Original value</dt>

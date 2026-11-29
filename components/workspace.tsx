@@ -66,13 +66,15 @@ import { ClientReportAccess } from "./client-report-access";
 import { SeoDraftPanel } from "./seo-draft-panel";
 import { ProReportTools } from "./pro-report-tools";
 import { ProjectMonitoring, MonitoringChanges } from "./project-monitoring";
+import { AuditInterpretation } from "./audit-interpretation";
 import { GoogleSearchPanel } from "./google-search-panel";
 import { IntegrationsPanel } from "./integrations-panel";
 import { PerformancePanel } from "./performance-panel";
 import { LiveKeywords } from "./live-keywords";
-import { LiveCompetitors } from "./live-competitors";
+import { LiveCompetitors, observedCompetitors } from "./live-competitors";
 import { PublicBacklinkIndex } from "./public-backlink-index";
 import { BacklinkIntelligence } from "./backlink-intelligence";
+import { KeywordResearch } from "./keyword-research";
 import { SearchInsights } from "./search-insights";
 import { DiscoveryFiles, PositiveSignals } from "./audit-evidence";
 import { SemanticReviewPanel } from './semantic-review';
@@ -1030,6 +1032,25 @@ export function Workspace({
           {view === "Overview" && audit.crawlCoverage && (
             <details className="panel report-panel">
               <summary><UiText text="Crawl coverage" /></summary>
+              {audit.crawlCoverage.discovered !== undefined && <p>
+                <strong>{audit.crawlCoverage.checked ?? 0} / {audit.crawlCoverage.discovered}</strong>{" "}
+                <UiText text="discovered URLs checked" /> ({audit.crawlCoverage.discovered
+                  ? Math.round((audit.crawlCoverage.checked ?? 0) / audit.crawlCoverage.discovered * 100) : 0}%)
+              </p>}
+              {audit.crawlCoverage.inventoryLimited && <p className="muted">
+                <UiText text="This report uses a bounded inventory of discovered URLs." />
+              </p>}
+              {audit.crawlCoverage.skipped?.map(bucket => (
+                <details key={bucket.reason} className="mt-2">
+                  <summary><UiText text={{
+                    robots: "Blocked by robots.txt", non_html: "Non-HTML responses",
+                    request_failed: "Request or analysis failed", depth: "Outside the observed click depth",
+                    page_limit: "Stopped by page limit", time_limit: "Stopped by time limit",
+                  }[bucket.reason]} /> · {bucket.count}</summary>
+                  <ul>{bucket.examples.map(url => <li className="wrap-anywhere" key={url}><bdi>{url}</bdi></li>)}</ul>
+                  {bucket.count > bucket.examples.length && <p className="muted"><UiText text="Showing the first 30 URLs for this reason." /></p>}
+                </details>
+              ))}
               <p><UiText text="URLs attempted" /> {audit.crawlCoverage.attempted} · <UiText text="Pages rendered" /> {audit.crawlCoverage.rendered} · <UiText text="Render attempts that fell back to HTML" /> {audit.crawlCoverage.renderFailures}</p>
               <p><UiText text={{ exhausted: "Discovered queue exhausted", page_limit: "Configured crawl page limit reached", time_limit: "Worker crawl time limit reached" }[audit.crawlCoverage.end]} /></p>
             </details>
@@ -1197,7 +1218,7 @@ export function Workspace({
                   icon={TrendUp}
                 />
               </section>
-              {!audit.synthetic && <PerformancePanel audit={audit} />}
+              {!audit.synthetic && audit.status === "completed" && <AuditInterpretation audit={audit} />}
               <section className="category-section">
                 <div className="section-heading">
                   <h2>
@@ -1469,6 +1490,12 @@ export function Workspace({
             </section>
             </>
           )}
+          {view === "Pages" && pageDetail && !demo && (
+            <button className="btn" disabled={active} onClick={() => {
+              setScanConfig({ ...audit.config, includeUrls: [pageDetail.url] });
+              setNewOpen(true);
+            }}><UiText text="Scan this URL" /></button>
+          )}
           {view === "Pages" && !pageDetail && (
             <section className="panel report-panel">
               <div className="section-heading">
@@ -1658,6 +1685,7 @@ export function Workspace({
             </section>
           )}
           {view === "Keywords" && <SearchInsights audit={audit} kind="overlap" />}
+          {view === "Keywords" && !demo && <KeywordResearch key={audit.projectId ?? audit.id} audit={audit} />}
           {view === "Competitors" && (
             <section className="panel report-panel">
               <div className="section-heading">
@@ -1765,7 +1793,10 @@ export function Workspace({
             </section>
           )}
           {view === "Competitors" && <SearchInsights audit={audit} kind="opportunities" />}
-          {view === "Competitors" && !demo && audit.projectId && <PublicBacklinkIndex key={audit.projectId} projectId={audit.projectId} />}
+          {view === "Competitors" && !demo && audit.projectId && (
+            <PublicBacklinkIndex key={audit.projectId} projectId={audit.projectId}
+              competitors={observedCompetitors(audit).slice(0, 3).map(row => row.domain).join(",")} />
+          )}
           {view === "Competitors" && !demo && audit.id !== "empty" && <BacklinkIntelligence key={audit.url} projectUrl={audit.url} />}
           {view === "Fix prompt" && !demo && user && audit.status === "completed" && audit.id !== "empty" && (
             <nav className="prompt-tools" aria-label={t("Report tools")}>
@@ -1910,7 +1941,7 @@ export function Workspace({
             </section>
           )}
           {view === "Integrations" && <IntegrationsPanel demo={demo} />}
-          {view === "Integrations" && !demo && <GoogleSearchPanel projectUrl={audit.id === "empty" ? undefined : audit.url} />}
+          {view === "Integrations" && !demo && <GoogleSearchPanel projectUrl={audit.id === "empty" ? undefined : audit.url} history={history} />}
           {view === "Settings" && (
             <>
               <Settings

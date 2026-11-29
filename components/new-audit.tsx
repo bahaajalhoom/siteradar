@@ -1,6 +1,6 @@
 "use client";
 import { UiText, useUiLanguage } from '@/components/ui-language';
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import {
   X,
@@ -12,6 +12,7 @@ import {
 } from "@phosphor-icons/react";
 import { toast } from "sonner";
 import type { Audit, AuditConfig } from "@/lib/types";
+import { maxCrawlPages, maxCrawlDepth, maxUrlImportBytes, parseScanUrlList } from "@/lib/crawl-scope";
 import {apiFetch} from "@/lib/api";
 export function NewAudit({
   open,
@@ -25,6 +26,7 @@ export function NewAudit({
   initialConfig?: AuditConfig;
 }) {
   const { t } = useUiLanguage();
+  const urlList = useRef<HTMLTextAreaElement>(null);
   const [pending, setPending] = useState(false),
     [error, setError] = useState("");
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -35,6 +37,9 @@ export function NewAudit({
     try {
       const raw = String(fd.get("url")).trim();
       const url = /^https?:\/\//i.test(raw) ? raw : `https://${raw}`;
+      const origin = new URL(url).origin;
+      const included = parseScanUrlList(String(fd.get("includedUrls") ?? ""), origin);
+      const depth = String(fd.get("maxDepth") ?? "");
       const response = await apiFetch("/api/audits", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -45,6 +50,8 @@ export function NewAudit({
           language: fd.get("language"),
           device: fd.get("device"),
           maxPages: Number(fd.get("maxPages")),
+          maxDepth: !included.length && depth ? Number(depth) : undefined,
+          includeUrls: included.length ? included : undefined,
           performancePages: Number(fd.get("performancePages")),
           indexPublicBacklinks: fd.get("indexPublicBacklinks") === "on",
           keywords: String(fd.get("keywords"))
@@ -147,17 +154,40 @@ export function NewAudit({
               </label>
               <label>
                 <UiText text={"Crawl limit"} />
-                <select
-                  name="maxPages"
-                  defaultValue={initialConfig?.maxPages ?? 5}
-                >
-                  <option value="5"><UiText text={"5 pages · quick check"} /></option>
-                  <option value="10"><UiText text={"10 pages"} /></option>
-                  <option value="25"><UiText text={"25 pages · full crawl"} /></option>
-                  <option value="0"><UiText text={"All discoverable pages"} /></option>
-                </select>
+                <input name="maxPages" type="number" min={0} max={maxCrawlPages} step={1}
+                  required defaultValue={initialConfig?.maxPages ?? 5} />
+                <small><UiText text="0 uses the worker limit." /></small>
               </label>
             </div>
+            <label>
+              <UiText text="Maximum click depth" />
+              <input type="number" name="maxDepth" min={0} max={maxCrawlDepth} step={1}
+                defaultValue={initialConfig?.maxDepth} placeholder={t("Optional")} />
+            </label>
+            <details open={initialConfig?.includeUrls?.length ? true : undefined}>
+              <summary><UiText text="Scan specific URLs" /></summary>
+              <label>
+                <UiText text="Paste URLs or import a TXT or CSV file" />
+                <textarea ref={urlList} name="includedUrls" rows={3}
+                  defaultValue={initialConfig?.includeUrls?.join("\n")} />
+              </label>
+              <input type="file" accept=".txt,.csv,text/plain,text/csv" aria-label={t("Import URL list")}
+                onChange={async event => {
+                  const file = event.currentTarget.files?.[0];
+                  event.currentTarget.value = "";
+                  if (!file) return;
+                  if (file.size > maxUrlImportBytes) { setError("URL import files must be 256 KiB or smaller."); return; }
+                  const field = urlList.current;
+                  try {
+                    const content = await file.text();
+                    if (field && field === urlList.current) field.value = content;
+                    setError("");
+                  } catch {
+                    setError("The URL list could not be read.");
+                  }
+                }} />
+              <small><UiText text="Up to 200 HTTPS URLs on this project. CSV uses the first column. A targeted scan follows the imported list." /></small>
+            </details>
             <label>
               <UiText text="Lighthouse coverage" />
               <select name="performancePages" defaultValue={initialConfig?.performancePages ?? 1}>

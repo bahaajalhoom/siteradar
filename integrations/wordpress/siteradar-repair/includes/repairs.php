@@ -13,6 +13,10 @@ const PREVIEW_SECONDS = 900;
 const POST_FINGERPRINT = "SHA2(CONCAT_WS('|', p.ID, HEX(p.post_type), HEX(p.post_status), p.post_author,
     p.post_parent, HEX(p.post_name), p.post_date, p.post_date_gmt, p.post_modified, p.post_modified_gmt), 256)";
 
+// A deleted and recreated metadata row is a different target even if its
+// bytes are identical. Bind the journal to the row ID without a migration.
+const SEO_FINGERPRINT = "SHA2(CONCAT(" . POST_FINGERPRINT . ", ':', m.meta_id), 256)";
+
 function journal_table(): string
 {
     global $wpdb;
@@ -106,6 +110,58 @@ function read_post(int $post_id, string $column): ?array
     ), ARRAY_A);
 }
 
+function seo_provider_error(string $provider): ?\WP_Error
+{
+    $yoast = defined('WPSEO_VERSION');
+    $rank = defined('RANK_MATH_VERSION');
+    if ($yoast && $rank) {
+        return new \WP_Error('seo_multiple', 'Both Yoast and Rank Math are loaded. SEO metadata repair requires a single supported provider.');
+    }
+    if (($provider === 'yoast' && !$yoast) || ($provider === 'rank' && !$rank)) {
+        return new \WP_Error('seo_inactive', 'The selected SEO plugin is not loaded. Choose the matching field for an active supported plugin.');
+    }
+    return null;
+}
+
+function seo_storage_supported(): bool
+{
+    global $wpdb;
+    return (string) $wpdb->get_var($wpdb->prepare(
+        "SELECT COUNT(*) FROM information_schema.TABLES AS t
+         INNER JOIN information_schema.COLUMNS AS c
+           ON c.TABLE_SCHEMA = t.TABLE_SCHEMA AND c.TABLE_NAME = t.TABLE_NAME
+         WHERE t.TABLE_SCHEMA = DATABASE() AND t.TABLE_NAME = %s AND t.ENGINE = 'InnoDB'
+           AND c.COLUMN_NAME = 'meta_value' AND c.DATA_TYPE = 'longtext' AND c.CHARACTER_SET_NAME = 'utf8mb4'",
+        $wpdb->postmeta
+    )) === '1';
+}
+
+function read_seo_post(int $post_id, string $field, array $seo)
+{
+    global $wpdb;
+    $rows = $wpdb->get_results($wpdb->prepare(
+        'SELECT p.post_type, p.post_status, HEX(m.meta_key) AS key_hex,
+                CASE WHEN OCTET_LENGTH(m.meta_value) <= %d THEN HEX(m.meta_value) END AS value_hex,
+                ' . SEO_FINGERPRINT . ' AS fingerprint
+         FROM %i AS p LEFT JOIN %i AS m ON m.post_id = p.ID AND m.meta_key = %s
+         WHERE p.ID = %d LIMIT 2',
+        $seo[3], $wpdb->posts, $wpdb->postmeta, $seo[1], $post_id
+    ), ARRAY_A);
+    if ($wpdb->last_error !== '') {
+        return storage_error();
+    }
+    if (!$rows || !supports_record($rows[0]['post_type'], $rows[0]['post_status'], $field)) {
+        return null;
+    }
+    if ($rows[0]['key_hex'] === null) {
+        return new \WP_Error('seo_inherited', 'This record has no stored override for the selected SEO field. Set it in the SEO plugin before using SiteRadar Repair.');
+    }
+    if (count($rows) !== 1 || strtolower($rows[0]['key_hex']) !== bin2hex($seo[1])) {
+        return new \WP_Error('seo_ambiguous', 'The selected SEO field has duplicate metadata rows or a non-exact metadata key.');
+    }
+    return $rows[0];
+}
+
 function preview(int $post_id, string $field, string $replacement)
 {
     global $wpdb;
@@ -113,27 +169,43 @@ function preview(int $post_id, string $field, string $replacement)
         return forbidden();
     }
     $column = column_for($field);
-    if ($column === null || !valid_text($field, $replacement)) {
+    $seo = seo_field($field);
+    if (!valid_text($field, $replacement)) {
         return new \WP_Error('text', 'Enter a supported plain-text replacement within the displayed size limit.');
     }
     if (!storage_supported()) {
         return storage_error();
     }
 
-    $post = read_post($post_id, $column);
+    if ($seo !== null) {
+        if (!can_edit_record($post_id)) {
+            return forbidden();
+        }
+        $mode_error = seo_provider_error($seo[0]);
+        if ($mode_error !== null) {
+            return $mode_error;
+        }
+        if (!seo_storage_supported()) {
+            return new \WP_Error('seo_storage', 'SEO repairs require InnoDB and an utf8mb4 longtext post metadata value column.');
+        }
+    }
+    $post = $seo === null ? read_post($post_id, $column) : read_seo_post($post_id, $field, $seo);
+    if (is_wp_error($post)) {
+        return $post;
+    }
     if ($wpdb->last_error !== '') {
         return storage_error();
     }
     if (!$post || !supports_record($post['post_type'], $post['post_status'], $field)) {
         return new \WP_Error('record', 'That ID and field do not identify a supported post or page.');
     }
-    if (!can_edit_record($post_id)) {
+    if ($seo === null && !can_edit_record($post_id)) {
         return forbidden();
     }
     if (!is_string($post['fingerprint']) || !preg_match('/\A[0-9a-f]{64}\z/', $post['fingerprint'])) {
         return storage_error();
     }
-    $original = hex2bin($post['value_hex']);
+    $original = is_string($post['value_hex']) ? hex2bin($post['value_hex']) : false;
     if ($original === false || !valid_text($field, $original, true)) {
         return new \WP_Error('original', 'The stored value is outside the supported plain-text limits, so a safe rollback cannot be prepared.');
     }
@@ -219,6 +291,15 @@ function transition(string $repair_id, string $operation)
     if (!storage_supported()) {
         return storage_error();
     }
+    $seo = seo_field($repair['field_name']);
+    if ($seo !== null) {
+        if ($applying && ($mode_error = seo_provider_error($seo[0])) !== null) {
+            return $mode_error;
+        }
+        if (!seo_storage_supported()) {
+            return new \WP_Error('seo_storage', 'SEO repairs require InnoDB and an utf8mb4 longtext post metadata value column.');
+        }
+    }
 
     $from_phase = $applying ? 'preview' : 'applied';
     $to_phase = $applying ? 'applied' : 'rolled_back';
@@ -226,7 +307,25 @@ function transition(string $repair_id, string $operation)
     $to_value = $applying ? 'after_value' : 'before_value';
     $value_key = $applying ? 'after_hex' : 'before_hex';
     $now = time();
-    $column = column_for($repair['field_name']);
+    $joins = $wpdb->prepare('%i AS p INNER JOIN %i AS j ON j.post_id = p.ID', $wpdb->posts, journal_table());
+    $guard = 'j.fingerprint = ' . POST_FINGERPRINT;
+    if ($seo === null) {
+        $target = $wpdb->prepare('p.%i', column_for($repair['field_name']));
+    } else {
+        // Guard both the exact key and aliases that collide under the site's
+        // metadata collation, including differently cased keys.
+        $joins .= $wpdb->prepare(
+            ' INNER JOIN %i AS m ON m.post_id = p.ID AND m.meta_key = %s
+              LEFT JOIN %i AS d ON d.post_id = m.post_id
+                AND d.meta_key = m.meta_key AND d.meta_id <> m.meta_id',
+            $wpdb->postmeta, $seo[1], $wpdb->postmeta
+        );
+        $guard = 'j.fingerprint = ' . SEO_FINGERPRINT . $wpdb->prepare(
+            ' AND CAST(m.meta_key AS BINARY) = %s AND d.meta_id IS NULL',
+            $seo[1]
+        );
+        $target = 'm.meta_value';
+    }
 
     $updated = 0;
     if ($repair['phase'] === $from_phase) {
@@ -236,14 +335,14 @@ function transition(string $repair_id, string $operation)
         // InnoDB applies the field change and phase change in one guarded
         // statement. A competing write cannot pass a separate check/write gap.
         $updated = $wpdb->query($wpdb->prepare(
-            'UPDATE %i AS p INNER JOIN %i AS j ON j.post_id = p.ID
-             SET p.%i = CONVERT(j.%i USING utf8mb4), j.phase = %s
-             WHERE j.repair_id = %s AND j.phase = %s AND j.field_name = %s
-               AND j.fingerprint = ' . POST_FINGERPRINT . '
-               AND CAST(p.%i AS BINARY) = j.%i
+            'UPDATE ' . $joins . '
+             SET ' . $target . ' = CONVERT(j.%i USING utf8mb4), j.phase = %s
+             WHERE j.repair_id = %s AND j.phase = %s AND j.field_name = %s AND j.post_id = %d
+               AND ' . $guard . '
+               AND CAST(' . $target . ' AS BINARY) = j.%i
                AND (j.phase <> \'preview\' OR (j.owner_id = %d AND j.expires_at >= %d))',
-            $wpdb->posts, journal_table(), $column, $to_value, $to_phase, $repair_id, $from_phase,
-            $repair['field_name'], $column, $from_value, get_current_user_id(), $now
+            $to_value, $to_phase, $repair_id, $from_phase, $repair['field_name'], $repair['post_id'],
+            $from_value, get_current_user_id(), $now
         ));
         if ($updated === false) {
             return storage_error();
@@ -253,13 +352,16 @@ function transition(string $repair_id, string $operation)
     // Read both rows together. A retry only succeeds if the resulting exact
     // value is still present and the journal already reached the desired phase.
     $verified = $wpdb->get_var($wpdb->prepare(
-        'SELECT j.repair_id FROM %i AS p INNER JOIN %i AS j ON j.post_id = p.ID
-         WHERE j.repair_id = %s AND j.phase = %s AND j.fingerprint = ' . POST_FINGERPRINT . '
-           AND CAST(p.%i AS BINARY) = UNHEX(%s)',
-        $wpdb->posts, journal_table(), $repair_id, $to_phase, $column, $repair[$value_key]
+        'SELECT j.repair_id FROM ' . $joins . '
+         WHERE j.repair_id = %s AND j.phase = %s AND j.field_name = %s AND j.post_id = %d
+           AND ' . $guard . ' AND CAST(' . $target . ' AS BINARY) = UNHEX(%s)',
+        $repair_id, $to_phase, $repair['field_name'], $repair['post_id'], $repair[$value_key]
     ));
     $verification_failed = $wpdb->last_error !== '';
     if ($updated > 0 || $verified === $repair_id) {
+        if ($seo !== null) {
+            wp_cache_delete($repair['post_id'], 'post_meta');
+        }
         wp_cache_delete($repair['post_id'], 'posts');
         wp_cache_delete('wp_get_archives', 'general');
         wp_cache_set_posts_last_changed();

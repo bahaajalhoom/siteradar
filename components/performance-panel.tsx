@@ -1,11 +1,45 @@
 import { UiText } from '@/components/ui-language';
+import { summarizePerformance } from "@/lib/performance-summary";
 import type { Audit } from "@/lib/types";
 import { Info, ArrowSquareOut } from "@phosphor-icons/react";
 export function PerformancePanel({ audit }: { audit: Audit }) {
   return <>
+    <SampleSummary audit={audit} />
     <LeadMeasurement audit={audit} />
     {audit.performanceCoverage && <PageMeasurements coverage={audit.performanceCoverage} />}
   </>;
+}
+
+function SampleSummary({ audit }: { audit: Audit }) {
+  const summary = summarizePerformance(audit);
+  if (!summary.eligible && !summary.measured) return null;
+  const labels = { home: "Homepage", product: "Product URLs", article: "Article URLs", category: "Category URLs", other: "Other URLs" };
+  return (
+    <section className="panel report-panel">
+      <div className="section-heading">
+        <div>
+          <h2><UiText text="Performance across measured pages" /></h2>
+          <p><UiText text="Measured" /> {summary.measured} · <UiText text="Eligible" /> {summary.eligible ?? "—"} ·{" "}
+            <UiText text="Eligible pages without a measurement" /> {summary.eligible == null ? "—" : Math.max(0, summary.eligible - summary.measured)}</p>
+        </div>
+      </div>
+      <dl className="performance-metrics">
+        <div><dt><UiText text="Mean performance" /></dt><dd><strong>{summary.performance?.mean ?? "—"}</strong></dd></div>
+        <div><dt><UiText text="Median performance" /></dt><dd><strong>{summary.performance?.median ?? "—"}</strong></dd></div>
+        <div><dt><UiText text="Mean automated accessibility" /></dt><dd><strong>{summary.accessibility?.mean ?? "—"}</strong></dd></div>
+      </dl>
+      {summary.groups.length > 0 && <>
+        <h3 className="mt-4"><UiText text="Performance by inferred page type" /></h3>
+        <ul>{summary.groups.map(group => (
+          <li key={group.kind}><UiText text={labels[group.kind]} /> · {group.count} · {group.score?.mean ?? "—"}/100</li>
+        ))}</ul>
+        <h3 className="mt-4"><UiText text="Up to 10 lowest performance scores" /></h3>
+        <ol>{summary.worst.map(({ url, report }) => (
+          <li className="wrap-anywhere" key={url}><bdi>{url}</bdi> · {report.score}/100</li>
+        ))}</ol>
+      </>}
+    </section>
+  );
 }
 
 function LeadMeasurement({ audit }: { audit: Audit }) {

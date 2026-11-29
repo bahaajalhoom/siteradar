@@ -18,15 +18,22 @@ type LinkObservation = {
 type IndexReport = {
   summary: { active: number; referringDomains: number; lost: number };
   links: LinkObservation[];
+  archiveCompetitors?: Array<{ domain: string; observedLinks: number; referringHosts: number }>;
+  archive?: {
+    summary: { observedLinks: number; referringHosts: number; firstObservedAt: string | null; lastObservedAt: string | null };
+    links: Array<{ source: string; target: string; anchor: string | null; firstObservedAt: string; lastObservedAt: string }>;
+    history: Array<{ date: string; observedLinks: number }>;
+  };
 };
 
-export function PublicBacklinkIndex({ projectId }: { projectId: string }) {
+export function PublicBacklinkIndex({ projectId, competitors = "" }: { projectId: string; competitors?: string }) {
   const [report, setReport] = useState<IndexReport>();
   const [unavailable, setUnavailable] = useState(false);
 
   useEffect(() => {
     const controller = new AbortController();
-    apiFetch(`/api/projects/${encodeURIComponent(projectId)}/backlinks`, {
+    const params = new URLSearchParams(competitors ? { competitors } : {});
+    apiFetch(`/api/projects/${encodeURIComponent(projectId)}/backlinks${params.size ? `?${params}` : ""}`, {
       signal: controller.signal,
       cache: "no-store",
     }).then(async response => {
@@ -35,7 +42,7 @@ export function PublicBacklinkIndex({ projectId }: { projectId: string }) {
       if (!controller.signal.aborted) setReport(result.data);
     }).catch(() => { if (!controller.signal.aborted) setUnavailable(true); });
     return () => controller.abort();
-  }, [projectId]);
+  }, [projectId, competitors]);
 
   return (
     <section className="panel report-panel">
@@ -69,7 +76,62 @@ export function PublicBacklinkIndex({ projectId }: { projectId: string }) {
               ))}</tbody>
             </table>
           </div> : <p><UiText text="No backlinks to this project have been observed in the index." /></p>}
+          {report.archive && <ArchiveBacklinks archive={report.archive} />}
+          {Boolean(report.archiveCompetitors?.length) && (
+            <>
+              <h3><UiText text="Archived backlink comparison" /></h3>
+              <div className="table-scroll">
+                <table>
+                  <thead><tr>{["Domain", "Archived backlinks", "Referring hosts"].map(label => <th scope="col" key={label}><UiText text={label} /></th>)}</tr></thead>
+                  <tbody>
+                    {report.archive && <tr><th scope="row"><UiText text="Your project" /></th><td>{report.archive.summary.observedLinks || "—"}</td><td>{report.archive.summary.referringHosts || "—"}</td></tr>}
+                    {report.archiveCompetitors?.map(row => <tr key={row.domain}><th scope="row"><bdi>{row.domain}</bdi></th><td>{row.observedLinks || "—"}</td><td>{row.referringHosts || "—"}</td></tr>)}
+                  </tbody>
+                </table>
+              </div>
+              <p><UiText text="Coverage varies by domain. A dash means there are no imported captures." /></p>
+            </>
+          )}
         </>)}
     </section>
+  );
+}
+
+function ArchiveBacklinks({ archive }: { archive: NonNullable<IndexReport["archive"]> }) {
+  const { summary, links, history } = archive;
+
+  return (
+    <div className="section-heading">
+      <div>
+        <h3>Common Crawl</h3>
+        <p><UiText text="Historical captures from imported Common Crawl files." /></p>
+        {summary.observedLinks === 0 ? (
+          <p><UiText text="There are no imported captures for this domain." /></p>
+        ) : (
+          <>
+            <p>{summary.observedLinks} <UiText text="Archived backlinks" /> · {summary.referringHosts} <UiText text="Referring hosts" /></p>
+            <p><bdi>{summary.firstObservedAt?.slice(0, 10)} → {summary.lastObservedAt?.slice(0, 10)}</bdi></p>
+            <details>
+              <summary><UiText text="Capture history" /></summary>
+              <ul>{history.map(row => <li key={row.date}><bdi>{row.date}</bdi> · {row.observedLinks} <UiText text="Archived backlinks" /></li>)}</ul>
+            </details>
+            <div className="table-scroll">
+              <table>
+                <thead><tr>{["Source URL", "Target URL", "Anchor text", "First capture", "Latest capture"].map(label => <th scope="col" key={label}><UiText text={label} /></th>)}</tr></thead>
+                <tbody>{links.map(link => (
+                  <tr key={link.source + "|" + link.target}>
+                    <td className="wrap-anywhere"><bdi>{link.source}</bdi></td>
+                    <td className="wrap-anywhere"><bdi>{link.target}</bdi></td>
+                    <td className="wrap-anywhere"><bdi>{link.anchor || "—"}</bdi></td>
+                    <td><bdi>{link.firstObservedAt.slice(0, 10)}</bdi></td>
+                    <td><bdi>{link.lastObservedAt.slice(0, 10)}</bdi></td>
+                  </tr>
+                ))}</tbody>
+              </table>
+            </div>
+          </>
+        )}
+      </div>
+    </div>
   );
 }

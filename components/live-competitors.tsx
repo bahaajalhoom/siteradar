@@ -2,15 +2,7 @@ import { compareSearchCompetitors, configuredKeywordSnapshots } from '@/lib/sear
 import { UiText } from '@/components/ui-language';
 import type { Audit } from "@/lib/types";
 import { ChartPieSlice, ArrowRight } from "@phosphor-icons/react";
-export function LiveCompetitors({
-  audit,
-  history,
-  onConnect,
-}: {
-  audit: Audit;
-  history: Audit[];
-  onConnect: () => void;
-}) {
+export function observedCompetitors(audit: Audit) {
   const map = new Map<
     string,
     { domain: string; appearances: number; positions: number[] }
@@ -33,9 +25,17 @@ export function LiveCompetitors({
       map.set(r.domain, c);
     }
   }
-  const competitors = [...map.values()]
+  return [...map.values()]
     .sort((a, b) => b.appearances - a.appearances)
     .slice(0, 20);
+}
+
+export function LiveCompetitors({ audit, history, onConnect }: {
+  audit: Audit;
+  history: Audit[];
+  onConnect: () => void;
+}) {
+  const competitors = observedCompetitors(audit);
   const benchmark = compareSearchCompetitors(audit, history, competitors.map(competitor => competitor.domain));
   return competitors.length ? (
     <>
