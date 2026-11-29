@@ -26,7 +26,6 @@ function adminHref(params: Record<string, string | number> = {}) {
 export function AdminOverview() {
   const [data, setData] = useState<Directory | null>(null);
   const [error, setError] = useState('');
-  const [accountId, setAccountId] = useState('');
   const [emailVerification, setEmailVerification] = useState(false);
   const [verificationCode, setVerificationCode] = useState('');
   const [verificationSent, setVerificationSent] = useState(false);
@@ -52,17 +51,12 @@ export function AdminOverview() {
           return;
         }
         if (response.status === 403) {
-          setError('Admin access required.');
           const result = await response.json().catch(() => null);
           if (controller.signal.aborted) return;
-          if (result?.emailVerification === true) {
-            setEmailVerification(true);
-            return;
-          }
-          const account = await apiFetch('/api/auth/session', { cache: 'no-store', signal: controller.signal })
-            .then(result => result.ok ? result.json() : null)
-            .catch(() => null);
-          if (!controller.signal.aborted && typeof account?.data?.id === 'string') setAccountId(account.data.id);
+          setError(result?.error === 'Admin email verification is unavailable.'
+            ? 'Admin email verification is unavailable.'
+            : 'Admin access required.');
+          setEmailVerification(result?.emailVerification === true);
           return;
         }
         if (response.status === 404) {
@@ -132,7 +126,6 @@ export function AdminOverview() {
       </div>
       {error && !emailVerification && <div className={styles.notice} role="alert">
         <p>{t(error)}</p>
-        {accountId && <p><UiText text="Signed-in account ID" /> <code dir="ltr">{accountId}</code></p>}
       </div>}
       {emailVerification && (
         <section className={styles.panel}>
