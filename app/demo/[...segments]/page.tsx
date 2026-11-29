@@ -5,7 +5,7 @@ import { viewSlugs, type WorkspaceView } from '@/lib/workspace-routes';
 
 const routes = new Map(
   Object.entries(viewSlugs)
-    .filter(([view]) => view !== 'Overview')
+    .filter(([view]) => view !== 'Overview' && view !== 'Project settings')
     .map(([view, slug]) => [view === 'Integrations' ? 'settings/integrations' : slug, view as WorkspaceView]),
 );
 

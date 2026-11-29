@@ -26,6 +26,7 @@ function adminHref(params: Record<string, string | number> = {}) {
 export function AdminOverview() {
   const [data, setData] = useState<Directory | null>(null);
   const [error, setError] = useState('');
+  const [accountId, setAccountId] = useState('');
   const { t, language } = useUiLanguage();
   const format = new Intl.NumberFormat(language);
   const dateFormat = new Intl.DateTimeFormat(language, { dateStyle: 'medium', timeStyle: 'short' });
@@ -45,7 +46,14 @@ export function AdminOverview() {
           window.location.replace('/sign-in/?next=' + encodeURIComponent(next));
           return;
         }
-        if (response.status === 403) throw new Error('Admin access required.');
+        if (response.status === 403) {
+          setError('Admin access required.');
+          const account = await apiFetch('/api/auth/session', { cache: 'no-store', signal: controller.signal })
+            .then(result => result.ok ? result.json() : null)
+            .catch(() => null);
+          if (!controller.signal.aborted && typeof account?.data?.id === 'string') setAccountId(account.data.id);
+          return;
+        }
         if (response.status === 404) {
           const result = await response.json().catch(() => null);
           throw new Error(result?.error === 'Admin record not found.'
@@ -85,7 +93,10 @@ export function AdminOverview() {
         {owner && <p><bdi>{owner.name}</bdi> · <bdi>{owner.email}</bdi></p>}
         {data?.view === 'projects' && <a className="btn outline" href={adminHref({ scans: data.owner.id })}><UiText text="View all scans" /></a>}
       </div>
-      {error && <p className={styles.notice} role="alert">{t(error)}</p>}
+      {error && <div className={styles.notice} role="alert">
+        <p>{t(error)}</p>
+        {accountId && <p><UiText text="Signed-in account ID" /> <code dir="ltr">{accountId}</code></p>}
+      </div>}
       {!error && !data && <p className={styles.notice} role="status"><UiText text="Loading admin workspace…" /></p>}
       {data?.view === 'users' && (
         <>

@@ -14,3 +14,9 @@ describe('workspace URLs',()=>{
    expect(safeReturnPath('/admin-ahm-other')).toBe('/app');
  });
 });
+
+it('keeps client access and monitoring on the project settings route', () => {
+  expect(workspaceHref('Project settings', { scope: 'audit', auditId: 'a1', projectId: 'p1' })).toBe('/app/projects/p1/settings');
+  expect(parseWorkspaceRoute(['projects', 'p1', 'settings'])).toEqual({ scope: 'project', view: 'Project settings', resourceId: 'p1' });
+  expect(parseWorkspaceRoute(['audits', 'a1', 'settings'])).toBeNull();
+});

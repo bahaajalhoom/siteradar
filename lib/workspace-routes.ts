@@ -1,7 +1,7 @@
 export const viewSlugs = {
   Overview: '', Issues: 'issues', Pages: 'pages', Performance: 'performance',
   Keywords: 'keywords', Competitors: 'competitors', 'Fix prompt': 'fix-prompt',
-  'Audit history': 'audits', Projects: 'projects', Integrations: 'integrations', Settings: 'settings',
+  'Audit history': 'audits', 'Project settings': 'settings', Projects: 'projects', Integrations: 'integrations', Settings: 'settings',
 } as const;
 export type WorkspaceView = keyof typeof viewSlugs;
 export type WorkspaceRoute = {
@@ -10,7 +10,7 @@ export type WorkspaceRoute = {
   resourceId?: string;
   detailId?: string;
 };
-const reportViews:WorkspaceView[]=['Overview','Issues','Pages','Performance','Keywords','Competitors','Fix prompt','Audit history'];
+const reportViews:WorkspaceView[]=['Overview','Issues','Pages','Performance','Keywords','Competitors','Fix prompt','Audit history','Project settings'];
 export function parseWorkspaceRoute(segments:string[]):WorkspaceRoute|null {
   if(!segments.length)return {view:'Projects',scope:'workspace'};
   if(segments.length===1&&segments[0]==='projects')return {view:'Projects',scope:'workspace'};
@@ -22,7 +22,7 @@ export function parseWorkspaceRoute(segments:string[]):WorkspaceRoute|null {
   if(!['projects','audits'].includes(segments[0])||!segments[1]||segments.length>4)return null;
   const scope=segments[0]==='projects'?'project':'audit';
   const view=reportViews.find(v=>viewSlugs[v]===(segments[2]??''));
-  if(!view)return null;
+  if(!view||(view==='Project settings'&&scope!=='project'))return null;
   if(segments[3]&&!['Issues','Pages'].includes(view))return null;
   return {view,scope,resourceId:segments[1],...(segments[3]?{detailId:segments[3]}:{})};
 }
@@ -30,6 +30,7 @@ export function workspaceHref(view:WorkspaceView,context?:{auditId?:string;proje
   if(view==='Projects')return '/app/projects';
   if(view==='Settings')return '/app/settings';
   if(view==='Integrations')return '/app/settings/integrations';
+  if(view==='Project settings')return context?.projectId ? `/app/projects/${encodeURIComponent(context.projectId)}/settings` : '/app/projects';
   let base:string;
   if(context?.scope==='project'&&context.projectId)base=`/app/projects/${encodeURIComponent(context.projectId)}`;
   else if(context?.auditId)base=`/app/audits/${encodeURIComponent(context.auditId)}`;

@@ -43,9 +43,12 @@ export function HostingWorkspace() {
     setAudits(current => [audit, ...current.filter(item => item.id !== audit.id)]
       .sort((a, b) => b.createdAt.localeCompare(a.createdAt)));
   }, []);
-  const { route, selected, filters } = useMemo(() => {
+  const { route, selected, filters, promptTool } = useMemo(() => {
     const url = new URL(location || '/app', 'https://siteradar.site');
+    const tool = url.searchParams.get('tool');
+    const promptTool: 'drafts' | 'branded' | undefined = tool === 'drafts' || tool === 'branded' ? tool : undefined;
     return {
+      promptTool,
       route: parseWorkspaceRoute(url.pathname.replace(/^\/app\/?/, '').split('/').filter(Boolean)),
       selected: (url.searchParams.get('issues') ?? '').split(',').filter(Boolean),
       filters: { category: url.searchParams.get('category') ?? undefined, search: url.searchParams.get('search') ?? undefined },
@@ -56,5 +59,5 @@ export function HostingWorkspace() {
   if (!route) return <main className="public-container public-page-title"><h1><UiText text={"Page not found."} /></h1><a href="/app"><UiText text={"Back to your workspace"} /></a></main>;
   const audit = route.scope === 'audit' ? audits.find(a => a.id === route.resourceId) : route.scope === 'project' ? audits.find(a => a.projectId === route.resourceId) : undefined;
   if (route.resourceId && !audit) return <main className="public-container public-page-title"><h1><UiText text={"Report not found."} /></h1><a href="/app"><UiText text={"Back to your workspace"} /></a></main>;
-  return <Workspace key={audit?.id ?? 'workspace'} user={user!} initialAudits={audits} initialAudit={audit} route={route} initialSelected={selected} initialFilters={filters} onAuditUpdate={rememberAudit} onHistoryUpdate={setAudits} />;
+  return <Workspace key={audit?.id ?? 'workspace'} user={user!} initialAudits={audits} initialAudit={audit} route={route} initialSelected={selected} initialFilters={filters} promptTool={promptTool} onAuditUpdate={rememberAudit} onHistoryUpdate={setAudits} />;
 }

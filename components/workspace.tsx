@@ -77,6 +77,8 @@ import { SemanticReviewPanel } from './semantic-review';
 import {apiFetch} from "@/lib/api";
 
 type View=WorkspaceView;
+type PromptTool = "brief" | "drafts" | "branded";
+type NavigationOptions = { selectedIds?: string[]; category?: string; search?: string; tool?: PromptTool };
 const EMPTY_AUDITS:Audit[]=[];
 const EMPTY_SELECTION:string[]=[];
 const reportNav: { name: View; icon: Icon }[] = [
@@ -100,6 +102,7 @@ const titles: Record<View, string> = {
   "Audit history": "Every scan, on the record.",
   Integrations: "Connect your evidence.",
   Settings: "Your workspace, your way.",
+  "Project settings": "Project settings",
 };
 function Badge({ severity }: { severity: string }) {
   return (
@@ -142,6 +145,7 @@ export function Workspace({
   savedProjects=[],
   initialSelected=EMPTY_SELECTION,
   initialFilters,
+  promptTool = "brief",
   onAuditUpdate,
   onHistoryUpdate,
 }: {
@@ -153,6 +157,7 @@ export function Workspace({
   savedProjects?:Project[];
   initialSelected?:string[];
   initialFilters?:{category?:string;search?:string};
+  promptTool?: PromptTool;
   onAuditUpdate?: (audit: Audit) => void;
   onHistoryUpdate?: (audits: Audit[]) => void;
 }) {
@@ -160,6 +165,7 @@ export function Workspace({
   const { t } = useUiLanguage();
   const currentRoute=route??{view:demo?'Overview':'Projects',scope:'workspace'} as WorkspaceRoute;
   const view=currentRoute.view;
+  const showAuditControls = view !== "Project settings";
   const [audit, setAudit] = useState<Audit>(initialAudit??(demo?exampleAudit:initialAudits[0]??emptyAudit)),
     [history, setHistory] = useState<Audit[]>(initialAudits),
     [scanConfig, setScanConfig] = useState<AuditConfig | undefined>(),
@@ -251,16 +257,17 @@ export function Workspace({
       clearInterval(timer);
     };
   }, [audit.id, audit.status, audit.synthetic, refreshHistory, onAuditUpdate]);
-  function hrefFor(next:View,options?:{selectedIds?:string[];category?:string;search?:string}){
+  function hrefFor(next:View,options?:NavigationOptions){
     let href=workspaceHref(next,{auditId:audit.id==='empty'?undefined:audit.id,projectId:audit.projectId,scope:currentRoute.scope});
     if(demo){const slug=next==='Overview'?'':next==='Projects'?'projects':next==='Integrations'?'settings/integrations':next==='Settings'?'settings':({Issues:'issues',Pages:'pages',Performance:'performance',Keywords:'keywords',Competitors:'competitors','Fix prompt':'fix-prompt','Audit history':'audits'} as Partial<Record<View,string>>)[next];href='/demo'+(slug?'/'+slug:'');}
     const query=new URLSearchParams();const ids=options?.selectedIds??selected;
     if(next==='Fix prompt'&&ids.length)query.set('issues',ids.join(','));
+    if(next==='Fix prompt'&&options?.tool&&options.tool!=='brief')query.set('tool',options.tool);
     if(options?.category)query.set('category',options.category);
     if(options?.search)query.set('search',options.search);
     return href+(query.size?'?'+query.toString():'');
   }
-  function navigate(next:View,options?:{selectedIds?:string[];category?:string;search?:string}){setMobileOpen(false);setProjectOpen(false);router.push(hrefFor(next,options));}
+  function navigate(next:View,options?:NavigationOptions){setMobileOpen(false);setProjectOpen(false);router.push(hrefFor(next,options));}
   function chooseAudit(a:Audit,scope:'audit'|'project'='audit'){setProjectOpen(false);setMobileOpen(false);setSelected([]);router.push(demo?'/demo':workspaceHref('Overview',{auditId:a.id,projectId:a.projectId,scope}));}
   function findingHref(finding: Finding) { return hrefFor('Issues') + '/' + encodeURIComponent(finding.id); }
   function created(a: Audit) {
@@ -547,6 +554,14 @@ export function Workspace({
               )}
             </Link>
           ))}
+          {!demo && audit.projectId && (
+            <Link className={`nav-item ${view === "Project settings" ? "active" : ""}`}
+              href={hrefFor("Project settings")} aria-current={view === "Project settings" ? "page" : undefined}
+              onClick={() => { setMobileOpen(false); setProjectOpen(false); }}>
+              <GearSix size={19} />
+              <UiText text="Project settings" />
+            </Link>
+          )}
           <div className="nav-separator" />
           <button
             className={`nav-item ${view === "Audit history" ? "active" : ""}`}
@@ -746,12 +761,14 @@ export function Workspace({
                     ? "Prioritized findings, backed by page-level evidence."
                     : view === "Fix prompt"
                       ? "A practical repair brief, built from the issues you choose."
+                      : view === "Project settings"
+                        ? "Manage scheduled scans and shared reports for this project."
                       : view === "Integrations"
                         ? "Keep external measurements connected to their source."
                         : "Search intelligence you can trace back to the evidence.")}
               </p>
             </div>
-            <div className="heading-actions">
+            {showAuditControls && <div className="heading-actions">
               <div className="export-wrap">
                 <button
                   className="btn"
@@ -770,7 +787,7 @@ export function Workspace({
                       </button>
                     ))}
                     {!demo && user && (
-                      <button onClick={() => { setExportOpen(false); navigate("Fix prompt"); }}>
+                      <button onClick={() => { setExportOpen(false); navigate("Fix prompt", { tool: "branded" }); }}>
                         <UiText text="Branded report" />
                       </button>
                     )}
@@ -800,7 +817,7 @@ export function Workspace({
                 <Plus size={17} />
                 <UiText text={"New website"} />
               </button>
-            </div>
+            </div>}
           </div>
           {audit.id!=='empty'&&<div className="project-strip">
             <div className="site-identity">
@@ -820,7 +837,7 @@ export function Workspace({
                 </span>
               </div>
             </div>
-            <div className="scan-context">
+            {showAuditControls && <div className="scan-context">
               <span>
                 <GlobeHemisphereWest size={14} />
                 {t(audit.config.country)}
@@ -849,9 +866,9 @@ export function Workspace({
                     ? "Audit complete"
                     : audit.status)}
               </span>
-            </div>
+            </div>}
           </div>}
-          {audit.id!=='empty'&&(audit.synthetic ? (
+          {showAuditControls && audit.id!=='empty'&&(audit.synthetic ? (
             <div className="example-label">
               <Info size={14} />
               <span>
@@ -881,7 +898,7 @@ export function Workspace({
               </button>
             </div>
           ))}
-          {(active ||
+          {showAuditControls && (active ||
             audit.status === "failed" ||
             audit.status === "cancelled") && (
             <section className="progress-panel">
@@ -987,8 +1004,12 @@ export function Workspace({
               )}
             </>
           )}
-          {view === "Overview" && !demo && audit.projectId && <ClientReportAccess key={`report-access-${audit.projectId}`} projectId={audit.projectId} />}
-          {view === "Overview" && !demo && audit.projectId && <ProjectMonitoring key={`monitoring-${audit.projectId}`} projectId={audit.projectId} />}
+          {view === "Project settings" && !demo && audit.projectId && (
+            <div className="project-settings-stack" key={audit.projectId}>
+              <ProjectMonitoring projectId={audit.projectId} />
+              <ClientReportAccess projectId={audit.projectId} />
+            </div>
+          )}
           {view === "Overview" && !demo && <MonitoringChanges audit={audit} />}
           {view === "Overview" && (
             <>
@@ -1713,9 +1734,23 @@ export function Workspace({
           )}
           {view === "Competitors" && <SearchInsights audit={audit} kind="opportunities" />}
           {view === "Competitors" && !demo && audit.id !== "empty" && <BacklinkIntelligence key={audit.url} projectUrl={audit.url} />}
-          {view === "Fix prompt" && !demo && user && <SeoDraftPanel audit={audit} />}
-          {view === "Fix prompt" && !demo && user && audit.id !== "empty" && <ProReportTools audit={audit} userId={user.id} />}
-          {view === "Fix prompt" && (
+          {view === "Fix prompt" && !demo && user && audit.id !== "empty" && (
+            <nav className="prompt-tools" aria-label={t("Report tools")}>
+              {([
+                ["brief", "Repair brief"],
+                ["drafts", "AI drafts"],
+                ["branded", "Branded report"],
+              ] as const).map(([tool, label]) => (
+                <Link key={tool} href={hrefFor("Fix prompt", { tool })}
+                  aria-current={promptTool === tool ? "page" : undefined}>
+                  <UiText text={label} />
+                </Link>
+              ))}
+            </nav>
+          )}
+          {view === "Fix prompt" && promptTool === "drafts" && !demo && user && <SeoDraftPanel audit={audit} />}
+          {view === "Fix prompt" && promptTool === "branded" && !demo && user && audit.id !== "empty" && <ProReportTools audit={audit} userId={user.id} />}
+          {view === "Fix prompt" && promptTool === "brief" && (
             <div className="prompt-layout">
               <section className="panel prompt-options">
                 <h2><UiText text={"Choose your focus"} /></h2>
@@ -1755,7 +1790,7 @@ export function Workspace({
                   </h2>
                   <span className="small-chip">MARKDOWN</span>
                 </div>
-                <pre>{prompt}</pre>
+                <pre tabIndex={0} aria-label={t("Your repair brief")}>{prompt}</pre>
                 <div className="prompt-actions">
                   <button
                     className="btn"

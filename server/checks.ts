@@ -1,4 +1,5 @@
 import { checkArabicHtml } from "./arabic-checks.ts";
+import { checkSchemaConflicts, checkSearchMarkup } from "./search-markup-checks.ts";
 import { load } from "cheerio";
 import { createHash } from "node:crypto";
 import type { AuditPage, Finding, Category, Severity } from "../lib/types";
@@ -120,6 +121,7 @@ export function analyzeHtml(html: string, url: string, status: number) {
       "Add width=device-width, initial-scale=1 without restricting zoom.",
     );
   const schema: string[] = [];
+  const schemaNodes: unknown[] = [];
   $('script[type="application/ld+json"]').each((_, el) => {
     try {
       const parsed = JSON.parse($(el).text());
@@ -130,13 +132,15 @@ export function analyzeHtml(html: string, url: string, status: number) {
             Array.isArray(parsed["@graph"])
           ? parsed["@graph"]
           : [parsed];
-      for (const node of nodes)
+      for (const node of nodes) {
+        schemaNodes.push(node);
         if (node?.["@type"])
           schema.push(
             ...[node["@type"]]
               .flat()
               .filter((v): v is string => typeof v === "string"),
           );
+      }
     } catch {
       add(
         "SEO-SCHEMA-001",
@@ -148,6 +152,10 @@ export function analyzeHtml(html: string, url: string, status: number) {
       );
     }
   });
+  if (status >= 200 && status < 300) {
+    checkSearchMarkup($, url, add);
+    checkSchemaConflicts(schemaNodes, add);
+  }
   if (!schema.length)
     add(
       "GEO-SCHEMA-001",

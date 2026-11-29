@@ -111,7 +111,7 @@ export const docs = [
       },
       {
         title: "Scheduled monitoring and location",
-        body: "Choose a daily, seven-day, or 30-day audit schedule on the project overview. Scheduled keyword reports consume your connected SerpApi credits when a personal key is saved. Choose an optional city under Scan settings. The audit compares observed status, meta tags, noindex, and ranking changes and links to the comparison from workspace activity.",
+        body: "Choose a daily, seven-day, or 30-day audit schedule in Project settings in the project sidebar. Scheduled keyword reports consume your connected SerpApi credits when a personal key is saved. Choose an optional city under Scan settings. The audit compares observed status, meta tags, noindex, and ranking changes and links to the comparison from workspace activity.",
       },
       {
         title: "Compare backlink exports",
@@ -126,7 +126,11 @@ export const docs = [
     sections: [
       {
         title: "Branded and shared reports",
-        body: "Open Export report and choose Branded report to prepare a client copy with your name or logo, then print to PDF or download HTML. In a project’s Overview, create a report key to give the holder read-only access to recent audit summaries. Paste the key into the client report page. Owners can revoke keys from the project.",
+        body: "Open Export report and choose Branded report to prepare a client copy with your name or logo, then print to PDF or download HTML. In Project settings, open Client report access and create a report key to give the holder read-only access to recent audit summaries. Paste the key into the client report page. Owners can revoke keys from the project.",
+      },
+      {
+        title: "Resolve conflicting search signals",
+        body: "SEO highlights pages that declare different canonical URLs or conflicting directives for the same crawler. GEO readiness flags cases where separate JSON-LD definitions give the same entity ID different names. Review the linked evidence before editing. Language variants and intentional aliases may be valid.",
       },
       {
         title: "Investigate a finding",
@@ -134,7 +138,7 @@ export const docs = [
       },
       {
         title: "Build a repair prompt",
-        body: "Select findings and open Fix prompt. The Markdown brief includes those specific findings, URLs, evidence, and verification instructions. Leave all unchecked to include the full report. No source files are invented; your coding agent is asked to inspect the repository first.",
+        body: "Select findings and open Fix prompt. Open AI drafts for metadata suggestions or Branded report for client exports. The Markdown brief includes those specific findings, URLs, evidence, and verification instructions. Leave all unchecked to include the full report. No source files are invented; your coding agent is asked to inspect the repository first.",
       },
       {
         title: "Export a report",
@@ -151,6 +155,10 @@ export const docs = [
     title: "Account & security",
     description: "How account access and local data are protected.",
     sections: [
+      {
+        title: "Administration access",
+        body: "The administration directory is restricted to approved account IDs. If an account is signed in but has no admin access, the page shows that account ID so the deployment owner can check the allowlist.",
+      },
       {
         title: "Account isolation",
         body: "Each account can read and manage only its own projects and audit reports. Sessions use random tokens stored as hashes on the server. Session cookies are HttpOnly and SameSite; HTTPS deployments also use Secure cookies.",
