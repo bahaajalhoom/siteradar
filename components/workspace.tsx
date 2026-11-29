@@ -145,7 +145,7 @@ export function Workspace({
   savedProjects=[],
   initialSelected=EMPTY_SELECTION,
   initialFilters,
-  promptTool = "brief",
+  promptTool: requestedPromptTool = "brief",
   onAuditUpdate,
   onHistoryUpdate,
 }: {
@@ -165,7 +165,8 @@ export function Workspace({
   const { t } = useUiLanguage();
   const currentRoute=route??{view:demo?'Overview':'Projects',scope:'workspace'} as WorkspaceRoute;
   const view=currentRoute.view;
-  const showAuditControls = view !== "Project settings";
+  const showAuditControls = view === "Overview";
+  const showProjectIdentity = currentRoute.scope !== "workspace" || (demo && reportNav.some(item => item.name === view));
   const [audit, setAudit] = useState<Audit>(initialAudit??(demo?exampleAudit:initialAudits[0]??emptyAudit)),
     [history, setHistory] = useState<Audit[]>(initialAudits),
     [scanConfig, setScanConfig] = useState<AuditConfig | undefined>(),
@@ -365,6 +366,7 @@ export function Workspace({
     );
   }
   const active = ["queued", "running"].includes(audit.status);
+  const promptTool = audit.status === "completed" ? requestedPromptTool : "brief";
   const projects = [
     ...new Map(
       [...history].reverse().map((a) => [new URL(a.url).origin, a]),
@@ -646,10 +648,10 @@ export function Workspace({
               <List size={22} />
             </button>
             <span className="breadcrumb-root"><UiText text={"Workspace"} /></span>
-            <CaretRight size={12} />
-            <button onClick={() => setProjectOpen(!projectOpen)}>
-              {audit.name}
-            </button>
+            {showProjectIdentity && <>
+              <CaretRight size={12} />
+              <button onClick={() => setProjectOpen(!projectOpen)}>{audit.name}</button>
+            </>}
             <CaretRight size={12} />
             <strong>{t(view)}</strong>
           </div>
@@ -818,8 +820,11 @@ export function Workspace({
                 <UiText text={"New website"} />
               </button>
             </div>}
+            {view === "Projects" && <button className="btn primary" onClick={newWebsite}>
+              <Plus size={17} /><UiText text="New website" />
+            </button>}
           </div>
-          {audit.id!=='empty'&&<div className="project-strip">
+          {showProjectIdentity && (showAuditControls || view === "Project settings") && audit.id!=='empty' && <div className="project-strip">
             <div className="site-identity">
               <span className="site-mark">
                 {audit.synthetic ? "f" : host[0].toUpperCase()}
@@ -1734,7 +1739,7 @@ export function Workspace({
           )}
           {view === "Competitors" && <SearchInsights audit={audit} kind="opportunities" />}
           {view === "Competitors" && !demo && audit.id !== "empty" && <BacklinkIntelligence key={audit.url} projectUrl={audit.url} />}
-          {view === "Fix prompt" && !demo && user && audit.id !== "empty" && (
+          {view === "Fix prompt" && !demo && user && audit.status === "completed" && audit.id !== "empty" && (
             <nav className="prompt-tools" aria-label={t("Report tools")}>
               {([
                 ["brief", "Repair brief"],
@@ -1748,9 +1753,21 @@ export function Workspace({
               ))}
             </nav>
           )}
-          {view === "Fix prompt" && promptTool === "drafts" && !demo && user && <SeoDraftPanel audit={audit} />}
-          {view === "Fix prompt" && promptTool === "branded" && !demo && user && audit.id !== "empty" && <ProReportTools audit={audit} userId={user.id} />}
-          {view === "Fix prompt" && promptTool === "brief" && (
+          {view === "Fix prompt" && !active && promptTool === "drafts" && !demo && user && <SeoDraftPanel audit={audit} />}
+          {view === "Fix prompt" && !active && promptTool === "branded" && !demo && user && audit.id !== "empty" && <ProReportTools audit={audit} userId={user.id} />}
+          {view === "Fix prompt" && active && (
+            <section className="panel report-panel">
+              <h2><UiText text="Repair brief is available when the scan finishes." /></h2>
+              <Link className="text-link" href={hrefFor("Overview")}><UiText text="View scan progress" /></Link>
+            </section>
+          )}
+          {view === "Fix prompt" && !active && promptTool === "brief" && !audit.findings.length && (
+            <section className="panel report-panel">
+              <h2><UiText text="No findings to include." /></h2>
+              <Link className="text-link" href={hrefFor("Issues")}><UiText text="View findings" /></Link>
+            </section>
+          )}
+          {view === "Fix prompt" && !active && promptTool === "brief" && audit.findings.length > 0 && (
             <div className="prompt-layout">
               <section className="panel prompt-options">
                 <h2><UiText text={"Choose your focus"} /></h2>
@@ -1774,13 +1791,6 @@ export function Workspace({
                     </label>
                   ))}
                 </div>
-                <div className="notice">
-                  <ShieldCheck size={20} />
-                  <p>
-                    The prompt asks your developer to inspect the repository,
-                    preserve your design, and verify every fix.
-                  </p>
-                </div>
               </section>
               <section className="panel prompt-preview">
                 <div className="section-heading">
@@ -1788,28 +1798,27 @@ export function Workspace({
                     <Code size={18} />
                     <UiText text={"Your repair brief"} />
                   </h2>
-                  <span className="small-chip">MARKDOWN</span>
+                  <div className="prompt-actions">
+                    <button
+                      className="btn"
+                      onClick={() =>
+                        saveFile(
+                          "siteradar-repair-prompt.md",
+                          prompt,
+                          "text/markdown",
+                        )
+                      }
+                    >
+                      <DownloadSimple size={16} />
+                      <UiText text={"Download .md"} />
+                    </button>
+                    <button className="btn primary" onClick={copyPrompt}>
+                      <Copy size={16} />
+                      <UiText text={"Copy prompt"} />
+                    </button>
+                  </div>
                 </div>
                 <pre tabIndex={0} aria-label={t("Your repair brief")}>{prompt}</pre>
-                <div className="prompt-actions">
-                  <button
-                    className="btn"
-                    onClick={() =>
-                      saveFile(
-                        "siteradar-repair-prompt.md",
-                        prompt,
-                        "text/markdown",
-                      )
-                    }
-                  >
-                    <DownloadSimple size={16} />
-                    <UiText text={"Download .md"} />
-                  </button>
-                  <button className="btn primary" onClick={copyPrompt}>
-                    <Copy size={16} />
-                    <UiText text={"Copy prompt"} />
-                  </button>
-                </div>
               </section>
             </div>
           )}

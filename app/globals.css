@@ -1327,7 +1327,6 @@ h1 {
 .report-panel {
   padding: 23px;
   margin-top: 5px;
-  min-height: 340px;
 }
 .report-panel .section-heading h2 {
   font-size: 16px;
@@ -1611,7 +1610,8 @@ td strong {
 }
 .prompt-layout {
   display: grid;
-  grid-template-columns: minmax(230px, 0.8fr) minmax(0, 1.5fr);
+  grid-template-columns: minmax(220px, 0.8fr) minmax(0, 1.5fr);
+  align-items: start;
   gap: 20px;
   margin-top: 5px;
 }
@@ -1658,9 +1658,12 @@ td strong {
   padding: 20px;
   min-width: 0;
 }
+.prompt-preview .section-heading {
+  flex-wrap: wrap;
+}
 .prompt-preview pre {
-  font-size: 10px;
-  line-height: 1.9;
+  font-size: 13px;
+  line-height: 1.65;
   color: #617155;
   white-space: pre-wrap;
   word-break: break-word;
@@ -2937,7 +2940,8 @@ form input[readonly] {
   }
   .prompt-preview pre {
     padding: 13px;
-    font-size: 9px;
+    font-size: 12px;
+    max-block-size: 36vh;
   }
   .prompt-actions .btn {
     font-size: 9px;
@@ -3223,4 +3227,15 @@ form input[readonly] {
   .prompt-options {
     display: none;
   }
+}
+
+.project-settings-stack .report-panel {
+  margin: 0;
+}
+.project-settings-stack details summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.project-settings-stack details[open] summary {
+  margin-block-end: 12px;
 }

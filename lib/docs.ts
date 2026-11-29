@@ -138,7 +138,7 @@ export const docs = [
       },
       {
         title: "Build a repair prompt",
-        body: "Select findings and open Fix prompt. Open AI drafts for metadata suggestions or Branded report for client exports. The Markdown brief includes those specific findings, URLs, evidence, and verification instructions. Leave all unchecked to include the full report. No source files are invented; your coding agent is asked to inspect the repository first.",
+        body: "Select findings and open Fix prompt. Fix prompt shows a brief when there are findings and links back to scan progress while a scan is running. Open AI drafts for metadata suggestions or Branded report for client exports. Overview holds scan controls and progress. The Markdown brief includes those specific findings, URLs, evidence, and verification instructions. Leave all unchecked to include the full report. No source files are invented; your coding agent is asked to inspect the repository first.",
       },
       {
         title: "Export a report",
@@ -157,7 +157,7 @@ export const docs = [
     sections: [
       {
         title: "Administration access",
-        body: "The administration directory is restricted to approved account IDs. If an account is signed in but has no admin access, the page shows that account ID so the deployment owner can check the allowlist.",
+        body: "When email verification is configured, sign in with your @siteradar.site address, open the admin directory, and enter the code delivered to that mailbox. The verification grants admin access to the current sign-in session for up to 12 hours. Approved account IDs can also be configured by the deployment owner.",
       },
       {
         title: "Account isolation",

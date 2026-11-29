@@ -27,6 +27,11 @@ export function AdminOverview() {
   const [data, setData] = useState<Directory | null>(null);
   const [error, setError] = useState('');
   const [accountId, setAccountId] = useState('');
+  const [emailVerification, setEmailVerification] = useState(false);
+  const [verificationCode, setVerificationCode] = useState('');
+  const [verificationSent, setVerificationSent] = useState(false);
+  const [verificationPending, setVerificationPending] = useState(false);
+  const [verificationError, setVerificationError] = useState('');
   const { t, language } = useUiLanguage();
   const format = new Intl.NumberFormat(language);
   const dateFormat = new Intl.DateTimeFormat(language, { dateStyle: 'medium', timeStyle: 'short' });
@@ -48,6 +53,12 @@ export function AdminOverview() {
         }
         if (response.status === 403) {
           setError('Admin access required.');
+          const result = await response.json().catch(() => null);
+          if (controller.signal.aborted) return;
+          if (result?.emailVerification === true) {
+            setEmailVerification(true);
+            return;
+          }
           const account = await apiFetch('/api/auth/session', { cache: 'no-store', signal: controller.signal })
             .then(result => result.ok ? result.json() : null)
             .catch(() => null);
@@ -71,6 +82,32 @@ export function AdminOverview() {
     return () => controller.abort();
   }, []);
 
+  async function verifyEmail(action: 'send' | 'verify') {
+    setVerificationPending(true);
+    setVerificationError('');
+    try {
+      const response = await apiFetch('/api/admin/email-verification', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(action === 'send' ? { action } : { action, code: verificationCode }),
+      });
+      if (response.status === 401) {
+        window.location.replace('/sign-in/?next=' + encodeURIComponent(safeReturnPath(window.location.pathname + window.location.search)));
+        return;
+      }
+      if (!response.ok) {
+        const result = await response.json().catch(() => null);
+        throw new Error(result?.error || 'Admin email verification is unavailable.');
+      }
+      if (action === 'send') setVerificationSent(true);
+      else window.location.reload();
+    } catch (cause) {
+      setVerificationError(cause instanceof Error ? cause.message : 'Admin email verification is unavailable.');
+    } finally {
+      setVerificationPending(false);
+    }
+  }
+
   const owner = data && data.view !== 'users' ? data.owner : null;
   const project = data && (data.view === 'scans' || data.view === 'audit') ? data.project : null;
   const pageParams: Record<string, string> = data?.view === 'projects' ? { user: data.owner.id } :
@@ -93,10 +130,33 @@ export function AdminOverview() {
         {owner && <p><bdi>{owner.name}</bdi> · <bdi>{owner.email}</bdi></p>}
         {data?.view === 'projects' && <a className="btn outline" href={adminHref({ scans: data.owner.id })}><UiText text="View all scans" /></a>}
       </div>
-      {error && <div className={styles.notice} role="alert">
+      {error && !emailVerification && <div className={styles.notice} role="alert">
         <p>{t(error)}</p>
         {accountId && <p><UiText text="Signed-in account ID" /> <code dir="ltr">{accountId}</code></p>}
       </div>}
+      {emailVerification && (
+        <section className={styles.panel}>
+          <h2><UiText text="Verify your SiteRadar email" /></h2>
+          <p><UiText text="Confirm your company email to open the admin directory in this session." /></p>
+          {verificationSent && <p role="status"><UiText text="Check your inbox for the verification code." /></p>}
+          <form className={styles.verification} onSubmit={event => {
+            event.preventDefault();
+            void verifyEmail(verificationSent ? 'verify' : 'send');
+          }}>
+            {verificationSent && <label>
+              <UiText text="Verification code" />
+              <input dir="ltr" autoComplete="one-time-code" required maxLength={32} pattern="[0-9a-fA-F]{32}"
+                value={verificationCode} onChange={event => setVerificationCode(event.target.value.trim())} />
+            </label>}
+            <button type="submit" className="btn primary" disabled={verificationPending}>
+              <UiText text={verificationSent ? 'Verify code' : 'Send verification code'} />
+            </button>
+            {verificationSent && <button type="button" className="btn outline" disabled={verificationPending}
+              onClick={() => void verifyEmail('send')}><UiText text="Resend code" /></button>}
+          </form>
+          {verificationError && <p role="alert">{t(verificationError)}</p>}
+        </section>
+      )}
       {!error && !data && <p className={styles.notice} role="status"><UiText text="Loading admin workspace…" /></p>}
       {data?.view === 'users' && (
         <>
