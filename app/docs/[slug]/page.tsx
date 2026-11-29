@@ -60,6 +60,7 @@ export default async function Article({
             <section id={`section-${i}`} key={s.title}>
               <h2>{s.title}</h2>
               <p>{s.body}</p>
+              {"link" in s && s.link && <a className="btn outline" href={s.link.href} download>{s.link.label}</a>}
             </section>
           ))}
           {docs[index + 1] && (

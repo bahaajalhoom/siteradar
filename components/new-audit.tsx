@@ -45,6 +45,8 @@ export function NewAudit({
           language: fd.get("language"),
           device: fd.get("device"),
           maxPages: Number(fd.get("maxPages")),
+          performancePages: Number(fd.get("performancePages")),
+          indexPublicBacklinks: fd.get("indexPublicBacklinks") === "on",
           keywords: String(fd.get("keywords"))
             .split(/[\n,]/)
             .map((x) => x.trim())
@@ -157,6 +159,16 @@ export function NewAudit({
               </label>
             </div>
             <label>
+              <UiText text="Lighthouse coverage" />
+              <select name="performancePages" defaultValue={initialConfig?.performancePages ?? 1}>
+                <option value="1"><UiText text="First page" /></option>
+                <option value="5"><UiText text="Up to 5 measured pages" /></option>
+                <option value="10"><UiText text="Up to 10 measured pages" /></option>
+                <option value="25"><UiText text="Up to 25 measured pages" /></option>
+                <option value="0"><UiText text="All eligible pages within worker limits" /></option>
+              </select>
+            </label>
+            <label>
               <UiText text={"Keywords"} />{" "}
               <span className="optional">
                 <UiText text={"optional · suggested from your pages when empty"} />
@@ -186,6 +198,10 @@ export function NewAudit({
                 defaultChecked={initialConfig?.authorized ?? false}
               />
               <span><UiText text={"I own this website or have permission to audit it."} /></span>
+            </label>
+            <label className="check-label">
+              <input type="checkbox" name="indexPublicBacklinks" defaultChecked={initialConfig?.indexPublicBacklinks ?? false} />
+              <span><UiText text="Contribute public outbound links to the SiteRadar backlink index." /></span>
             </label>
             {error && (
               <p role="alert" className="form-error">

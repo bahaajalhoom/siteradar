@@ -17,6 +17,10 @@ const proReportText = {
   download: ["Download report", "تنزيل التقرير"],
   share: ["Share report file", "مشاركة ملف التقرير"],
   preview: ["Preview client report", "معاينة تقرير العميل"],
+  sections: ["Include in client report", "تضمين في تقرير العميل"],
+  includeFindings: ["Detailed findings and evidence", "تفاصيل النتائج والأدلة"],
+  includePositives: ["Positive signals", "المؤشرات الإيجابية"],
+  includeEditorial: ["Editorial suggestions", "الاقتراحات التحريرية"],
   printBlocked: ["Allow pop-ups to open the print view, or download the report and print it.", "اسمح بالنوافذ المنبثقة لفتح معاينة الطباعة، أو نزّل التقرير واطبعه."],
   shareUnavailable: ["File sharing is unavailable here. Download the report to share it.", "مشاركة الملفات غير متاحة هنا. نزّل التقرير لمشاركته."],
   shareFailed: ["Sharing failed. Download the report to share it.", "تعذرت المشاركة. نزّل التقرير لمشاركته."],
@@ -190,6 +194,7 @@ function ProReportPanel({ audit }: { audit: Audit }) {
   const report = useRef<HTMLElement>(null);
   const logoChange = useRef(0);
   const [brand, setBrand] = useState("");
+  const [reportSections, setReportSections] = useState({ includeFindings: true, includePositives: true, includeEditorial: true });
   const [logo, setLogo] = useState<Logo>();
   const [loadingLogo, setLoadingLogo] = useState(false);
   const [logoError, setLogoError] = useState(false);
@@ -387,6 +392,19 @@ function ProReportPanel({ audit }: { audit: Audit }) {
           {logo && <p><img src={logo.url} alt={label("logoPreview")} style={{ maxWidth: 120, maxHeight: 40 }} />{" "}
             <button type="button" className="btn" onClick={clearLogo}>{label("removeLogo")}</button>
           </p>}
+          <fieldset className="mt-3 grid gap-2">
+            <legend className="font-semibold">{label("sections")}</legend>
+            {(Object.keys(reportSections) as (keyof typeof reportSections)[]).map(section => (
+              <label key={section} className="flex items-center gap-2">
+                <input type="checkbox" checked={reportSections[section]}
+                  onChange={event => {
+                    const checked = event.target.checked;
+                    setReportSections(previous => ({ ...previous, [section]: checked }));
+                  }} />
+                {label(section)}
+              </label>
+            ))}
+          </fieldset>
         </form>
         <div className="prompt-actions" style={{ flexWrap: "wrap", marginBlock: 16 }}>
           <button type="button" className="btn primary" disabled={loadingLogo} onClick={printReport}>{label("print")}</button>
@@ -416,7 +434,7 @@ function ProReportPanel({ audit }: { audit: Audit }) {
               <h2>{label("scores")}</h2>
               <ul>{audit.scores.map(score => <li key={score.category}>{t(score.category)} · {score.value == null ? label("unavailable") : `${score.value}/100`}{score.note && <> · <bdi>{t(score.note)}</bdi></>}</li>)}</ul>
             </section>}
-            <section>
+            {reportSections.includeFindings && <section>
               <h2>{label("findings")}</h2>
               {findings.length === 0 && <p>{label("noFindings")}</p>}
               {findings.map(({ finding, pages }) => (
@@ -430,8 +448,8 @@ function ProReportPanel({ audit }: { audit: Audit }) {
                   </div>
                 </article>
               ))}
-            </section>
-            {!!audit.positives?.length && <section>
+            </section>}
+            {reportSections.includePositives && !!audit.positives?.length && <section>
               <h2>{label("positive")}</h2>
               {audit.positives.map(signal => (
                 <article className="evidence-positive" key={signal.id}>
@@ -441,7 +459,7 @@ function ProReportPanel({ audit }: { audit: Audit }) {
                 </article>
               ))}
             </section>}
-            {renderEditorial(editorial)}
+            {reportSections.includeEditorial && renderEditorial(editorial)}
           </article>
         </details>
       </section>

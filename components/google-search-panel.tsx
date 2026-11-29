@@ -173,6 +173,35 @@ function SearchBreakdown({ dimension, rows }: { dimension: "Page" | "Query"; row
   );
 }
 
+function SearchOpportunities({ report }: { report: SearchReport }) {
+  const losses = report.pages.flatMap(row => row.current && row.previous && row.current.clicks < row.previous.clicks
+    ? [{ url: row.key, drop: row.previous.clicks - row.current.clicks }] : [])
+    .sort((a, b) => b.drop - a.drop).slice(0, 10);
+  const ctrReviews = report.queries.flatMap(row => {
+    const current = row.current;
+    return current && current.impressions >= 100 && current.ctr < 0.02
+      ? [{ phrase: row.key, impressions: current.impressions, ctr: current.ctr }] : [];
+  }).sort((a, b) => b.impressions - a.impressions).slice(0, 10);
+  return (
+    <div className="grid gap-3 md:grid-cols-2">
+      <section className="rounded-md border border-[var(--border)] p-3">
+        <h3><UiText text="Pages losing clicks" /></h3>
+        <p className="muted"><UiText text="Pages observed in both comparison periods." /></p>
+        {losses.length ? <ul>{losses.map(({ url, drop }) => (
+          <li key={url} className="wrap-anywhere"><bdi>{url}</bdi> · <bdi>−{drop}</bdi> <UiText text="Clicks" /></li>
+        ))}</ul> : <p><UiText text="No qualifying pages in the returned rows." /></p>}
+      </section>
+      <section className="rounded-md border border-[var(--border)] p-3">
+        <h3><UiText text="Queries to review for CTR" /></h3>
+        <p className="muted"><UiText text="Review cue for queries with at least 100 impressions and CTR below 2%." /></p>
+        {ctrReviews.length ? <ul>{ctrReviews.map(({ phrase, impressions, ctr }) => (
+          <li key={phrase} className="wrap-anywhere"><bdi>{phrase}</bdi> · {impressions} <UiText text="Impressions" /> · {display(ctr, true)}</li>
+        ))}</ul> : <p><UiText text="No qualifying queries in the returned rows." /></p>}
+      </section>
+    </div>
+  );
+}
+
 function SearchResults({ report }: { report: SearchReport }) {
   const { current, previous } = report.periods;
   return (
@@ -181,6 +210,7 @@ function SearchResults({ report }: { report: SearchReport }) {
       {!report.totals.current && !report.totals.previous && <p><UiText text="Google returned no web search totals for either period." /></p>}
       <MetricsTable name="Search Console totals" metrics={searchMetrics} {...report.totals} />
       <p>Up to {report.topRows} rows by clicks from each period. A dash marks an unavailable value.</p>
+      <SearchOpportunities report={report} />
       <SearchBreakdown dimension="Page" rows={report.pages} />
       <SearchBreakdown dimension="Query" rows={report.queries} />
     </div>

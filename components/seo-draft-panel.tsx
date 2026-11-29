@@ -63,6 +63,7 @@ function PageDraft({ audit }: { audit: Audit }) {
           <p><UiText text="Generate a title, meta description and improvement suggestion from the saved page evidence." /></p>
         </div>
       </div>
+      <a className="text-link" href="/docs/wordpress-repairs/"><UiText text="Apply a draft in WordPress" /></a>
       {enabled === false ? <p className="muted"><UiText text="AI drafts are unavailable until the workspace model is configured." /></p> : (
         <div className="filters">
           <label>

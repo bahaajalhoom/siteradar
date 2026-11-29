@@ -1,5 +1,5 @@
 import { UiText } from '@/components/ui-language';
-import { previousKeywordPositions } from "@/lib/search-insights";
+import { configuredKeywordSnapshots, previousKeywordPositions } from "@/lib/search-insights";
 import type { Audit } from "@/lib/types";
 import { SemanticReviewPanel } from './semantic-review';
 import { MagnifyingGlass, ArrowRight, ArrowSquareOut, GearSix } from "@phosphor-icons/react";
@@ -15,7 +15,8 @@ export function LiveKeywords({
   onEdit: () => void;
 }) {
   const previousPositions = previousKeywordPositions(audit, history);
-  const checked = audit.rankings?.filter((r) => !r.error) ?? [];
+  const snapshots = configuredKeywordSnapshots(audit);
+  const checked = [...snapshots.values()].filter(r => !r.error && (r.position !== null || r.results.length));
   const found = checked.filter((r) => r.position !== null);
   return (
     <>
@@ -44,10 +45,7 @@ export function LiveKeywords({
                 : `SerpApi did not return ${new URL(audit.url).hostname} in this snapshot.`}
             </strong>
             <p>
-              This is the provider’s search snapshot, which can differ from your
-              own Google search. Expand a row to inspect the exact results used.
-              An absent match is not proof that your website has no rank or is
-              not indexed.
+              <UiText text="Each saved snapshot covers a configured query and its returned organic results. Expand a row to inspect the search context and results. An absent match describes only the returned list. Traffic and search volume are not estimated." />
             </p>
           </div>
         </div>
@@ -79,14 +77,14 @@ export function LiveKeywords({
             <tr>
               <th><UiText text={"Keyword"} /></th>
               <th><UiText text={"Observed position"} /></th>
-              <th><UiText text="Change since previous check" /></th>
+              <th><UiText text="Change since comparable check" /></th>
               <th><UiText text={"Observed depth"} /></th>
               <th><UiText text={"Result / status"} /></th>
             </tr>
           </thead>
           <tbody>
-            {audit.config.keywords.map((phrase) => {
-              const r = audit.rankings?.find((x) => x.phrase === phrase);
+            {[...new Set(audit.config.keywords)].map((phrase) => {
+              const r = snapshots.get(phrase);
               const previous = previousPositions.get(phrase);
               const change = previous?.position != null && r?.position != null ? previous.position - r.position : null;
               return (
@@ -98,14 +96,16 @@ export function LiveKeywords({
                     </a>
                   </td>
                   <td>
-                    {r?.position ? (
+                    {r?.error ? (
+                      <UiText text="Check failed" />
+                    ) : r?.position != null ? (
                       <span className="rank-position">{r.position}</span>
-                    ) : r?.error ? (
-                      "Check failed"
+                    ) : r?.results.length ? (
+                      <UiText text={r.coverageNote ? "No match in partial results" : "Not in returned results"} />
                     ) : r ? (
-                      "Not in returned results"
+                      <UiText text="No organic results saved" />
                     ) : (
-                      "Not measured"
+                      <UiText text="Not measured" />
                     )}
                     {r && !r.error && (
                       <details className="serp-evidence">
@@ -192,11 +192,11 @@ export function LiveKeywords({
                           · SerpApi
                         </span>
                       </>
-                    ) : r && !r.error ? (
-                      `Not in ${r.searched} returned results`
-                    ) : (
-                      "Open Google to check manually"
-                    )}
+                    ) : r ? (
+                      <span className="table-sub">
+                        {new Date(r.checkedAt).toLocaleString("en-GB", { timeZone: "Asia/Jerusalem" })} · SerpApi
+                      </span>
+                    ) : <UiText text="Open Google to check manually" />}
                     {r?.coverageNote && <span className="table-sub">{r.coverageNote}</span>}
                   </td>
                 </tr>

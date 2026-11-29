@@ -186,6 +186,9 @@ export function analyzeHtml(html: string, url: string, status: number) {
   main.find("nav, footer, aside, [hidden]").remove();
   const mainText = main.text().normalize("NFC").replace(/\s+/g, " ").trim();
   const contentFingerprint = mainText.length >= 200 ? createHash("sha256").update(mainText).digest("hex") : null;
+  const arabicText = mainText.replace(/[\u0640\u064B-\u065F\u0670]/g, "");
+  const arabicFingerprint = contentFingerprint && (arabicText.match(/\p{Script=Arabic}/gu)?.length ?? 0) >= 120
+    ? createHash("sha256").update(arabicText).digest("hex") : null;
   const page: AuditPage = {
     url,
     status,
@@ -198,7 +201,7 @@ export function analyzeHtml(html: string, url: string, status: number) {
     indexable: status >= 200 && status < 300 && !/\bnoindex\b/i.test(robots),
     schema,
   };
-  return { page, findings, links, contentFingerprint };
+  return { page, findings, links, contentFingerprint, arabicFingerprint };
 }
 export function scoreCategory(
   findings: Finding[],

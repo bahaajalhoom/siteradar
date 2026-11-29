@@ -2,6 +2,13 @@ import { UiText } from '@/components/ui-language';
 import type { Audit } from "@/lib/types";
 import { Info, ArrowSquareOut } from "@phosphor-icons/react";
 export function PerformancePanel({ audit }: { audit: Audit }) {
+  return <>
+    <LeadMeasurement audit={audit} />
+    {audit.performanceCoverage && <PageMeasurements coverage={audit.performanceCoverage} />}
+  </>;
+}
+
+function LeadMeasurement({ audit }: { audit: Audit }) {
   const p = audit.performance;
   if (!p)
     return audit.measurementError ? (
@@ -56,7 +63,7 @@ export function PerformancePanel({ audit }: { audit: Audit }) {
         <div>
           <h2><UiText text={"Performance, measured."} /></h2>
           <p>
-            Lighthouse · {p.device} · Homepage lab test ·{" "}
+            Lighthouse · {p.device} · <UiText text="Lead page lab test" /> ·{" "}
             {new Date(p.measuredAt).toLocaleString("en-GB", {
               timeZone: "Asia/Jerusalem",
             })}
@@ -89,6 +96,35 @@ export function PerformancePanel({ audit }: { audit: Audit }) {
           ))}
         </details>
       )}
+    </section>
+  );
+}
+
+
+function PageMeasurements({ coverage }: { coverage: NonNullable<Audit["performanceCoverage"]> }) {
+  const measured = coverage.measurements.filter(entry => entry.report).length;
+  return (
+    <section className="panel report-panel">
+      <div className="section-heading">
+        <div>
+          <h2><UiText text="Lighthouse by page" /></h2>
+          <p><UiText text="Measured" /> {measured} · <UiText text="Selected" /> {coverage.selected} · <UiText text="Eligible" /> {coverage.eligible}</p>
+        </div>
+      </div>
+      {coverage.selected > coverage.measurements.length && <p className="muted"><UiText text="Some selected pages were not attempted within the worker limits." /></p>}
+      {coverage.measurements.length > 0 && <div className="table-scroll">
+        <table>
+          <thead><tr>{["Page", "Score", "LCP", "CLS", "TBT", "Status"].map(label => <th key={label} scope="col"><UiText text={label} /></th>)}</tr></thead>
+          <tbody>{coverage.measurements.map(({ url, report, error }) => <tr key={url}>
+            <td className="wrap-anywhere"><bdi>{url}</bdi></td>
+            <td>{report?.score ?? "—"}</td>
+            <td>{report?.lcp == null ? "—" : `${(report.lcp / 1000).toFixed(2)} s`}</td>
+            <td>{report?.cls?.toFixed(3) ?? "—"}</td>
+            <td>{report?.tbt == null ? "—" : `${Math.round(report.tbt)} ms`}</td>
+            <td>{report ? <UiText text="Measured" /> : <span title={error}><UiText text="Unavailable" /></span>}</td>
+          </tr>)}</tbody>
+        </table>
+      </div>}
     </section>
   );
 }

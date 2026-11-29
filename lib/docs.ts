@@ -29,7 +29,7 @@ export const docs = [
     sections: [
       {
         title: "What a project remembers",
-        body: "A project stores its website origin and latest scan configuration: target market, language, device, crawl scope, and keywords. Each audit is a separate timestamped snapshot.",
+        body: "A project stores its website origin and latest scan configuration: target market, language, device, crawl scope, Lighthouse coverage, backlink contribution preference, and keywords. Each audit is a separate timestamped snapshot.",
       },
       {
         title: "Run again",
@@ -37,11 +37,11 @@ export const docs = [
       },
       {
         title: "Scope and cancellation",
-        body: "Only authorized public HTTPS pages are crawled. Robots.txt is respected, and off-origin navigation is blocked. Cancel stops additional work and preserves collected observations. An in-flight browser check may take a moment to close.",
+        body: "Only authorized public HTTPS pages are crawled. Robots.txt is respected and off-origin navigation is blocked. All discoverable pages is bounded by the worker time, page and sitemap limits. Open Crawl coverage in Overview to see attempted URLs, rendered pages, HTML fallbacks and the stopping reason. Cancel stops additional work and preserves collected observations. An in-flight browser check may take a moment to close.",
       },
       {
         title: "Crawl link and content evidence",
-        body: "Pages shows counts of distinct internal and external link destinations. Issues reports internal links to observed 404 or 410 responses, redirect chains, identical main text, and fetched pages listed in a URL sitemap with no inbound link observed. A sitemap index is followed up to two levels and six same-origin child sitemap reads within the crawl budget. Findings cover the pages collected within the crawl limits. External link destinations are counted from the page HTML.",
+        body: "Pages shows counts of distinct internal and external link destinations. Issues reports internal links to observed 404 or 410 responses, redirect chains, identical main text, and fetched pages listed in a URL sitemap with no inbound link observed. A sitemap index is followed up to two levels and up to 24 same-origin child sitemap reads within the crawl budget. Findings cover the pages collected within the crawl limits. External link destinations are counted from the page HTML. For pages successfully rendered in Chromium, SiteRadar compares noindex and canonical in the served and rendered document heads. Arabic duplicate review can group main text that differs only in diacritics or elongation.",
       },
       {
         title: "Unlimited Free",
@@ -56,15 +56,15 @@ export const docs = [
     sections: [
       {
         title: "Audit score",
-        body: "The audit score is the mean of available category scores. SEO and technical checks use the fetched or rendered pages; content readiness uses structural rules. Performance and automated accessibility use the homepage browser measurement when it succeeds. Missing sources are excluded and disclosed. This is a heuristic, not a prediction of search rankings.",
+        body: "The audit score is the mean of available category scores. SEO and technical checks use the fetched or rendered pages; content readiness uses structural rules. The Performance and Accessibility category scores use the first eligible page measurement when it succeeds. Additional Lighthouse results are per URL and do not alter that category score. Missing sources are excluded and disclosed. For rule-based categories, finding weights are 25 for Critical, 14 for High, 7 for Medium and 3 for Low. Penalties are normalized against the number of pages checked. Some site-wide rules apply to the entire crawl. The resulting score measures audit checks rather than search rank.",
       },
       {
         title: "Real lab performance",
-        body: "Chromium and Lighthouse measure the project homepage with your chosen mobile or desktop profile. The report displays the performance score, Largest Contentful Paint (LCP), Total Blocking Time (TBT), Cumulative Layout Shift (CLS), First Contentful Paint (FCP), and Speed Index. These are lab measurements, not real-user CrUX data. TBT is not INP.",
+        body: "Set Lighthouse coverage in Scan settings. The worker measures successful pages in crawl order with the chosen mobile or desktop profile. Performance shows eligible, selected, measured and unavailable URLs. All eligible is subject to the worker page and time limits. The report includes lab scores, LCP, TBT, CLS, FCP and Speed Index where applicable. Lab TBT is different from field INP.",
       },
       {
         title: "Accessibility",
-        body: "axe checks the rendered homepage for automated violations. Lighthouse supplies an automated accessibility score. Both can find real issues; neither proves complete WCAG compliance. Keyboard, reading order, content quality, and assistive-technology behavior may need human review.",
+        body: "axe checks the rendered first eligible page for automated violations. Lighthouse supplies an automated accessibility score. Both can find real issues; neither proves complete WCAG compliance. Keyboard, reading order, content quality, and assistive-technology behavior may need human review.",
       },
       {
         title: "Comparing scans",
@@ -107,15 +107,23 @@ export const docs = [
       },
       {
         title: "Compare search snapshots",
-        body: "Keywords shows position changes from the previous comparable audit and lists distinct pages from your site that appeared for the same query. Competitors highlights the highest observed rival for queries where it outranked your site. These observations depend on the results collected for each query.",
+        body: "Keywords shows position changes from the previous comparable audit and lists distinct pages from your site that appeared for the same query. Competitors shows keyword gaps from saved organic observations and groups rival URLs that outranked your site for multiple queries in a matching search context. Review those pages for content and intent opportunities. Coverage reflects your configured queries and returned results. Traffic and search volume are not inferred.",
       },
       {
         title: "Scheduled monitoring and location",
         body: "Choose a daily, seven-day, or 30-day audit schedule in Project settings in the project sidebar. Scheduled keyword reports consume your connected SerpApi credits when a personal key is saved. Choose an optional city under Scan settings. The audit compares observed status, meta tags, noindex, and ranking changes and links to the comparison from workspace activity.",
       },
       {
+        title: "SiteRadar backlink index",
+        body: "In Scan settings, choose whether to contribute links found in the public HTML of your authorized site. In Competitors, the project index shows recorded outbound links from contributing sites that point to the project, including anchor text, link attributes and first and last seen dates. A link is marked absent only after a later eligible observation of its source. Query-string URLs and noindex or nofollow pages are excluded. Coverage depends on participation and rescans. Domain authority and link toxicity require separate evidence.",
+      },
+      {
+        title: "Find pages losing clicks",
+        body: "Connect a Search Console property in Integrations. Compare finalized Google clicks, impressions and CTR. Pages losing clicks only compares rows present in both periods. The CTR review highlights returned queries with at least 100 impressions and a CTR below 2%. This threshold is a review cue. GA4 metrics are reported separately from a selected property.",
+      },
+      {
         title: "Compare backlink exports",
-        body: "In Competitors, import CSVs with source and target URL columns for your project, a previous snapshot, or a competitor. New and lost entries reflect the supplied snapshots. The comparison uses the rows in your exports and does not query a live backlink index.",
+        body: "In Competitors, import CSVs with source and target URL columns for your project, a previous snapshot, or a competitor. New and lost entries reflect the supplied snapshots. CSV comparisons use the rows in your exports. The SiteRadar backlink index appears as a separate panel.",
       },
     ],
   },
@@ -126,7 +134,7 @@ export const docs = [
     sections: [
       {
         title: "Branded and shared reports",
-        body: "Open Export report and choose Branded report to prepare a client copy with your name or logo, then print to PDF or download HTML. In Project settings, open Client report access and create a report key to give the holder read-only access to recent audit summaries. Paste the key into the client report page. Owners can revoke keys from the project.",
+        body: "Open Export report and choose Branded report to prepare a client copy with your name or logo. Choose which detail sections to include in the preview, then print to PDF or download HTML. In Project settings, open Client report access and create a report key to give the holder read-only access to recent audit summaries. Paste the key into the client report page. Owners can revoke keys from the project. The same read-only key shows recent completed scheduled scans, so clients can revisit the report after each scheduled run.",
       },
       {
         title: "Resolve conflicting search signals",
@@ -201,6 +209,49 @@ export const docs = [
       {
         title: "No keyword position appears",
         body: "Open a saved keyword on Google or run another audit when automatic search is available. The Keywords view shows each query’s observed depth and provider errors. Search position depends on the keyword and context.",
+      },
+    ],
+  },
+  {
+    slug: "wordpress-repairs",
+    title: "WordPress repairs",
+    description: "Preview, approve, verify, and roll back WordPress title and excerpt changes.",
+    sections: [
+      {
+        title: "Install SiteRadar Repair",
+        body: "Download the ZIP, then upload it in WordPress under Plugins. Activate it for the individual site. WordPress 6.2 or later, PHP 7.4 or later, and standard InnoDB post storage with utf8mb4 title and excerpt columns are required.",
+        link: { href: "/downloads/siteradar-repair.zip", label: "Download SiteRadar Repair" },
+      },
+      {
+        title: "Preview and apply",
+        body: "Review the SiteRadar finding or AI draft. In WordPress, open Tools → SiteRadar Repair. Enter the exact post or page ID, select Title or Excerpt, and paste the plain-text replacement. Review the before and after values before applying. Excerpt is supported for posts. This edits WordPress title or excerpt fields. SEO plugin metadata, post bodies, and templates are outside this workflow.",
+      },
+      {
+        title: "Verify and roll back",
+        body: "Keep the repair ID. The plugin verifies the saved field and refuses stale repairs when the relevant record has changed. To revert, look up the repair ID and approve rollback. Run the same SiteRadar audit after publishing to check public output. In Overview, compare new findings and findings no longer observed on URLs successfully checked in both scans. Browser-only rules are excluded when consistent per-page evidence is unavailable. WordPress title and excerpt changes can still be overridden by themes or SEO plugins.",
+      },
+    ],
+  },
+  {
+    slug: "changelog",
+    title: "Changelog",
+    description: "Product changes, measurement coverage, and the evidence behind them.",
+    sections: [
+      {
+        title: "Multi-page performance and crawl coverage",
+        body: "Lighthouse can measure multiple pages per audit. The Performance report describes its sample. Overview shows attempted URLs, rendered pages, fallback count, and why the crawl ended.",
+      },
+      {
+        title: "Arabic and multilingual SEO",
+        body: "Arabic checks cover RTL, configured document language, character encoding and localized markup. A 600-page deterministic regression verifies evidence and URL attribution for common Arabic and multilingual issues. This internal fixture does not represent a timed live crawl.",
+      },
+      {
+        title: "Search opportunities and observed backlinks",
+        body: "Search Console reports click losses and CTR review cues. Competitors reports observed keyword gaps and rival URLs across comparable queries. Public link observations are opt-in and include evidence and dates.",
+      },
+      {
+        title: "WordPress repair approval and rollback",
+        body: "SiteRadar Repair offers an in-site approval flow for plain-text post titles and excerpts with a preflight comparison, exact-field verification, and rollback when the record is still current.",
       },
     ],
   },

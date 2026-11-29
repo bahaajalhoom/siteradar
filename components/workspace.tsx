@@ -61,6 +61,7 @@ import {
 import { ScoreRing } from "./score-ring";
 import { HealthChart } from "./project-chart";
 import { NewAudit } from "./new-audit";
+import { FindingComparison } from "./finding-comparison";
 import { ClientReportAccess } from "./client-report-access";
 import { SeoDraftPanel } from "./seo-draft-panel";
 import { ProReportTools } from "./pro-report-tools";
@@ -70,6 +71,7 @@ import { IntegrationsPanel } from "./integrations-panel";
 import { PerformancePanel } from "./performance-panel";
 import { LiveKeywords } from "./live-keywords";
 import { LiveCompetitors } from "./live-competitors";
+import { PublicBacklinkIndex } from "./public-backlink-index";
 import { BacklinkIntelligence } from "./backlink-intelligence";
 import { SearchInsights } from "./search-insights";
 import { DiscoveryFiles, PositiveSignals } from "./audit-evidence";
@@ -892,7 +894,7 @@ export function Workspace({
               <ShieldCheck size={15} />
               <span>
                 {audit.performance
-                  ? <UiText text={"Rendered-page audit · Lighthouse and axe measured on the homepage"} />
+                  ? <UiText text={"Browser measurements collected · open Performance for page coverage"} />
                   : active
                     ? <UiText text={"Audit in progress · measurements will appear as checks finish"} />
                     : <UiText text={"Page observations collected · run again to add current browser measurements"} />}
@@ -986,16 +988,16 @@ export function Workspace({
           {view === "Performance" && (
             <>
               <PerformancePanel audit={audit} />
-              {!audit.performance && (
+              {!audit.performance && !audit.performanceCoverage?.measurements.some(entry => entry.report) && (
                 <section className="panel report-panel">
                   <Empty
                     icon={Monitor}
                     text={
                       active
-                        ? "Measuring the homepage…"
+                        ? "Measuring selected pages…"
                         : "Measure your site’s actual performance."
                     }
-                    detail="Run this project with its saved configuration. Lighthouse will measure the homepage using your selected device."
+                    detail="Run this project with its saved device and Lighthouse coverage settings."
                   />
                   <button
                     className="btn primary"
@@ -1015,6 +1017,14 @@ export function Workspace({
               <ClientReportAccess projectId={audit.projectId} />
             </div>
           )}
+          {view === "Overview" && audit.crawlCoverage && (
+            <details className="panel report-panel">
+              <summary><UiText text="Crawl coverage" /></summary>
+              <p><UiText text="URLs attempted" /> {audit.crawlCoverage.attempted} · <UiText text="Pages rendered" /> {audit.crawlCoverage.rendered} · <UiText text="Render attempts that fell back to HTML" /> {audit.crawlCoverage.renderFailures}</p>
+              <p><UiText text={{ exhausted: "Discovered queue exhausted", page_limit: "Configured crawl page limit reached", time_limit: "Worker crawl time limit reached" }[audit.crawlCoverage.end]} /></p>
+            </details>
+          )}
+          {view === "Overview" && !demo && <FindingComparison audit={audit} history={history} />}
           {view === "Overview" && !demo && <MonitoringChanges audit={audit} />}
           {view === "Overview" && (
             <>
@@ -1738,6 +1748,7 @@ export function Workspace({
             </section>
           )}
           {view === "Competitors" && <SearchInsights audit={audit} kind="opportunities" />}
+          {view === "Competitors" && !demo && audit.projectId && <PublicBacklinkIndex key={audit.projectId} projectId={audit.projectId} />}
           {view === "Competitors" && !demo && audit.id !== "empty" && <BacklinkIntelligence key={audit.url} projectUrl={audit.url} />}
           {view === "Fix prompt" && !demo && user && audit.status === "completed" && audit.id !== "empty" && (
             <nav className="prompt-tools" aria-label={t("Report tools")}>
@@ -1960,7 +1971,7 @@ export function Workspace({
                 14, medium 7, low 3). They are not search rankings or proof of
                 compliance. The audit score is the average of available category
                 scores. Lighthouse measures performance and automated
-                accessibility on the homepage when the browser check succeeds.
+                accessibility on the first eligible page when the browser check succeeds.
               </p>
               <h3>Content readiness isn’t AI visibility</h3>
               <p>

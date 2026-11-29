@@ -1,4 +1,4 @@
-import { compareSearchCompetitors } from '@/lib/search-insights';
+import { compareSearchCompetitors, configuredKeywordSnapshots } from '@/lib/search-insights';
 import { UiText } from '@/components/ui-language';
 import type { Audit } from "@/lib/types";
 import { ChartPieSlice, ArrowRight } from "@phosphor-icons/react";
@@ -16,7 +16,7 @@ export function LiveCompetitors({
     { domain: string; appearances: number; positions: number[] }
   >();
   const own = new URL(audit.url).hostname.replace(/^www\./, "");
-  for (const rank of audit.rankings ?? []) {
+  for (const rank of configuredKeywordSnapshots(audit).values()) {
     if (rank.error) continue;
     const seen = new Set<string>();
     for (const r of rank.results) {
@@ -42,8 +42,7 @@ export function LiveCompetitors({
       <div className="measurement-note">
         <ChartPieSlice size={20} />
         <p>
-          Observed domains from the same keyword queries. Search competitors may
-          include publishers and directories.
+          <UiText text="Domains observed in saved results for configured queries. Search competitors may include publishers and directories." />
         </p>
       </div>
       <div className="table-scroll">
@@ -80,6 +79,7 @@ export function LiveCompetitors({
             <div>
               <h2><UiText text="Competitor changes" /></h2>
               <p><UiText text="Matched queries" /> · {benchmark.queries} · <bdi>{benchmark.previousAt.slice(0, 10)}</bdi></p>
+              <p><UiText text="Compares queries with matching search context and equal returned result counts. Mean position change uses only queries where the domain appeared in both audits." /></p>
             </div>
           </div>
           <div className="table-scroll">
