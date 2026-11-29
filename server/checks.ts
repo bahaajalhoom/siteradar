@@ -3,7 +3,7 @@ import { checkSchemaConflicts, checkSearchMarkup } from "./search-markup-checks.
 import { load } from "cheerio";
 import { createHash } from "node:crypto";
 import type { AuditPage, Finding, Category, Severity } from "../lib/types";
-export function analyzeHtml(html: string, url: string, status: number) {
+export function analyzeHtml(html: string, url: string, status: number, robotsHeader: string | string[] = "") {
   const $ = load(html);
   const findings: Finding[] = [];
   const title = $("title").first().text().trim();
@@ -13,7 +13,28 @@ export function analyzeHtml(html: string, url: string, status: number) {
     .map((_, e) => $(e).text().trim())
     .get();
   const canonical = $('link[rel="canonical"]').attr("href") ?? "";
-  const robots = $('meta[name="robots" i]').attr("content") ?? "";
+  const robots = $('meta[name="robots" i], meta[name="googlebot" i]').toArray()
+    .map(meta => $(meta).attr("content") ?? "").filter(Boolean).join(", ");
+  const headerFields = Array.isArray(robotsHeader) ? robotsHeader : [robotsHeader];
+  const hasNoindex = (value: string) => /(?:^|,)\s*(?:noindex|none)\s*(?:,|$)/i.test(value);
+  const headerNoindex = headerFields.some(field => {
+    let applies = true;
+    return field.split(",").some(value => {
+      const token = value.trim();
+      const scope = /^(\*|[a-z][a-z0-9_-]*):\s*([a-z][a-z-]*)\s*$/i.exec(token);
+      if (scope) {
+        applies = ["googlebot", "*"].includes(scope[1].toLowerCase());
+        return applies && hasNoindex(scope[2]);
+      }
+      return applies && hasNoindex(token);
+    });
+  });
+  const noindex = hasNoindex(robots) || headerNoindex;
+  const robotsEvidence = [robots && `robots meta: ${robots}`, headerNoindex && `X-Robots-Tag: ${headerFields.join(", ")}`]
+    .filter(Boolean).join("\n");
+  const pagination = $('head link[rel~="prev" i], head link[rel~="next" i]').toArray().flatMap(tag =>
+    ($(tag).attr("rel") ?? "").toLowerCase().split(/\s+/).flatMap(rel => rel === "prev" || rel === "next"
+      ? [{ rel, href: $(tag).attr("href") ?? "" }] : []));
   const add = (
     rule: string,
     name: string,
@@ -82,13 +103,13 @@ export function analyzeHtml(html: string, url: string, status: number) {
       'No link[rel="canonical"] was found.',
       "Review duplicate URL variants and declare the preferred absolute URL when appropriate.",
     );
-  if (/\bnoindex\b/i.test(robots))
+  if (noindex)
     add(
       "SEO-INDEX-001",
       "Page asks search engines not to index it",
       "SEO",
       "High",
-      `robots meta: ${robots}`,
+      robotsEvidence,
       "Review whether this exclusion is intentional before removing noindex.",
       "Needs review",
     );
@@ -198,10 +219,10 @@ export function analyzeHtml(html: string, url: string, status: number) {
     canonical,
     words: text ? text.split(/\s+/).length : 0,
     issues: findings.length,
-    indexable: status >= 200 && status < 300 && !/\bnoindex\b/i.test(robots),
+    indexable: status >= 200 && status < 300 && !noindex,
     schema,
   };
-  return { page, findings, links, contentFingerprint, arabicFingerprint };
+  return { page, findings, links, pagination, contentFingerprint, arabicFingerprint };
 }
 export function scoreCategory(
   findings: Finding[],

@@ -44,6 +44,14 @@ export const docs = [
         body: "Pages shows counts of distinct internal and external link destinations. Issues reports internal links to observed 404 or 410 responses, redirect chains, identical main text, and fetched pages listed in a URL sitemap with no inbound link observed. A sitemap index is followed up to two levels and up to 24 same-origin child sitemap reads within the crawl budget. Findings cover the pages collected within the crawl limits. External link destinations are counted from the page HTML. For pages successfully rendered in Chromium, SiteRadar compares noindex and canonical in the served and rendered document heads. Arabic duplicate review can group main text that differs only in diacritics or elongation.",
       },
       {
+        title: "Internal links, depth, and pagination",
+        body: "Pages lists inbound pages and the shortest observed click depth from the scan start. Redirect aliases resolve to the same destination, and repeated links on one source count once. A dash means the page was not reachable from the start in the observed graph or the report predates this measurement. The graph stops retaining new edges at 250,000. The table shows 50 pages at a time.",
+      },
+      {
+        title: "Metadata and indexing consistency",
+        body: "The crawler reports repeated titles and descriptions across fetched indexable pages, and flags canonical targets that were observed redirecting, returning 404 or 410, or declaring noindex. Indexability includes applicable meta directives and X-Robots-Tag response headers. Pagination checks inspect declared rel next and prev links using already-observed responses. A warning requests a review of the series and is not a Google ranking signal.",
+      },
+      {
         title: "Unlimited Free",
         body: "Free includes unlimited projects, scans, saved keywords and reports. Crawl time and resource safeguards apply to keep the service available.",
       },
@@ -119,7 +127,7 @@ export const docs = [
       },
       {
         title: "Find pages losing clicks",
-        body: "Connect a Search Console property in Integrations. Compare finalized Google clicks, impressions and CTR. Pages losing clicks only compares rows present in both periods. The CTR review highlights returned queries with at least 100 impressions and a CTR below 2%. This threshold is a review cue. GA4 metrics are reported separately from a selected property.",
+        body: "Connect a Search Console property in Integrations. Compare finalized Google clicks, impressions and CTR. Pages losing clicks highlights declines of at least 30% among rows present in both periods. The report also shows average-position declines, pages with at least 100 impressions and CTR under 2%, and matching queries in positions 5–20. This threshold is a review cue. Use the optional device or country breakdown to compare the same finalized periods for those groups. GA4 metrics are reported separately from a selected property.",
       },
       {
         title: "Compare backlink exports",
@@ -237,6 +245,10 @@ export const docs = [
     title: "Changelog",
     description: "Product changes, measurement coverage, and the evidence behind them.",
     sections: [
+      {
+        title: "Internal link and Search Console diagnostics",
+        body: "Pages adds inbound-source counts and shortest observed click depth. Crawl findings cover duplicate titles and descriptions, observed canonical and pagination target problems, and applicable noindex response headers. Search Console highlights click declines of 30% or more, declining query positions, CTR review candidates, and optional device and country comparisons.",
+      },
       {
         title: "Multi-page performance and crawl coverage",
         body: "Lighthouse can measure multiple pages per audit. The Performance report describes its sample. Overview shows attempted URLs, rendered pages, fallback count, and why the crawl ended.",

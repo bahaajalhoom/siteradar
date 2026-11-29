@@ -24,6 +24,8 @@ type DateRange = { startDate: string; endDate: string };
 type SearchMetrics = { clicks: number; impressions: number; ctr: number; position: number | null };
 type Comparison<T> = { current: T | null; previous: T | null };
 type SearchRow = Comparison<SearchMetrics> & { key: string };
+type Breakdown = "device" | "country";
+type SearchBreakdownReport = { propertyId: string; breakdown: Breakdown; topRows: number; rows: SearchRow[] };
 type SearchReport = {
   propertyId: string;
   periods: { current: DateRange; previous: DateRange };
@@ -143,21 +145,22 @@ function MetricsTable<T extends Record<keyof T, number | null>>({
   );
 }
 
-function SearchBreakdown({ dimension, rows }: { dimension: "Page" | "Query"; rows: SearchRow[] }) {
+function SearchBreakdown({ dimension, rows, open }: { dimension: "Page" | "Query" | "Device" | "Country"; rows: SearchRow[]; open?: boolean }) {
+  const summaries = { Page: "Top pages", Query: "Top queries", Device: "Device comparison", Country: "Country comparison" };
   return (
-    <details className="rounded-md border border-[var(--border)] p-3">
-      <summary className="cursor-pointer font-semibold"><UiText text={dimension === "Page" ? "Top pages" : "Top queries"} /></summary>
+    <details open={open} className="rounded-md border border-[var(--border)] p-3">
+      <summary className="cursor-pointer font-semibold"><UiText text={summaries[dimension]} /></summary>
       {rows.length ? (
         <div className="table-scroll mt-3">
           <table aria-label={dimension + " comparisons"}>
             <thead><tr>
               <th scope="col"><UiText text={dimension} /></th>
-              {searchMetrics.slice(0, 3).map(({ label }) => <th scope="col" key={label}><UiText text={label} /></th>)}
+              {searchMetrics.map(({ label }) => <th scope="col" key={label}><UiText text={label} /></th>)}
             </tr></thead>
             <tbody>{rows.map(({ key, current, previous }) => (
               <tr key={key}>
                 <td className="min-w-36 max-w-80 wrap-anywhere"><bdi>{key}</bdi></td>
-                {searchMetrics.slice(0, 3).map((metric) => (
+                {searchMetrics.map((metric) => (
                   <td className="whitespace-nowrap" key={metric.key}>
                     <strong>Current <bdi>{display(current?.[metric.key], metric.rate)}</bdi></strong>
                     <span className="table-sub">Previous <bdi>{display(previous?.[metric.key], metric.rate)}</bdi></span>
@@ -174,29 +177,54 @@ function SearchBreakdown({ dimension, rows }: { dimension: "Page" | "Query"; row
 }
 
 function SearchOpportunities({ report }: { report: SearchReport }) {
-  const losses = report.pages.flatMap(row => row.current && row.previous && row.current.clicks < row.previous.clicks
-    ? [{ url: row.key, drop: row.previous.clicks - row.current.clicks }] : [])
-    .sort((a, b) => b.drop - a.drop).slice(0, 10);
-  const ctrReviews = report.queries.flatMap(row => {
+  const losses = report.pages.flatMap(row => {
+    if (!row.current || !row.previous?.clicks) return [];
+    const drop = row.previous.clicks - row.current.clicks;
+    const fraction = drop / row.previous.clicks;
+    return fraction >= 0.3 ? [{ url: row.key, drop, fraction }] : [];
+  }).sort((a, b) => b.drop - a.drop).slice(0, 10);
+  const drops = report.queries.flatMap(row => {
+    const before = row.previous?.position;
+    const after = row.current?.position;
+    return before != null && after != null && after > before
+      ? [{ phrase: row.key, before, after }] : [];
+  }).sort((a, b) => (b.after - b.before) - (a.after - a.before)).slice(0, 10);
+  const reviewCtr = (rows: SearchRow[]) => rows.flatMap(row => {
     const current = row.current;
     return current && current.impressions >= 100 && current.ctr < 0.02
-      ? [{ phrase: row.key, impressions: current.impressions, ctr: current.ctr }] : [];
-  }).sort((a, b) => b.impressions - a.impressions).slice(0, 10);
+      ? [{ key: row.key, impressions: current.impressions, ctr: current.ctr, position: current.position }] : [];
+  }).sort((a, b) => b.impressions - a.impressions);
+  const pageCtr = reviewCtr(report.pages).slice(0, 10);
+  const ctrReviews = reviewCtr(report.queries).filter(row =>
+    row.position != null && row.position >= 5 && row.position <= 20).slice(0, 10);
   return (
     <div className="grid gap-3 md:grid-cols-2">
       <section className="rounded-md border border-[var(--border)] p-3">
         <h3><UiText text="Pages losing clicks" /></h3>
-        <p className="muted"><UiText text="Pages observed in both comparison periods." /></p>
-        {losses.length ? <ul>{losses.map(({ url, drop }) => (
-          <li key={url} className="wrap-anywhere"><bdi>{url}</bdi> · <bdi>−{drop}</bdi> <UiText text="Clicks" /></li>
+        <p className="muted"><UiText text="At least 30% fewer clicks across comparable periods." /></p>
+        {losses.length ? <ul>{losses.map(({ url, drop, fraction }) => (
+          <li key={url} className="wrap-anywhere"><bdi>{url}</bdi> · <bdi>−{drop} ({display(fraction, true)})</bdi> <UiText text="Clicks" /></li>
         ))}</ul> : <p><UiText text="No qualifying pages in the returned rows." /></p>}
       </section>
       <section className="rounded-md border border-[var(--border)] p-3">
         <h3><UiText text="Queries to review for CTR" /></h3>
-        <p className="muted"><UiText text="Review cue for queries with at least 100 impressions and CTR below 2%." /></p>
-        {ctrReviews.length ? <ul>{ctrReviews.map(({ phrase, impressions, ctr }) => (
-          <li key={phrase} className="wrap-anywhere"><bdi>{phrase}</bdi> · {impressions} <UiText text="Impressions" /> · {display(ctr, true)}</li>
+        <p className="muted"><UiText text="Positions 5–20 with at least 100 impressions and CTR below 2%." /></p>
+        {ctrReviews.length ? <ul>{ctrReviews.map(({ key, impressions, ctr, position }) => (
+          <li key={key} className="wrap-anywhere"><bdi>{key}</bdi> · {impressions} <UiText text="Impressions" /> · {display(ctr, true)} · #{display(position)}</li>
         ))}</ul> : <p><UiText text="No qualifying queries in the returned rows." /></p>}
+      </section>
+      <section className="rounded-md border border-[var(--border)] p-3">
+        <h3><UiText text="Queries with declining average positions" /></h3>
+        {drops.length ? <ul>{drops.map(({ phrase, before, after }) => (
+          <li key={phrase} className="wrap-anywhere"><bdi>{phrase}</bdi> · <bdi>{display(before)} → {display(after)}</bdi></li>
+        ))}</ul> : <p><UiText text="No qualifying queries in the returned rows." /></p>}
+      </section>
+      <section className="rounded-md border border-[var(--border)] p-3">
+        <h3><UiText text="Pages to review for CTR" /></h3>
+        <p className="muted"><UiText text="At least 100 impressions and CTR below 2%." /></p>
+        {pageCtr.length ? <ul>{pageCtr.map(({ key, impressions, ctr }) => (
+          <li key={key} className="wrap-anywhere"><bdi>{key}</bdi> · {impressions} <UiText text="Impressions" /> · {display(ctr, true)}</li>
+        ))}</ul> : <p><UiText text="No qualifying pages in the returned rows." /></p>}
       </section>
     </div>
   );
@@ -287,6 +315,7 @@ export function GoogleSearchPanel({ projectUrl }: { projectUrl?: string } = {}) 
   const { t } = useUiLanguage();
   const [version, setVersion] = useState(0);
   const [days, setDays] = useState(28);
+  const [breakdown, setBreakdown] = useState<Breakdown | null>(null);
   const [busy, setBusy] = useState(false);
   const [feedback, setFeedback] = useState<{ message: string; error?: boolean }>();
   const status = useGoogleResource<Status>("/status", version);
@@ -298,6 +327,9 @@ export function GoogleSearchPanel({ projectUrl }: { projectUrl?: string } = {}) 
   const searchProperties = useGoogleResource<Properties>(searchGranted ? "/search/properties" : null, version);
   const analyticsProperties = useGoogleResource<Properties>(analyticsGranted ? "/analytics/properties" : null, version);
   const searchReport = useGoogleResource<SearchReport>(searchGranted && searchId ? "/search/report?days=" + days : null, version, searchId);
+  const breakdownReport = useGoogleResource<SearchBreakdownReport>(
+    searchGranted && searchId && breakdown ? `/search/report?days=${days}&breakdown=${breakdown}` : null,
+    version, searchId);
   const analyticsReport = useGoogleResource<AnalyticsReport>(analyticsGranted && analyticsId ? "/analytics/report?days=" + days : null, version, analyticsId);
   const searchResults = searchReport?.data;
   const analyticsResults = analyticsReport?.data;
@@ -407,6 +439,23 @@ export function GoogleSearchPanel({ projectUrl }: { projectUrl?: string } = {}) 
                   {searchId && !searchReport && <p role="status"><UiText text="Loading Search Console report\u2026" /></p>}
                   {searchReport?.error && <p role="alert">{searchReport.error}</p>}
                   {searchResults && searchResults.propertyId === searchId && <SearchResults report={searchResults} />}
+                  {searchId && <div className="grid gap-2">
+                    <label className="flex flex-wrap items-center gap-2">
+                      <UiText text="Break down Google Search results" />
+                      <select className={selectClass} value={breakdown ?? ""} onChange={event => {
+                        const value = event.target.value;
+                        setBreakdown(value === "device" || value === "country" ? value : null);
+                      }}>
+                        <option value="">{t("Off")}</option>
+                        <option value="device">{t("Device")}</option>
+                        <option value="country">{t("Country")}</option>
+                      </select>
+                    </label>
+                    {breakdown && !breakdownReport && <p role="status"><UiText text="Loading breakdown…" /></p>}
+                    {breakdownReport?.error && <p role="alert">{breakdownReport.error}</p>}
+                    {breakdownReport?.data && <SearchBreakdown key={breakdown} open
+                      dimension={breakdownReport.data.breakdown === "device" ? "Device" : "Country"} rows={breakdownReport.data.rows} />}
+                  </div>}
                 </>
               ) : <p><UiText text="Reconnect Google and allow Search Console access to view this report." /></p>}
             </section>

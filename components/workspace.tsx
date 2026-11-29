@@ -181,6 +181,7 @@ export function Workspace({
     [notifications, setNotifications] = useState(false),
     [selected, setSelected] = useState<string[]>(initialSelected),
     [search, setSearch] = useState(initialFilters?.search??""),
+    [pagesPage, setPagesPage] = useState(1),
     [severity, setSeverity] = useState("All severities"),
     [category, setCategory] = useState(initialFilters?.category??"All categories"),
     [period, setPeriod] = useState("30 days"),
@@ -374,6 +375,15 @@ export function Workspace({
       [...history].reverse().map((a) => [new URL(a.url).origin, a]),
     ).values(),
   ].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  const matchingPages = useMemo(() => {
+    if (view !== "Pages") return [];
+    const query = search.trim().toLowerCase();
+    return query ? audit.pages.filter(page => (page.url + page.title).toLowerCase().includes(query)) : audit.pages;
+  }, [audit.pages, search, view]);
+  const pagesPageSize = 50;
+  const pageOfResults = Math.min(pagesPage, Math.max(1, Math.ceil(matchingPages.length / pagesPageSize)));
+  const pageStart = (pageOfResults - 1) * pagesPageSize;
+  const visiblePages = matchingPages.slice(pageStart, pageStart + pagesPageSize);
   const observedRanks =
     audit.rankings?.filter((r) => !r.error && r.position !== null) ?? [];
   const averageRank = observedRanks.length
@@ -1475,10 +1485,13 @@ export function Workspace({
               <div className="filters">
                 <Search
                   value={search}
-                  onChange={setSearch}
+                  onChange={value => { setSearch(value); setPagesPage(1); }}
                   placeholder="Search page URL or title…"
                 />
               </div>
+              {audit.crawlCoverage?.linkGraphLimited && <p className="muted">
+                <UiText text="The observed link graph reached its size limit. Depth and inbound counts describe the retained links." />
+              </p>}
               <div className="table-scroll">
                 <table>
                   <thead>
@@ -1489,17 +1502,13 @@ export function Workspace({
                       <th><UiText text={"Words"} /></th>
                       <th><UiText text="Internal links" /></th>
                       <th><UiText text="External links" /></th>
+                      <th><UiText text="Inbound pages" /></th>
+                      <th><UiText text="Click depth" /></th>
                       <th><UiText text={"Findings"} /></th>
                     </tr>
                   </thead>
                   <tbody>
-                    {audit.pages
-                      .filter((p) =>
-                        (p.url + p.title)
-                          .toLowerCase()
-                          .includes(search.toLowerCase()),
-                      )
-                      .map((p) => (
+                    {visiblePages.map((p) => (
                         <tr key={p.url}>
                           <td>
                             <Link className="page-detail-link" href={hrefFor('Pages')+'/'+encodeURIComponent(p.id??'unknown')}><strong>{p.title || "Untitled page"}</strong></Link>
@@ -1521,14 +1530,14 @@ export function Workspace({
                               className={`status-text ${p.indexable ? "" : "amber-text"}`}
                             >
                               <i />
-                              {p.indexable
-                                ? "No meta noindex"
-                                : "Excluded / error"}
+                              <UiText text={p.indexable ? "No noindex observed" : "Excluded / error"} />
                             </span>
                           </td>
                           <td>{p.words.toLocaleString("en-GB")}</td>
                           <td>{p.linkCounts?.internal ?? "—"}</td>
                           <td>{p.linkCounts?.external ?? "—"}</td>
+                          <td>{p.linkCounts?.inbound ?? "—"}</td>
+                          <td>{p.crawlDepth ?? "—"}</td>
                           <td>
                             <button
                               className="issue-link"
@@ -1545,6 +1554,14 @@ export function Workspace({
                   </tbody>
                 </table>
               </div>
+              {matchingPages.length > pagesPageSize && <nav className="prompt-actions mt-3" aria-label={t("Pagination")}>
+                <button type="button" className="btn" disabled={pageOfResults <= 1}
+                  onClick={() => setPagesPage(pageOfResults - 1)}><UiText text="Previous" /></button>
+                <span role="status">{pageStart + 1}–{pageStart + visiblePages.length} / {matchingPages.length}</span>
+                <button type="button" className="btn" disabled={pageStart + visiblePages.length >= matchingPages.length}
+                  onClick={() => setPagesPage(pageOfResults + 1)}><UiText text="Next" /></button>
+              </nav>}
+              {!!audit.pages.length && !matchingPages.length && <Empty text="No pages match this search." />}
               {!audit.pages.length && (
                 <Empty text="Pages will appear after the worker fetches your website." />
               )}
