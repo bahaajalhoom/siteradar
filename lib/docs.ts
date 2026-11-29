@@ -165,7 +165,7 @@ export const docs = [
     sections: [
       {
         title: "Administration access",
-        body: "When email verification is configured, sign in with the designated owner mailbox, open the admin directory, and enter the code delivered to that mailbox. The verification grants admin access to the current sign-in session for up to 12 hours. A previously approved account for that same mailbox can also be authorized by the deployment owner.",
+        body: "When email verification is configured, sign in with the designated owner mailbox, open the admin directory, and enter the code delivered to that mailbox. The verification grants admin access to the current sign-in session for up to 12 hours. A previously approved account for that same mailbox can also be authorized by the deployment owner. When a limited-time owner activation code is issued, sign in first, then enter that code on the admin page. The code can be used once.",
       },
       {
         title: "Account isolation",

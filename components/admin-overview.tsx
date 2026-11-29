@@ -27,6 +27,7 @@ export function AdminOverview() {
   const [data, setData] = useState<Directory | null>(null);
   const [error, setError] = useState('');
   const [emailVerification, setEmailVerification] = useState(false);
+  const [adminRecovery, setAdminRecovery] = useState(false);
   const [verificationCode, setVerificationCode] = useState('');
   const [verificationSent, setVerificationSent] = useState(false);
   const [verificationPending, setVerificationPending] = useState(false);
@@ -57,6 +58,7 @@ export function AdminOverview() {
             ? 'Admin email verification is unavailable.'
             : 'Admin access required.');
           setEmailVerification(result?.emailVerification === true);
+          setAdminRecovery(result?.adminRecovery === true);
           return;
         }
         if (response.status === 404) {
@@ -76,7 +78,7 @@ export function AdminOverview() {
     return () => controller.abort();
   }, []);
 
-  async function verifyEmail(action: 'send' | 'verify') {
+  async function verifyEmail(action: 'send' | 'verify' | 'recover') {
     setVerificationPending(true);
     setVerificationError('');
     try {
@@ -124,27 +126,29 @@ export function AdminOverview() {
         {owner && <p><bdi>{owner.name}</bdi> · <bdi>{owner.email}</bdi></p>}
         {data?.view === 'projects' && <a className="btn outline" href={adminHref({ scans: data.owner.id })}><UiText text="View all scans" /></a>}
       </div>
-      {error && !emailVerification && <div className={styles.notice} role="alert">
+      {error && !emailVerification && !adminRecovery && <div className={styles.notice} role="alert">
         <p>{t(error)}</p>
       </div>}
-      {emailVerification && (
+      {(emailVerification || adminRecovery) && (
         <section className={styles.panel}>
-          <h2><UiText text="Verify your SiteRadar email" /></h2>
-          <p><UiText text="Confirm your company email to open the admin directory in this session." /></p>
-          {verificationSent && <p role="status"><UiText text="Check your inbox for the verification code." /></p>}
+          <h2><UiText text={adminRecovery ? "Activate administrator access" : "Verify your SiteRadar email"} /></h2>
+          <p><UiText text={adminRecovery
+            ? "Enter the one-time activation code for the owner account."
+            : "Confirm your company email to open the admin directory in this session."} /></p>
+          {!adminRecovery && verificationSent && <p role="status"><UiText text="Check your inbox for the verification code." /></p>}
           <form className={styles.verification} onSubmit={event => {
             event.preventDefault();
-            void verifyEmail(verificationSent ? 'verify' : 'send');
+            void verifyEmail(adminRecovery ? 'recover' : verificationSent ? 'verify' : 'send');
           }}>
-            {verificationSent && <label>
-              <UiText text="Verification code" />
-              <input dir="ltr" autoComplete="one-time-code" required maxLength={32} pattern="[0-9a-fA-F]{32}"
+            {(adminRecovery || verificationSent) && <label>
+              <UiText text={adminRecovery ? "Activation code" : "Verification code"} />
+              <input dir="ltr" type={adminRecovery ? "password" : "text"} autoComplete="one-time-code" required maxLength={32} pattern="[0-9a-fA-F]{32}"
                 value={verificationCode} onChange={event => setVerificationCode(event.target.value.trim())} />
             </label>}
             <button type="submit" className="btn primary" disabled={verificationPending}>
-              <UiText text={verificationSent ? 'Verify code' : 'Send verification code'} />
+              <UiText text={adminRecovery ? 'Activate access' : verificationSent ? 'Verify code' : 'Send verification code'} />
             </button>
-            {verificationSent && <button type="button" className="btn outline" disabled={verificationPending}
+            {!adminRecovery && verificationSent && <button type="button" className="btn outline" disabled={verificationPending}
               onClick={() => void verifyEmail('send')}><UiText text="Resend code" /></button>}
           </form>
           {verificationError && <p role="alert">{t(verificationError)}</p>}
