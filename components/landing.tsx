@@ -27,8 +27,8 @@ export async function Landing() {
           <div className={styles.homeIntro}>
             <span className={styles.eyebrow}><span /> <UiText text={"YOUR WEBSITE. IN FOCUS."} /></span>
             <h1>
-              <UiText text={"Your website,"} /><br />
-              <em><UiText text={"seen clearly."} /></em>
+              <UiText text={"Technical SEO &"} /><br />
+              <em><UiText text={"performance audits."} /></em>
             </h1>
             <p>
               <UiText text={"Find what’s holding your website back. Bring SEO, performance, and accessibility into one clear report—and know what to fix next."} />

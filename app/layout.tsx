@@ -8,7 +8,7 @@ import { UiLanguageProvider } from '@/components/ui-language';
 import {publicMetadata} from '@/lib/seo';
 import {configuredSiteUrl,site} from '@/lib/site';
 export const metadata: Metadata = {
-  ...publicMetadata('SiteRadar — Website audits by AhmadJalhoom',site.description,'/'),
+  ...publicMetadata('SiteRadar — Technical SEO & Website Performance Audit',site.description,'/'),
   metadataBase:new URL(configuredSiteUrl().url),
   applicationName:'SiteRadar',category:'technology',
   verification:process.env.GOOGLE_SITE_VERIFICATION?{google:process.env.GOOGLE_SITE_VERIFICATION}:undefined,

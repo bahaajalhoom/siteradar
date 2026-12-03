@@ -1,5 +1,10 @@
 "use client";
 
+import { BrowserSearchConsole } from "./browser-search-console";
+import { ReportDisclosure } from "./report-disclosure";
+import Link from "next/link";
+import { searchConsolePrompt, storePromptGoogleEvidence } from "@/lib/search-console-prompt";
+
 import { useEffect, useState, type FormEvent } from "react";
 import { apiFetch } from "@/lib/api";
 import { diagnoseDecline, type SearchMetrics, type SearchReport, type SearchRow } from "@/lib/diagnosis/decline";
@@ -309,6 +314,37 @@ function SearchResults({ report, projectUrl, history }: { report: SearchReport; 
   );
 }
 
+export function SearchConsoleOverview({ audit }: { audit: Audit }) {
+  const projectUrl = audit.url;
+  const status = useGoogleResource<Status>("/status", 0);
+  const connection = status?.data;
+  const property = connection?.searchConsole.propertyId;
+  const matches = Boolean(property && matchingSearchProperty([{ id: property, label: property }], projectUrl));
+  const response = useGoogleResource<SearchReport>(connection?.configured && connection.searchConsole.granted && matches ? "/search/report?days=28" : null, 0, property);
+  const report = response?.data;
+  const { current, previous } = report?.periods ?? {};
+  useEffect(() => {
+    if (!report || !matches || report.propertyId !== property || !current || !previous) return;
+    storePromptGoogleEvidence(audit.id, {
+      metrics: report.totals.current ? `## Google Search Console — property-wide metrics\n${JSON.stringify({ property, periods: report.periods, totals: report.totals })}\nThese totals are context, not proof of a problem on any one page.` : null,
+      declines: searchConsolePrompt(report.pages, projectUrl, `${current.startDate} – ${current.endDate}`, `${previous.startDate} – ${previous.endDate}`),
+    });
+  }, [audit.id, report, matches, property, projectUrl, current, previous]);
+  return <ReportDisclosure title="Google Search Console" caption="Search traffic and page-level repair suggestions">
+    {connection?.configured && <Link className="btn mb-3" href="/app/settings/integrations">Manage connection</Link>}
+    {!status && <p role="status">Checking Google connection…</p>}
+    {status?.error && <p role="alert">{status.error}</p>}
+    {connection && !connection.configured && <BrowserSearchConsole key={audit.id} projectUrl={projectUrl} audit={audit} />}
+    {connection?.configured && !matches && <p>Choose the matching Google property in Integrations to show this project’s report.</p>}
+    {matches && connection?.configured && connection.searchConsole.granted && !response && <p role="status">Loading Google search data…</p>}
+    {response?.error && <p role="alert">{response.error}</p>}
+    {report && matches && report.propertyId === property && current && previous && <div className="grid gap-3">
+      <p>{current.startDate} – {current.endDate} compared with {previous.startDate} – {previous.endDate} · finalized property-wide Google totals</p>
+      <MetricsTable name="Google Search Console totals" metrics={searchMetrics} {...report.totals} />
+    </div>}
+  </ReportDisclosure>;
+}
+
 function AnalyticsResults({ report, days }: { report: AnalyticsReport; days: number }) {
   return (
     <div className="grid gap-3">
@@ -472,7 +508,7 @@ export function GoogleSearchPanel({ projectUrl, history }: { projectUrl?: string
         {status?.error && <p role="alert">{t(status.error)}</p>}
         {feedback && <p role={feedback.error ? "alert" : "status"}>{t(feedback.message)}</p>}
         {busy && <p role="status"><UiText text="Contacting Google\u2026" /></p>}
-        {connection && !connection.configured && <p><UiText text="Google reporting is unavailable on this deployment." /></p>}
+        {connection && !connection.configured && <BrowserSearchConsole projectUrl={projectUrl} />}
         {connection && (connection.configured || connection.connected) && (
           <div className="flex flex-wrap items-center gap-2">
             <strong><UiText text={connection.connected ? "Google connected" : "Google disconnected"} /></strong>

@@ -67,7 +67,9 @@ import { SeoDraftPanel } from "./seo-draft-panel";
 import { ProReportTools } from "./pro-report-tools";
 import { ProjectMonitoring, MonitoringChanges } from "./project-monitoring";
 import { AuditInterpretation } from "./audit-interpretation";
-import { GoogleSearchPanel } from "./google-search-panel";
+import { GoogleSearchPanel, SearchConsoleOverview } from "./google-search-panel";
+import { ReportDisclosure } from "./report-disclosure";
+import { readPromptGoogleEvidence } from "@/lib/search-console-prompt";
 import { IntegrationsPanel } from "./integrations-panel";
 import { PerformancePanel } from "./performance-panel";
 import { LiveKeywords } from "./live-keywords";
@@ -299,7 +301,12 @@ export function Workspace({
     (f) => f.severity === "Critical",
   ).length;
   const host = new URL(audit.url).hostname;
-  const prompt = repairPrompt(audit, selected);
+  const [googlePromptEvidence, setGooglePromptEvidence] = useState<{ auditId: string; text: string }>();
+  useEffect(() => {
+    if (view === "Fix prompt" && !demo) setGooglePromptEvidence({ auditId: audit.id, text: readPromptGoogleEvidence(audit.id) });
+  }, [view, audit.id, demo]);
+  const googlePrompt = !demo && googlePromptEvidence?.auditId === audit.id ? googlePromptEvidence.text : "";
+  const prompt = [repairPrompt(audit, selected), googlePrompt].filter(Boolean).join("\n\n");
   async function copyPrompt() {
     try {
       await navigator.clipboard.writeText(prompt);
@@ -627,10 +634,10 @@ export function Workspace({
             <GearSix size={19} />
             <UiText text={"Settings"} />
           </button>
-          <div className="profile">
+          {user && <div className="profile">
             <span className="avatar">SR</span>
             <div>
-              <strong><bdi>{user?.name ?? t("Example visitor")}</bdi></strong>
+              <strong><bdi>{user.name}</bdi></strong>
               <span>
                 {demo ? <UiText text="Example workspace" /> : <UiText text="Free plan · Unlimited" />}
               </span>
@@ -644,7 +651,7 @@ export function Workspace({
                 <SignOut size={19} />
               </button>
             )}
-          </div>
+          </div>}
         </div>
       </aside>
       <div className="main-shell">
@@ -1030,8 +1037,7 @@ export function Workspace({
             </div>
           )}
           {view === "Overview" && audit.crawlCoverage && (
-            <details className="panel report-panel">
-              <summary><UiText text="Crawl coverage" /></summary>
+            <ReportDisclosure title={<UiText text="Crawl coverage" />}>
               {audit.crawlCoverage.discovered !== undefined && <p>
                 <strong>{audit.crawlCoverage.checked ?? 0} / {audit.crawlCoverage.discovered}</strong>{" "}
                 <UiText text="discovered URLs checked" /> ({audit.crawlCoverage.discovered
@@ -1041,22 +1047,22 @@ export function Workspace({
                 <UiText text="This report uses a bounded inventory of discovered URLs." />
               </p>}
               {audit.crawlCoverage.skipped?.map(bucket => (
-                <details key={bucket.reason} className="mt-2">
-                  <summary><UiText text={{
+                <ReportDisclosure key={bucket.reason} title={<><UiText text={{
                     robots: "Blocked by robots.txt", non_html: "Non-HTML responses",
                     request_failed: "Request or analysis failed", depth: "Outside the observed click depth",
                     page_limit: "Stopped by page limit", time_limit: "Stopped by time limit",
-                  }[bucket.reason]} /> · {bucket.count}</summary>
+                  }[bucket.reason]} /> · {bucket.count}</>}>
                   <ul>{bucket.examples.map(url => <li className="wrap-anywhere" key={url}><bdi>{url}</bdi></li>)}</ul>
                   {bucket.count > bucket.examples.length && <p className="muted"><UiText text="Showing the first 30 URLs for this reason." /></p>}
-                </details>
+                </ReportDisclosure>
               ))}
               <p><UiText text="URLs attempted" /> {audit.crawlCoverage.attempted} · <UiText text="Pages rendered" /> {audit.crawlCoverage.rendered} · <UiText text="Render attempts that fell back to HTML" /> {audit.crawlCoverage.renderFailures}</p>
               <p><UiText text={{ exhausted: "Discovered queue exhausted", page_limit: "Configured crawl page limit reached", time_limit: "Worker crawl time limit reached" }[audit.crawlCoverage.end]} /></p>
-            </details>
+            </ReportDisclosure>
           )}
           {view === "Overview" && !demo && <FindingComparison audit={audit} history={history} />}
           {view === "Overview" && !demo && <MonitoringChanges audit={audit} />}
+          {view === "Overview" && !demo && audit.id !== "empty" && <SearchConsoleOverview audit={audit} />}
           {view === "Overview" && (
             <>
               <section className="overview-summary">
@@ -1430,6 +1436,8 @@ export function Workspace({
                     "All categories",
                     "SEO",
                     "GEO readiness",
+                    "AEO",
+                    "AIO",
                     "Performance",
                     "Accessibility",
                     "Technical",
@@ -1438,7 +1446,11 @@ export function Workspace({
                   ))}
                 </select>
               </div>
-              {category !== "All categories" && !audit.findings.some(f => f.category === category) && (
+              {(category === "AEO" || category === "AIO") && (
+                <p className="field-help"><UiText text={category === "AEO" ? "AEO reviews content immediately following question headings." : "AIO reviews quotation attribution in the page content."} />{" "}<UiText text="These checks do not measure live answer visibility." /></p>
+              )}
+              {category !== "All categories" && !audit.findings.some(f => f.category === category) &&
+                ((category !== "AEO" && category !== "AIO") || audit.positives?.some(signal => signal.category === category)) && (
                 <section className="category-positive-panel" aria-label={`${category} positive signals`}>
                   <div className="section-heading">
                     <div>
@@ -1485,7 +1497,11 @@ export function Workspace({
                 ))}
               </div>
               {!filtered.length && (
-                <Empty text="No findings match these filters." />
+                <Empty text={(category === "AEO" || category === "AIO") &&
+                  !audit.findings.some(f => f.category === category) &&
+                  !audit.positives?.some(signal => signal.category === category)
+                  ? "No evidence was recorded for this category. This is not a passing result."
+                  : "No findings match these filters."} />
               )}
             </section>
             </>
@@ -1820,16 +1836,17 @@ export function Workspace({
               <Link className="text-link" href={hrefFor("Overview")}><UiText text="View scan progress" /></Link>
             </section>
           )}
-          {view === "Fix prompt" && !active && promptTool === "brief" && !audit.findings.length && (
+          {view === "Fix prompt" && !active && promptTool === "brief" && !audit.findings.length && !googlePrompt && (
             <section className="panel report-panel">
               <h2><UiText text="No findings to include." /></h2>
               <Link className="text-link" href={hrefFor("Issues")}><UiText text="View findings" /></Link>
             </section>
           )}
-          {view === "Fix prompt" && !active && promptTool === "brief" && audit.findings.length > 0 && (
+          {view === "Fix prompt" && !active && promptTool === "brief" && (audit.findings.length > 0 || googlePrompt) && (
             <div className="prompt-layout">
               <section className="panel prompt-options">
                 <h2><UiText text={"Choose your focus"} /></h2>
+                {googlePrompt && <p className="muted">Available Google Search Console evidence is included below the audit findings.</p>}
                 <p>
                   <UiText text={"Select findings to include. Leave all unchecked to include the full report."} />
                 </p>

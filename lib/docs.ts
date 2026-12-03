@@ -84,7 +84,7 @@ export const docs = [
       },
       {
         title: "Content readiness versus AI visibility",
-        body: "GEO readiness checks content organization and structured entities. The Overview also shows AI search visibility separately. Mentions, citations and answer visibility require actual observations from an answer provider. Reports without these observations show availability as unavailable.",
+        body: "GEO readiness checks content organization and structured entities. In Issues, AEO and AIO are separate categories: AEO looks for question headings without nearby answer content, and AIO looks for quotations without detectable attribution. Review the page evidence and include selected findings in a repair prompt. These checks neither verify answer or source accuracy nor measure live visibility. Run a fresh audit to collect new evidence. Mentions, citations and answer visibility require actual observations from an answer provider.",
       },
     ],
   },

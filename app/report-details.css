@@ -74,3 +74,34 @@
   .resource-panel { gap: 14px; }
   .resource-actions > .btn { width: 100%; justify-content: center; }
 }
+.report-disclosure > h2 { margin: 0; font-size: inherit; }
+.report-disclosure-trigger { display: flex; align-items: center; justify-content: space-between; gap: 1rem; width: 100%; text-align: start; padding: 1rem 1.25rem; background: transparent; color: inherit; border: 0; border-radius: inherit; cursor: pointer; }
+.report-disclosure-trigger small { display: block; margin-block-start: .2rem; color: var(--muted); }
+.report-disclosure-trigger svg { flex: none; transition: transform 220ms ease; }
+.report-disclosure-trigger[aria-expanded="true"] svg { transform: rotate(180deg); }
+.report-disclosure-collapse { display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows 240ms cubic-bezier(.2,.65,.3,1), opacity 180ms ease; }
+.report-disclosure-collapse[data-open="true"] { grid-template-rows: 1fr; opacity: 1; }
+.report-disclosure-clip { min-block-size: 0; overflow: hidden; }
+.report-disclosure-body { display: grid; gap: 1rem; padding: 1.25rem; border-block-start: 1px solid var(--border); }
+.report-disclosure-body > * { min-inline-size: 0; margin-block: 0; }
+.report-disclosure-body > ul { display: grid; gap: .5rem; padding-inline-start: 1.25rem; }
+.report-disclosure + .report-disclosure,
+.report-disclosure + .overview-summary { margin-block-start: .65rem; }
+.audit-evidence-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .85rem; align-items: start; }
+.audit-evidence-grid > * { min-inline-size: 0; }
+.audit-evidence-grid > .report-disclosure { margin-block-start: 0; }
+.audit-evidence-overview { margin-block: 1.25rem; }
+.audit-evidence-stat, .audit-evidence-note { display: grid; gap: .4rem; padding: .85rem 1rem; border: 1px solid var(--border); border-radius: .65rem; overflow-wrap: anywhere; }
+.audit-evidence-stat > strong { font-size: 1.5rem; font-variant-numeric: tabular-nums; }
+.audit-evidence-stat :is(h3, ul, p), .audit-evidence-note p { margin-block: 0; }
+.audit-evidence-stat ul { display: grid; gap: .5rem; padding-inline-start: 1.25rem; }
+@media (max-width: 680px) {
+  .audit-evidence-grid { grid-template-columns: minmax(0, 1fr); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .report-disclosure-collapse, .report-disclosure-trigger svg { transition: none; }
+}
+.gsc-metric { padding: .8rem; border: 1px solid var(--border); border-radius: .65rem; min-width: 0; }
+.gsc-metric strong { display: block; font-size: 1.45rem; font-variant-numeric: tabular-nums; }
+.gsc-bars { display: grid; grid-template-columns: repeat(28, minmax(0, 1fr)); align-items: end; gap: 3px; height: 5rem; border-bottom: 1px solid var(--border); }
+.gsc-bars > span { display: block; background: #34745a; border-radius: 3px 3px 0 0; }

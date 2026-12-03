@@ -1,5 +1,5 @@
 export type Category =
-  "SEO" | "GEO readiness" | "Performance" | "Accessibility" | "Technical";
+  "SEO" | "GEO readiness" | "AEO" | "AIO" | "Performance" | "Accessibility" | "Technical";
 export type Severity = "Critical" | "High" | "Medium" | "Low";
 export type PositiveSignal = { id: string; rule: string; title: string; category: Category; pages: string[]; evidence: string };
 export type AuditResource = { path: string; url: string; status: number; available: boolean; contentType: string; content: string };

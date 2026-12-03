@@ -1,7 +1,7 @@
 import type {Metadata} from 'next';
 import {absoluteUrl,configuredSiteUrl,founder,site} from './site';
 export function publicMetadata(title:string,description:string,path:string):Metadata{
-  return {title,description,keywords:[...site.keywords],alternates:{canonical:absoluteUrl(path)},authors:[{name:founder.name,url:absoluteUrl(founder.path)}],creator:founder.name,openGraph:{title,description,url:absoluteUrl(path),siteName:site.name,type:'website',locale:'en_US',images:[{url:absoluteUrl('/opengraph-image'),width:1200,height:630,alt:'SiteRadar — website audit intelligence by AhmadJalhoom'}]},twitter:{card:'summary_large_image',title,description,images:[absoluteUrl('/opengraph-image')]},robots:{index:configuredSiteUrl().public,follow:true}};
+  return {title,description,alternates:{canonical:absoluteUrl(path)},authors:[{name:founder.name,url:absoluteUrl(founder.path)}],creator:founder.name,openGraph:{title,description,url:absoluteUrl(path),siteName:site.name,type:'website',locale:'en_US',images:[{url:absoluteUrl('/opengraph-image'),width:1200,height:630,alt:'SiteRadar — website audit intelligence by AhmadJalhoom'}]},twitter:{card:'summary_large_image',title,description,images:[absoluteUrl('/opengraph-image')]},robots:{index:configuredSiteUrl().public,follow:true}};
 }
 export function siteEntities(){
   const origin=configuredSiteUrl().url;const personId=absoluteUrl(founder.path+'#person'),orgId=absoluteUrl('/#organization'),appId=absoluteUrl('/#application');
