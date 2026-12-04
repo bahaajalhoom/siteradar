@@ -105,3 +105,7 @@
 .gsc-metric strong { display: block; font-size: 1.45rem; font-variant-numeric: tabular-nums; }
 .gsc-bars { display: grid; grid-template-columns: repeat(28, minmax(0, 1fr)); align-items: end; gap: 3px; height: 5rem; border-bottom: 1px solid var(--border); }
 .gsc-bars > span { display: block; background: #34745a; border-radius: 3px 3px 0 0; }
+.answer-readiness-nav { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .8rem 1rem; padding: 1rem 1.25rem; margin-block-end: 1rem; }
+.answer-readiness-nav small { display: block; margin-block-start: .25rem; color: var(--muted); }
+.answer-readiness-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
+.answer-readiness-actions .btn { min-height: 44px; }

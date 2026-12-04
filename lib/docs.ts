@@ -84,7 +84,7 @@ export const docs = [
       },
       {
         title: "Content readiness versus AI visibility",
-        body: "GEO readiness checks content organization and structured entities. In Issues, AEO and AIO are separate categories: AEO looks for question headings without nearby answer content, and AIO looks for quotations without detectable attribution. Review the page evidence and include selected findings in a repair prompt. These checks neither verify answer or source accuracy nor measure live visibility. Run a fresh audit to collect new evidence. Mentions, citations and answer visibility require actual observations from an answer provider.",
+        body: "GEO readiness checks content organization and structured entities. In Issues, AEO looks for nearby answer-shaped text after question headings. AIO checks quotation attribution and Google snippet opt-outs in HTML and response headers. Review whether an opt-out is intentional before changing it. These checks do not verify answer relevance, source accuracy, or placement. Optional SerpApi tracking also shows separate Google answer box and AI Overview observations with query, time, market and device. Missing sources or search features are not proof of absence. Deferred AI Overview requests are off by default; operators can enable SERPAPI_AI_OVERVIEW_FOLLOWUP=true to allow up to two extra requests per tracking run, using only the connected personal key. These requests can consume provider credits. Run a fresh audit to collect new evidence.",
       },
     ],
   },

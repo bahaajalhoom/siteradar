@@ -20,7 +20,9 @@ export function AuditInterpretation({ audit }: { audit: Audit }) {
         <p><UiText text="Readiness reflects observed content structure and structured entity signals on audited pages." /></p>
         <div className="audit-evidence-note">
           <strong><UiText text="AI search visibility" /></strong>
-          <p><UiText text="Unavailable in this audit. Measuring mentions, citations, or answer visibility requires observations from an answer provider." /></p>
+          <p><UiText text={audit.rankings?.some(row => row.answers)
+            ? "Open AEO or AIO in Issues to review the saved search snapshots."
+            : "Unavailable in this audit. Measuring mentions, citations, or answer visibility requires observations from an answer provider."} /></p>
         </div>
       </ReportDisclosure>
       <ReportDisclosure title={<UiText text="Accessibility" />} caption={labPages.size

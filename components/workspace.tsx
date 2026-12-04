@@ -51,6 +51,7 @@ import { toast, Toaster } from "sonner";
 import { exampleAudit, exampleKeywords } from "@/lib/example";
 import {
   repairPrompt,
+  answerSearchContext,
   type Audit,
   type Finding,
   type User,
@@ -69,6 +70,7 @@ import { ProjectMonitoring, MonitoringChanges } from "./project-monitoring";
 import { AuditInterpretation } from "./audit-interpretation";
 import { GoogleSearchPanel, SearchConsoleOverview } from "./google-search-panel";
 import { ReportDisclosure } from "./report-disclosure";
+import { SearchAnswerObservations } from "./search-answer-observations";
 import { readPromptGoogleEvidence } from "@/lib/search-console-prompt";
 import { IntegrationsPanel } from "./integrations-panel";
 import { PerformancePanel } from "./performance-panel";
@@ -307,6 +309,7 @@ export function Workspace({
   }, [view, audit.id, demo]);
   const googlePrompt = !demo && googlePromptEvidence?.auditId === audit.id ? googlePromptEvidence.text : "";
   const prompt = [repairPrompt(audit, selected), googlePrompt].filter(Boolean).join("\n\n");
+  const hasPromptEvidence = audit.findings.length > 0 || Boolean(googlePrompt || answerSearchContext(audit));
   async function copyPrompt() {
     try {
       await navigator.clipboard.writeText(prompt);
@@ -1392,6 +1395,18 @@ export function Workspace({
           {pageDetail&&<PageDetails audit={audit} page={pageDetail} backHref={hrefFor('Pages')} issuesHref={hrefFor('Issues')}/>}
           {view === "Issues" && !findingDetail && (
             <>
+            <section className="panel answer-readiness-nav" aria-label={t("Answer readiness")}>
+              <span><strong><UiText text="Answer readiness" /></strong><small><UiText text="These checks do not measure live answer visibility." /></small></span>
+              <div className="answer-readiness-actions">
+                {(["AEO", "AIO"] as const).map(kind => (
+                  <button key={kind} type="button" className={`btn${category === kind ? " primary" : ""}`}
+                    aria-pressed={category === kind} aria-label={`${kind}: ${t(kind === "AEO" ? "Answer text" : "Source attribution")}`}
+                    onClick={() => { setCategory(category === kind ? "All categories" : kind); setSeverity("All severities"); setSearch(""); }}>
+                    <strong>{kind}</strong><span><UiText text={kind === "AEO" ? "Answer text" : "Source attribution"} /></span>
+                  </button>
+                ))}
+              </div>
+            </section>
             {(category === 'All categories' || category === 'GEO readiness' || category === 'SEO') && <SemanticReviewPanel audit={audit}/>}
             <section className="panel report-panel">
               <div className="section-heading">
@@ -1447,7 +1462,10 @@ export function Workspace({
                 </select>
               </div>
               {(category === "AEO" || category === "AIO") && (
-                <p className="field-help"><UiText text={category === "AEO" ? "AEO reviews content immediately following question headings." : "AIO reviews quotation attribution in the page content."} />{" "}<UiText text="These checks do not measure live answer visibility." /></p>
+                <>
+                  <p className="field-help"><UiText text={category === "AEO" ? "AEO reviews nearby answer text under questions, including expandable FAQs." : "AIO reviews quotation attribution in the page content."} />{" "}<UiText text="These checks do not measure live answer visibility." /></p>
+                  <SearchAnswerObservations audit={audit} category={category} />
+                </>
               )}
               {category !== "All categories" && !audit.findings.some(f => f.category === category) &&
                 ((category !== "AEO" && category !== "AIO") || audit.positives?.some(signal => signal.category === category)) && (
@@ -1836,13 +1854,13 @@ export function Workspace({
               <Link className="text-link" href={hrefFor("Overview")}><UiText text="View scan progress" /></Link>
             </section>
           )}
-          {view === "Fix prompt" && !active && promptTool === "brief" && !audit.findings.length && !googlePrompt && (
+          {view === "Fix prompt" && !active && promptTool === "brief" && !hasPromptEvidence && (
             <section className="panel report-panel">
               <h2><UiText text="No findings to include." /></h2>
               <Link className="text-link" href={hrefFor("Issues")}><UiText text="View findings" /></Link>
             </section>
           )}
-          {view === "Fix prompt" && !active && promptTool === "brief" && (audit.findings.length > 0 || googlePrompt) && (
+          {view === "Fix prompt" && !active && promptTool === "brief" && hasPromptEvidence && (
             <div className="prompt-layout">
               <section className="panel prompt-options">
                 <h2><UiText text={"Choose your focus"} /></h2>
