@@ -1,5 +1,28 @@
 export const docs = [
   {
+    slug: "aeo-aio",
+    title: "AEO & AIO",
+    description: "Review answer readiness and distinguish it from observed search citations.",
+    sections: [
+      {
+        title: "Open the checks",
+        body: "Run a new audit, open Issues, then select AEO or AIO. Open a finding to see the affected URLs, evidence, and suggested action. Use Fix prompt to copy a single repair brief. Older scans do not gain new observations retroactively.",
+      },
+      {
+        title: "AEO: answer readiness",
+        body: "SiteRadar looks for nearby answer text after question headings, including expandable FAQ sections. A button or standalone link is not an answer. Review whether the text addresses the question directly; the check does not verify relevance or accuracy.",
+      },
+      {
+        title: "AIO: sources and snippet eligibility",
+        body: "SiteRadar reviews detectable quotation attribution and flags Google snippet opt-outs such as nosnippet and max-snippet:0. Verify the source and preserve intentional opt-outs. A clean audit is not a guarantee of a citation or an AI Overview.",
+      },
+      {
+        title: "Observed Google answer sources",
+        body: "If a search snapshot includes Google Answer Box or AI Overview sources, Issues shows the matched site links with the query, time, market, language and device. This is separate from the page audit and requires a configured search integration that returns answer sources. Not measured, no sources returned, and no site match in returned sources are different states. The page checks work without a provider.",
+      },
+    ],
+  },
+  {
     slug: "getting-started",
     title: "Getting started",
     description: "From a saved website to your first useful report.",
