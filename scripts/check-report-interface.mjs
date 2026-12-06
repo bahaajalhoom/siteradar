@@ -50,6 +50,10 @@ try {
   const base = host + "/app/audits/" + audit.id;
   await page.goto(base);
   await page.getByRole("heading", { name: "Overall audit score" }).waitFor();
+  await page.getByText("91.8 / 100", { exact: true }).waitFor();
+  await page.getByText("95.0 / 100", { exact: true }).first().waitFor();
+  await page.getByRole("heading", { name: "Website and SEO", exact: true }).waitFor();
+  await page.getByRole("heading", { name: "Answers and AI visibility readiness", exact: true }).waitFor();
   assert.equal(await page.getByText("Original audit", { exact: true }).count(), 0);
   assert.equal(await page.getByText("Audit v1 baseline", { exact: true }).count(), 0);
   const cardSummary = page.locator("summary").filter({ hasText: "Measurement details" }).first();
@@ -61,7 +65,12 @@ try {
   }
   await page.getByRole("link", { name: "View findings", exact: true }).first().click();
   await page.getByRole("button", { name: /Needs attention/ }).waitFor();
-  const issue = page.locator("summary").filter({ hasText: "Answer needs more context" });
+  const aeoGroup = page.getByRole("region", { name: "AEO answer quality" });
+  const aioGroup = page.getByRole("region", { name: "AIO citation quality" });
+  await aioGroup.getByText("Optional source reference", { exact: true }).waitFor();
+  assert.equal(await aioGroup.getByText(/\/ 100/).count(), 0, "Unmeasured score must not show as zero");
+  await aeoGroup.getByText("95.0 / 100", { exact: true }).waitFor();
+  const issue = aeoGroup.locator("summary").filter({ hasText: "Answer needs more context" });
   assert.equal(await page.getByText("Unmeasured response coverage", { exact: true }).count(), 0);
   await issue.click();
   await page.getByText("Demonstration excerpt", { exact: false }).first().waitFor({ state: "visible" });
@@ -77,6 +86,11 @@ try {
   await page.getByRole("heading", { name: "Overall audit score" }).waitFor();
   assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), "Mobile page overflows horizontally");
   if (process.env.SITERADAR_TEST_SCREENSHOTS) await page.screenshot({ path: "/tmp/siteradar-overview-mobile.png" });
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.getByRole("link", { name: "View findings", exact: true }).first().click();
+  await aeoGroup.locator("summary").filter({ hasText: "Answer needs more context" }).click();
+  await aeoGroup.getByText("Demonstration excerpt", { exact: false }).waitFor({ state: "visible" });
+  assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), "Mobile findings overflow horizontally");
   console.log("Report UI passed: desktop/mobile, one report, expandable evidence, all checks toggle, full repair brief.");
 } finally {
   await browser?.close();

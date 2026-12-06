@@ -22,6 +22,8 @@ const categories = {
   aio: ['AIO citation quality', 'جودة الاستشهادات في المحتوى (AIO)'],
 } satisfies Record<AuditV2Category, Copy>;
 
+const aiCategories = new Set<AuditV2Category>(['aeo', 'geo', 'aio']);
+
 const severity = {
   critical: ['Critical', 'حرج'],
   high: ['High', 'مرتفع'],
@@ -113,6 +115,7 @@ function useReportFormat() {
   const { language } = useUiLanguage();
   const l: Localize = (copy) => copy[language === 'ar' ? 1 : 0];
   const number = new Intl.NumberFormat(language, { maximumFractionDigits: 2 });
+  const score = new Intl.NumberFormat(language, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
   const percent = new Intl.NumberFormat(language, { style: 'percent', maximumFractionDigits: 2 });
   const date = new Intl.DateTimeFormat(language, { dateStyle: 'medium', timeStyle: 'short', timeZone: 'UTC' });
 
@@ -122,7 +125,7 @@ function useReportFormat() {
     return <time dateTime={value ?? undefined}>{date.format(parsed)} <bdi>UTC</bdi></time>;
   }
 
-  return { l, number: number.format, percent: percent.format, date: formatDate, direction: language === 'ar' ? 'rtl' as const : 'ltr' as const };
+  return { l, number: number.format, score: score.format, percent: percent.format, date: formatDate, direction: language === 'ar' ? 'rtl' as const : 'ltr' as const };
 }
 
 function Fact({ label, children }: { label: string; children: ReactNode }) {
@@ -141,24 +144,24 @@ function ReportLink({ value }: { value: string }) {
   return <bdi>{value}</bdi>;
 }
 
-function Score({ value, format }: { value: number; format: FormatNumber }) {
-  return <bdi className={styles.score}>{format(value)} <small>/ {format(100)}</small></bdi>;
+function Score({ value, format, total }: { value: number; format: FormatNumber; total: string }) {
+  return <bdi className={styles.score}>{format(value)} <small>/ {total}</small></bdi>;
 }
 
 function CategoryCard({ entry, format }: {
   entry: AuditV2Report['categories'][number];
   format: ReturnType<typeof useReportFormat>;
 }) {
-  const { l, number, percent } = format;
+  const { l, number, score, percent } = format;
   const Icon = categoryIcons[entry.category];
   return (
-    <article className={`panel ${styles.categoryCard}`}>
+    <article className={`panel ${styles.categoryCard}`} data-family={aiCategories.has(entry.category) ? "ai" : "web"}>
       <header className={styles.categoryHeader}>
         <span className={styles.iconBadge}><Icon size={19} aria-hidden="true" /></span>
         <h3>{l(categories[entry.category])}</h3>
       </header>
       <div className={styles.scoreLine}>
-        {entry.score !== null ? <Score value={entry.score} format={number} /> : <span className={styles.emptyScore} aria-hidden="true">—</span>}
+        {entry.score !== null ? <Score value={entry.score} format={score} total={number(100)} /> : <span className={styles.emptyScore} aria-hidden="true">—</span>}
         <span className={styles.tag} data-state={entry.state}>{l(state[entry.state])}</span>
       </div>
       <div className={styles.scoreTrack} aria-hidden="true">
@@ -318,7 +321,7 @@ function Methodology({ report, format }: { report: AuditV2Report; format: Return
               <Fact label={l(['Measured at', 'وقت القياس'])}>{date(report.performance.measuredAt)}</Fact>
               {report.performance.accessibility != null && (
                 <Fact label={l(['Lab accessibility score', 'درجة إمكانية الوصول في المختبر'])}>
-                  <Score value={report.performance.accessibility} format={number} />
+                  <Score value={report.performance.accessibility} format={format.score} total={number(100)} />
                 </Fact>
               )}
             </dl>
@@ -384,9 +387,12 @@ function SemanticAssessments({ assessments, format }: {
 }
 
 function Overview({ report, previous, issuesHref, format }: { report: AuditV2Report; previous?: AuditV2Report; issuesHref: string; format: ReturnType<typeof useReportFormat> }) {
-  const { l, number, percent, date } = format;
+  const { l, number, score, percent, date } = format;
   const comparison = previous && compareAuditV2Scores(report, previous);
-  const aio = report.categories.find(entry => entry.category === 'aio');
+  const breakdown = [
+    { key: 'web', title: l(['Website and SEO', 'الموقع وتحسين البحث']), items: report.categories.filter(entry => !aiCategories.has(entry.category)) },
+    { key: 'ai', title: l(['Answers and AI visibility readiness', 'الجاهزية للإجابات والظهور في الذكاء الاصطناعي']), items: report.categories.filter(entry => aiCategories.has(entry.category)) },
+  ];
   const findings = report.checks.filter(check => check.status === 'observed' || check.status === 'needs_review');
   const severityCounts = Object.keys(severity).map(key => [key as AuditV2Check['severity'], findings.filter(check => check.severity === key).length] as const);
   const statusCounts = Object.keys(status).map(key => [key as AuditV2Check['status'], report.checks.filter(check => check.status === key).length] as const);
@@ -403,7 +409,7 @@ function Overview({ report, previous, issuesHref, format }: { report: AuditV2Rep
             </div>
           </div>
           <div className={styles.heroValue}>
-            {report.overall.score !== null ? <Score value={report.overall.score} format={number} /> : <span className={styles.emptyScore} aria-hidden="true">—</span>}
+            {report.overall.score !== null ? <Score value={report.overall.score} format={score} total={number(100)} /> : <span className={styles.emptyScore} aria-hidden="true">—</span>}
             <span className={styles.tag} data-state={report.overall.state}>{l(state[report.overall.state])}</span>
           </div>
           <div className={styles.scoreTrack} aria-hidden="true">
@@ -451,13 +457,15 @@ function Overview({ report, previous, issuesHref, format }: { report: AuditV2Rep
           <h2>{l(['Audit breakdown', 'أقسام الفحص'])}</h2>
           <p className="muted">{l(['Open a section for its coverage and measurement source.', 'افتح أي قسم لرؤية التغطية ومصدر القياس.'])}</p>
         </div>
-        <div className={styles.categoryGrid}>
-          {report.categories.filter(entry => entry.category !== 'aio').map(entry => (
-            <CategoryCard key={entry.category} entry={entry} format={format} />
-          ))}
-        </div>
+        {breakdown.filter(group => group.items.length > 0).map(group => (
+          <div className={styles.categorySection} key={group.key}>
+            <h3>{group.title}</h3>
+            <div className={styles.categoryGrid} data-family={group.key}>
+              {group.items.map(entry => <CategoryCard key={entry.category} entry={entry} format={format} />)}
+            </div>
+          </div>
+        ))}
       </section>
-      <div className={styles.supportGrid}>
       {report.aeoCoverage && <section className={`panel ${styles.card}`}>
         <h3>{l(["AEO question coverage","تغطية أسئلة AEO"])}</h3>
         {report.aeoCoverage.candidates ? <dl className={styles.facts}>
@@ -472,8 +480,6 @@ function Overview({ report, previous, issuesHref, format }: { report: AuditV2Rep
           </>}
         </dl> : <p className="muted">{l(["Not enough question data","بيانات الأسئلة غير كافية"])}</p>}
       </section>}
-      {aio && <CategoryCard entry={aio} format={format} />}
-      </div>
       {!!report.assessments?.length && <SemanticAssessments assessments={report.assessments} format={format} />}
       <div className={styles.supportGrid}>
         <CrawlCard crawl={report.crawl} format={format} />
@@ -530,8 +536,8 @@ function CheckDetails({ check, format }: { check: AuditV2Check; format: ReturnTy
         <div className={styles.checkTitle}>
           <span className={styles.issueIndicator} data-severity={check.severity} aria-hidden="true" />
           <div>
-            <h3 dir="auto">{check.title}</h3>
-            <p className="muted">{l(categories[check.category])} · <bdi>{check.ruleId}</bdi></p>
+            <h4 dir="auto">{check.title}</h4>
+            <p className="muted"><bdi>{check.ruleId}</bdi></p>
           </div>
           <div className={styles.tags}>
             <span className={`badge ${check.severity} ${styles.tag}`}>{l(severity[check.severity])}</span>
@@ -607,6 +613,13 @@ function Issues({ report, promptHref, format }: { report: AuditV2Report; promptH
     (!urlQuery || check.affectedUrls.some(url => url.toLowerCase().includes(urlQuery)))
   );
 
+  const checksByCategory = new Map<AuditV2Category, AuditV2Check[]>();
+  for (const check of checks) {
+    const group = checksByCategory.get(check.category);
+    if (group) group.push(check);
+    else checksByCategory.set(check.category, [check]);
+  }
+
   return (
     <>
       <section className={`panel ${styles.card}`}>
@@ -657,9 +670,30 @@ function Issues({ report, promptHref, format }: { report: AuditV2Report; promptH
           </button>
         </div>
       </section>
-      {checks.length > 0 ? checks.map(check => (
-        <CheckDetails key={JSON.stringify([check.category, check.ruleId, check.status, check.scope, check.dedupeKey, check.ruleVersion])} check={check} format={format} />
-      )) : <p className={`panel ${styles.card}`}>{report.checks.length === 0
+      {checks.length > 0 ? (Object.keys(categories) as AuditV2Category[]).map(category => {
+        const group = checksByCategory.get(category);
+        if (!group?.length) return null;
+        const Icon = categoryIcons[category];
+        const entry = report.categories.find(item => item.category === category);
+        const heading = `${filterId}-group-${category}`;
+        return (
+          <section key={category} aria-labelledby={heading} className={styles.issueGroup} data-family={aiCategories.has(category) ? "ai" : "web"}>
+            <header className={styles.issueGroupHeader}>
+              <div className={styles.categoryHeader}>
+                <span className={styles.iconBadge}><Icon size={19} aria-hidden="true" /></span>
+                <h3 id={heading}>{l(categories[category])}</h3>
+              </div>
+              <div className={styles.tags}>
+                <span className={styles.tag}><bdi>{number(group.length)}</bdi> {l(['shown', 'معروضة'])}</span>
+                {entry && entry.score !== null && <Score value={entry.score} format={format.score} total={number(100)} />}
+              </div>
+            </header>
+            {group.map(check => (
+              <CheckDetails key={JSON.stringify([check.ruleId, check.status, check.scope, check.dedupeKey, check.ruleVersion])} check={check} format={format} />
+            ))}
+          </section>
+        );
+      }) : <p className={`panel ${styles.card}`}>{report.checks.length === 0
         ? l(['No checks were recorded for this audit.', 'لم تُسجَّل فحوص لهذا التدقيق.'])
         : l(['No checks match these filters.', 'لا توجد فحوص تطابق عوامل التصفية.'])}</p>}
     </>
