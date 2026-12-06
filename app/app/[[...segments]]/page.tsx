@@ -6,5 +6,5 @@ export async function generateMetadata({params}:Props){const route=parseWorkspac
 export default async function WorkspacePage({params}:Props){
   const segments=(await params).segments??[];const route=parseWorkspaceRoute(segments);if(!route)notFound();
   if(!segments.length)redirect('/app/projects');
-  return <Workspace initialAudits={[]} route={route}/>;
+  return <Workspace key={`${route.scope}:${route.resourceId ?? ""}`} route={route}/>;
 }

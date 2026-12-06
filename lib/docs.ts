@@ -1,5 +1,18 @@
 export const docs = [
   {
+    slug: "audit-v2",
+    title: "Audit v2 methodology",
+    description: "Read the score, audit coverage, evidence and limits of a versioned SiteRadar scan.",
+    sections: [
+      { title: "Open a versioned report", body: "For new scans on a deployment with Audit v2 enabled in visible mode, open Overview or Issues. Choose Audit v2 or Original audit in the report. Fix prompt uses the selected report version and includes available Search Console evidence. Older reports remain available with their original scores." },
+      { title: "How scores are calculated", body: "Technical SEO and Content and Intent each carry 25%. On-page SEO and Performance and UX each carry 15%. AEO and GEO each carry 10%. Available sections are reweighted. Below 50% available weight, the overall score is withheld. AIO citation quality and external visibility are reported independently. Per-rule issues are deduplicated and weighted by severity, confidence and the share of eligible pages affected. A site-level issue is counted once." },
+      { title: "Coverage and evidence", body: "The crawl inventory describes discovered URLs. It cannot establish the total size of a site. Review skipped URLs, scan limits, source, confidence and unknown rules before comparing results. Provisional scores describe the available sample. Use Issues to filter by category, severity, status, scope, confidence, affected URL or rule ID." },
+      { title: "Content, answers and citations", body: "HTML evidence and model-assisted suggestions carry distinct evidence states. Review model suggestions against their excerpt and check cited sources before editing. A heading, JSON-LD type, nearby text or a discovery file cannot establish content quality or AI visibility. llms.txt and llms-full.txt are optional." },
+      { title: "Performance and visibility", body: "Lighthouse reports are lab observations for the selected device. When configured, the Chrome UX Report adds origin-level LCP, INP and CLS percentiles for the selected device and collection window. Missing browser or field data stay unmeasured. Organic and AI visibility depend on saved observations and available source metadata. Use Google Search Console for property data and Keywords for saved organic rankings. A citation from a search snapshot applies to that query and time." },
+      { title: "Local rollout", body: "Set AUDIT_V2_MODE to shadow to save v2 results alongside v1, or visible to display the new report and allow switching to v1. Leave the option unset to create v1-only scans. Each new run records its audit and rule versions. Optional bounded model review requires AUDIT_V2_SEMANTIC=1 and a configured Ollama endpoint and model. An optional AUDIT_V2_CRUX_API_KEY enables field data requests. Inspect comparable snapshots before changing the rollout setting." },
+    ],
+  },
+  {
     slug: "aeo-aio",
     title: "AEO & AIO",
     description: "Review answer readiness and distinguish it from observed search citations.",

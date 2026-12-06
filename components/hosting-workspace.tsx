@@ -3,7 +3,7 @@ import { UiText } from '@/components/ui-language';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Workspace } from './workspace';
 import { apiFetch } from '@/lib/api';
-import { parseWorkspaceRoute, safeReturnPath } from '@/lib/workspace-routes';
+import { auditForWorkspaceRoute, parseWorkspaceRoute, safeReturnPath } from '@/lib/workspace-routes';
 import type { Audit, User } from '@/lib/types';
 
 export function HostingWorkspace() {
@@ -57,7 +57,7 @@ export function HostingWorkspace() {
   if (error) return <main className="public-container public-page-title"><h1><UiText text={"Connection interrupted."} /></h1><p role="alert">{error}</p><button className="btn primary" onClick={() => window.location.reload()}><UiText text={"Try again"} /></button></main>;
   if (!ready || !location) return <main className="public-container public-page-title"><p role="status"><UiText text={"Opening your workspace…"} /></p></main>;
   if (!route) return <main className="public-container public-page-title"><h1><UiText text={"Page not found."} /></h1><a href="/app"><UiText text={"Back to your workspace"} /></a></main>;
-  const audit = route.scope === 'audit' ? audits.find(a => a.id === route.resourceId) : route.scope === 'project' ? audits.find(a => a.projectId === route.resourceId) : undefined;
+  const audit = route.scope === 'workspace' ? undefined : auditForWorkspaceRoute(audits, route);
   if (route.resourceId && !audit) return <main className="public-container public-page-title"><h1><UiText text={"Report not found."} /></h1><a href="/app"><UiText text={"Back to your workspace"} /></a></main>;
   return <Workspace key={audit?.id ?? 'workspace'} user={user!} initialAudits={audits} initialAudit={audit} route={route} initialSelected={selected} initialFilters={filters} promptTool={promptTool} onAuditUpdate={rememberAudit} onHistoryUpdate={setAudits} />;
 }

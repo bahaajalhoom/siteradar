@@ -10,6 +10,12 @@ export type WorkspaceRoute = {
   resourceId?: string;
   detailId?: string;
 };
+export function auditForWorkspaceRoute<T extends {id:string; projectId?:string}>(audits:readonly T[],
+  {scope,resourceId}:Pick<WorkspaceRoute,"scope"|"resourceId">): T | undefined {
+  if (scope==="workspace") return audits[0];
+  if (!resourceId) return undefined;
+  return audits.find(audit=>scope==="audit" ? audit.id===resourceId : audit.projectId===resourceId);
+}
 const reportViews:WorkspaceView[]=['Overview','Issues','Pages','Performance','Keywords','Competitors','Fix prompt','Audit history','Project settings'];
 export function parseWorkspaceRoute(segments:string[]):WorkspaceRoute|null {
   if(!segments.length)return {view:'Projects',scope:'workspace'};

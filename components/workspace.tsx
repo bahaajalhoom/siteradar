@@ -3,7 +3,7 @@ import { LanguageSwitch, UiText, useUiLanguage } from '@/components/ui-language'
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import {useRouter} from "next/navigation";
-import {workspaceHref,type WorkspaceRoute,type WorkspaceView} from "@/lib/workspace-routes";
+import {auditForWorkspaceRoute,workspaceHref,type WorkspaceRoute,type WorkspaceView} from "@/lib/workspace-routes";
 import {PageDetails,FindingDetails} from "./resource-details";
 import * as Dialog from "@radix-ui/react-dialog";
 import {
@@ -80,6 +80,8 @@ import { PublicBacklinkIndex } from "./public-backlink-index";
 import { BacklinkIntelligence } from "./backlink-intelligence";
 import { KeywordResearch } from "./keyword-research";
 import { SearchInsights } from "./search-insights";
+import { AuditV2ReportPanel } from "./audit-v2-report";
+import { auditV2PromptItems, auditV2RepairPrompt } from "@/lib/audit-v2-prompt";
 import { DiscoveryFiles, PositiveSignals } from "./audit-evidence";
 import { SemanticReviewPanel } from './semantic-review';
 import {apiFetch} from "@/lib/api";
@@ -172,10 +174,10 @@ export function Workspace({
   const router=useRouter();
   const { t } = useUiLanguage();
   const currentRoute=route??{view:demo?'Overview':'Projects',scope:'workspace'} as WorkspaceRoute;
-  const view=currentRoute.view;
+  const {view,scope:routeScope,resourceId:requestedResourceId}=currentRoute;
   const showAuditControls = view === "Overview";
   const showProjectIdentity = currentRoute.scope !== "workspace" || (demo && reportNav.some(item => item.name === view));
-  const [audit, setAudit] = useState<Audit>(initialAudit??(demo?exampleAudit:initialAudits[0]??emptyAudit)),
+  const [audit, setAudit] = useState<Audit>(initialAudit??(demo?exampleAudit:auditForWorkspaceRoute(initialAudits,currentRoute)??emptyAudit)),
     [history, setHistory] = useState<Audit[]>(initialAudits),
     [scanConfig, setScanConfig] = useState<AuditConfig | undefined>(),
     [rerunning, setRerunning] = useState(false),
@@ -194,22 +196,29 @@ export function Workspace({
     [loadingHistory, setLoadingHistory] = useState(false),
     [historyError, setHistoryError] = useState(""),
     [workspaceName, setWorkspaceName] = useState("Studio workspace");
+  const [historyReady, setHistoryReady] = useState(Boolean(initialAudit));
+  const [legacyAuditId, setLegacyAuditId] = useState<string | null>(null);
+  const v2Report = !demo && audit.auditV2?.mode === "visible" ? audit.auditV2 : undefined;
+  const showV2 = Boolean(v2Report && legacyAuditId !== audit.id);
   const refreshHistory = useCallback(async () => {
     if (demo) return;
     try {
       const r = await apiFetch("/api/audits");
       if (!r.ok) throw new Error("Could not load saved scans.");
-      const json = await r.json();
+      const json: {data:Audit[]} = await r.json();
       setHistory(json.data);
       onHistoryUpdate?.(json.data);
-      if (json.data[0]) setAudit((current) => current.id === "empty" ? json.data[0] : current);
+      const resolved = auditForWorkspaceRoute(json.data,{scope:routeScope,resourceId:requestedResourceId});
+      if (routeScope!=="workspace") setAudit(resolved ?? emptyAudit);
+      else if (resolved) setAudit(current => current.id === "empty" ? resolved : current);
       setHistoryError("");
     } catch (e) {
       setHistoryError(e instanceof Error ? e.message : "Unable to load scans.");
     } finally {
       setLoadingHistory(false);
+      setHistoryReady(true);
     }
-  }, [demo, onHistoryUpdate]);
+  }, [demo, onHistoryUpdate, requestedResourceId, routeScope]);
   useEffect(() => {
     void refreshHistory();
     try {
@@ -308,8 +317,12 @@ export function Workspace({
     if (view === "Fix prompt" && !demo) setGooglePromptEvidence({ auditId: audit.id, text: readPromptGoogleEvidence(audit.id) });
   }, [view, audit.id, demo]);
   const googlePrompt = !demo && googlePromptEvidence?.auditId === audit.id ? googlePromptEvidence.text : "";
-  const prompt = [repairPrompt(audit, selected), googlePrompt].filter(Boolean).join("\n\n");
-  const hasPromptEvidence = audit.findings.length > 0 || Boolean(googlePrompt || answerSearchContext(audit));
+  const v2Prompt = showV2 && v2Report && !selected.some(id=>audit.findings.some(finding=>finding.id===id)) ? v2Report : undefined;
+  const promptItems = v2Prompt ? auditV2PromptItems(v2Prompt) : audit.findings;
+  const includedV2Items = v2Prompt ? auditV2PromptItems(v2Prompt).filter(item=>!selected.length || selected.includes(item.id)) : [];
+  const prompt = [v2Prompt ? auditV2RepairPrompt(audit.url,v2Prompt,includedV2Items) : repairPrompt(audit, selected),
+    v2Prompt ? answerSearchContext(audit) : "", googlePrompt].filter(Boolean).join("\n\n");
+  const hasPromptEvidence = promptItems.length > 0 || Boolean(googlePrompt || answerSearchContext(audit));
   async function copyPrompt() {
     try {
       await navigator.clipboard.writeText(prompt);
@@ -330,7 +343,11 @@ export function Workspace({
     } else {
       const cell = (x: string) =>
         `"${(/^[=+@\-\t\r]/.test(x) ? "'" : "") + x.replaceAll('"', '""')}"`;
-      const rows = [
+      const rows = v2Report && showV2 ? [
+        ["Rule","Version","Severity","Status","Category","Scope","Confidence","Impact","Finding","Affected URLs","Evidence","Recommendation"],
+        ...v2Report.checks.map(check=>[check.ruleId,check.ruleVersion,check.severity,check.status,check.category,check.scope,
+          String(check.confidence),check.impact,check.title,check.affectedUrls.join("; "),JSON.stringify(check.evidence),check.recommendation]),
+      ] : [
         [
           "Rule",
           "Severity",
@@ -453,6 +470,15 @@ export function Workspace({
   }
   const findingDetail=currentRoute.view==='Issues'&&currentRoute.detailId?audit.findings.find(f=>f.id===currentRoute.detailId):undefined;
   const pageDetail=currentRoute.view==='Pages'&&currentRoute.detailId?audit.pages.find(p=>p.id===currentRoute.detailId):undefined;
+  if (!demo && routeScope !== "workspace" && audit.id === "empty") return (
+    <main className="public-container public-page-title">
+      {!historyReady ? <p role="status"><UiText text="Opening your workspace…" /></p> : <>
+        <h1><UiText text={historyError ? "Connection interrupted." : "Report not found."} /></h1>
+        {historyError && <p role="alert">{historyError}</p>}
+        <Link href="/app/projects"><UiText text="Back to your workspace" /></Link>
+      </>}
+    </main>
+  );
   if (audit.id === "empty"&&view!=="Settings"&&view!=="Integrations")
     return (
       <div className="public-site">
@@ -1039,7 +1065,17 @@ export function Workspace({
               <ClientReportAccess projectId={audit.projectId} />
             </div>
           )}
-          {view === "Overview" && audit.crawlCoverage && (
+          {v2Report && !findingDetail && (view === "Overview" || view === "Issues" || view === "Fix prompt" && promptTool === "brief") && (
+            <div className="prompt-actions" role="group" aria-label={t("Audit version")}>
+              <button type="button" className={`btn${showV2 ? " primary" : ""}`} aria-pressed={showV2}
+                onClick={() => { setLegacyAuditId(null); setSelected([]); }}><UiText text="Audit v2" /></button>
+              <button type="button" className={`btn${!showV2 ? " primary" : ""}`} aria-pressed={!showV2}
+                onClick={() => { setLegacyAuditId(audit.id); setSelected([]); }}><UiText text="Original audit" /></button>
+            </div>
+          )}
+          {v2Report && showV2 && !findingDetail && (view === "Overview" || view === "Issues") &&
+            <AuditV2ReportPanel key={audit.id} report={v2Report} view={view === "Overview" ? "overview" : "issues"} />}
+          {view === "Overview" && !showV2 && audit.crawlCoverage && (
             <ReportDisclosure title={<UiText text="Crawl coverage" />}>
               {audit.crawlCoverage.discovered !== undefined && <p>
                 <strong>{audit.crawlCoverage.checked ?? 0} / {audit.crawlCoverage.discovered}</strong>{" "}
@@ -1063,10 +1099,10 @@ export function Workspace({
               <p><UiText text={{ exhausted: "Discovered queue exhausted", page_limit: "Configured crawl page limit reached", time_limit: "Worker crawl time limit reached" }[audit.crawlCoverage.end]} /></p>
             </ReportDisclosure>
           )}
-          {view === "Overview" && !demo && <FindingComparison audit={audit} history={history} />}
+          {view === "Overview" && !demo && !showV2 && <FindingComparison audit={audit} history={history} />}
           {view === "Overview" && !demo && <MonitoringChanges audit={audit} />}
           {view === "Overview" && !demo && audit.id !== "empty" && <SearchConsoleOverview audit={audit} />}
-          {view === "Overview" && (
+          {view === "Overview" && !showV2 && (
             <>
               <section className="overview-summary">
                 <div className="health-summary">
@@ -1393,7 +1429,7 @@ export function Workspace({
           )}
           {findingDetail&&<FindingDetails audit={audit} finding={findingDetail} backHref={hrefFor('Issues')} pagesHref={hrefFor('Pages')} onAdd={()=>navigate('Fix prompt',{selectedIds:[...new Set([...selected,findingDetail.id])]})}/>}
           {pageDetail&&<PageDetails audit={audit} page={pageDetail} backHref={hrefFor('Pages')} issuesHref={hrefFor('Issues')}/>}
-          {view === "Issues" && !findingDetail && (
+          {view === "Issues" && !findingDetail && !showV2 && (
             <>
             <section className="panel answer-readiness-nav" aria-label={t("Answer readiness")}>
               <span><strong><UiText text="Answer readiness" /></strong><small><UiText text="These checks do not measure live answer visibility." /></small></span>
@@ -1869,7 +1905,7 @@ export function Workspace({
                   <UiText text={"Select findings to include. Leave all unchecked to include the full report."} />
                 </p>
                 <div className="prompt-selection">
-                  {audit.findings.map((f) => (
+                  {promptItems.map((f) => (
                     <label key={f.id}>
                       <input
                         type="checkbox"
