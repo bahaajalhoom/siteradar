@@ -69,6 +69,7 @@ export function ClientReportAccess({ projectId }: { projectId: string }) {
       {open && <>
         <p className="muted"><UiText text="A report key gives the holder read-only access to this project’s recent audit summaries for 30 days." /></p>
         <Link className="text-link" href="/client-report/" target="_blank" rel="noopener"><UiText text="Open client report page" /></Link>
+        <Link className="text-link" href="/mcp/" target="_blank" rel="noopener">SiteRadar MCP</Link>
         <form className="filters" onSubmit={event => { event.preventDefault(); void update({ label: label.trim() }); }}>
           <label><UiText text="Client label" />{" "}
             <input value={label} required maxLength={80} onChange={event => setLabel(event.target.value)} />
