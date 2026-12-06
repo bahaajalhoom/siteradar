@@ -1,0 +1,78 @@
+import { describe, expect, it } from "vitest";
+import { analyzeAiVisibility, normalizeAiVisibilityObservation, normalizeAiVisibilityDomain } from "./ai-visibility-insights.ts";
+import type { AiVisibilityObservation } from "./ai-visibility-insights.ts";
+
+function observation(overrides: Partial<AiVisibilityObservation> = {}): AiVisibilityObservation {
+  return {
+    engine: "chatgpt", query: "How do I audit a website?", checkedAt: "2026-12-06T12:00:00Z",
+    source: "manual", status: "observed", citations: [], ...overrides,
+  };
+}
+
+describe("AI visibility observation", () => {
+  it("normalizes valid evidence and rejects invalid records and private or unsafe links", () => {
+    expect(normalizeAiVisibilityObservation(observation({
+      checkedAt: "2026-12-06T14:00:00+02:00", country: "us", language: "EN-US",
+      citations: [
+        "https://siteradar.site/docs#proof", "https://siteradar.site/docs",
+        "https://10.0.0.1/", "http://localhost:3000", "https://user:foo@siteradar.site", "javascript:alert(1)",
+      ],
+    }))).toMatchObject({
+      checkedAt: "2026-12-06T12:00:00.000Z", country: "US", language: "en-us",
+      citations: ["https://siteradar.site/docs"], status: "citations_unavailable",
+    });
+    expect(normalizeAiVisibilityObservation(observation({ checkedAt: "2026-02-30" }))).toBeNull();
+    expect(normalizeAiVisibilityObservation({ ...observation(), engine: "toString" })).toBeNull();
+    expect(normalizeAiVisibilityObservation({ ...observation(), citations: undefined })?.status).toBe("citations_unavailable");
+    expect(normalizeAiVisibilityDomain("https://siteradar.site/path")).toBeNull();
+  });
+
+  it("doesn't use supposed answers or citations from unavailable requests", () => {
+    const item = normalizeAiVisibilityObservation(observation({
+      status: "provider_unavailable", answer: "SiteRadar", citations: ["https://siteradar.site"],
+    }));
+    expect(item?.answer).toBeUndefined();
+    expect(item?.citations).toEqual([]);
+  });
+});
+
+describe("AI visibility insights", () => {
+  it("uses complete citation lists and available answer text as independent denominators", () => {
+    const result = analyzeAiVisibility([
+      observation({ answer: "Try SiteRadar or other tools.", citations: ["https://www.siteradar.site/"] }),
+      observation({ checkedAt: "2026-12-07", answer: "Use https://siteradar.site or SiteRadarPro.", citations: ["https://competitor.test/"] }),
+      observation({ checkedAt: "2026-12-08", status: "citations_unavailable", answer: "See siteradar.site/docs." }),
+      observation({ checkedAt: "2026-12-09", status: "citations_unavailable", citations: ["https://siteradar.site/"] }),
+      observation({ checkedAt: "2026-12-10", status: "answer_unavailable" }),
+    ], { siteDomain: "siteradar.site", brandAliases: ["SiteRadar"], competitorDomains: ["competitor.test"] });
+    expect(result.engines.find(row => row.engine === "chatgpt")).toEqual({
+      engine: "chatgpt", total: 5, citationChecks: 2, cited: 1, partiallyCited: 1, citationRate: 0.5,
+      mentionChecks: 3, mentioned: 1, mentionRate: 1 / 3,
+    });
+    expect(result.engines.find(row => row.engine === "claude")).toMatchObject({ citationRate: null, mentionRate: null });
+    expect(result.citationGaps).toEqual([expect.objectContaining({
+      checkedAt: "2026-12-07T00:00:00.000Z", competitors: [{ domain: "competitor.test", urls: ["https://competitor.test/"] }],
+    })]);
+  });
+
+  it("deduplicates the same sample, preserves locale and time, and avoids host lookalikes", () => {
+    const result = analyzeAiVisibility([
+      observation({ query: "Audit   a website", status: "provider_unavailable", country: "us" }),
+      observation({ query: "audit a website", source: "provider", country: "US", citations: ["https://siteradar.site.example.test/"] }),
+      observation({ query: "audit a website", checkedAt: "2026-12-06T13:00:00Z", country: "US", citations: ["https://docs.siteradar.site/"] }),
+      observation({ query: "audit a website", country: "gb", citations: ["https://www.siteradar.site/"] }),
+    ], { siteDomain: "WWW.SITERADAR.SITE", competitorDomains: ["siteradar.site"] });
+    expect(result.observations).toHaveLength(3);
+    expect(result.engines[0]).toMatchObject({ citationChecks: 3, cited: 2, mentionRate: null });
+    expect(result.citationGaps).toEqual([]);
+  });
+
+  it("matches exact Unicode aliases without treating longer names as mentions", () => {
+    const result = analyzeAiVisibility([
+      observation({ answer: "اقتراح: مُدقّق المواقع." }),
+      observation({ checkedAt: "2026-12-07", answer: "مثال: فمُدقّق المواقعُمتاح" }),
+      observation({ checkedAt: "2026-12-08", answer: "The literal name SiteRadar+." }),
+    ], { siteDomain: "siteradar.site", brandAliases: ["مُدقّق المواقع", "SiteRadar+"] });
+    expect(result.engines[0]).toMatchObject({ mentioned: 2, mentionChecks: 3 });
+  });
+});

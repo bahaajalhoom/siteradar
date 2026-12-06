@@ -1070,7 +1070,20 @@ export function Workspace({
             </div>
           )}
           {v2Report && showV2 && !findingDetail && (view === "Overview" || view === "Issues") &&
-            <AuditV2ReportPanel key={audit.id} report={v2Report} issuesHref={hrefFor("Issues")} promptHref={hrefFor("Fix prompt", {selectedIds: []})} previous={view === "Overview" ? previousAuditV2(audit, history) : undefined} view={view === "Overview" ? "overview" : "issues"} />}
+            <AuditV2ReportPanel
+              key={audit.id}
+              report={v2Report}
+              issuesHref={hrefFor("Issues")}
+              promptHref={hrefFor("Fix prompt", {selectedIds: []})}
+              previous={view === "Overview" ? previousAuditV2(audit, history) : undefined}
+              view={view === "Overview" ? "overview" : "issues"}
+              rescan={view === "Issues" && user && !demo && !audit.synthetic && audit.status === "completed" && URL.canParse(audit.config.url)
+                ? { origin: new URL(audit.config.url).origin, openSettings: urls => {
+                  setScanConfig({ ...audit.config, includeUrls: urls, authorized: false });
+                  setNewOpen(true);
+                } }
+                : undefined}
+            />}
           {view === "Overview" && !showV2 && audit.crawlCoverage && (
             <ReportDisclosure title={<UiText text="Crawl coverage" />}>
               {audit.crawlCoverage.discovered !== undefined && <p>

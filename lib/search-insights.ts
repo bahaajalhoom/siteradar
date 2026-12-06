@@ -140,6 +140,86 @@ export function previousKeywordPositions(audit: Audit, history: Audit[]) {
   return previous;
 }
 
+type HistoryState = "ranked" | "not_returned" | "partial" | "failed" | "not_measured" | "different_context";
+
+type HistoryRow = {
+  auditId: string;
+  at: string;
+  current: boolean;
+  state: HistoryState;
+  rank: RankRecord | null;
+  bestPage: SearchResult | null;
+  switched: boolean;
+};
+
+export type KeywordSerpHistory = { phrase: string; rows: HistoryRow[]; sampled: number; switches: number };
+
+const historyLimit = 12;
+const providerOf = (rank: RankRecord) => rank.provider ?? "serpapi";
+
+function observedOwnPage(rank: RankRecord, targetHost: string) {
+  const pages = rank.results.filter(result => {
+    if (!URL.canParse(result.url) || !Number.isInteger(result.position) || result.position <= 0) return false;
+    const url = new URL(result.url);
+    const host = hostname(url.hostname);
+    return (url.protocol === "https:" || url.protocol === "http:") && !url.username && !url.password &&
+      (host === targetHost || host.endsWith("." + targetHost));
+  });
+  return pages.reduce<SearchResult | null>((best, result) =>
+    best === null || result.position < best.position ? result : best, null);
+}
+
+/** Compare only saved responses for the same site, query, provider, locale, device and observed depth. */
+export function keywordSerpHistory(audit: Audit, history: Audit[]): KeywordSerpHistory[] {
+  if (audit.synthetic || audit.status !== "completed" || !URL.canParse(audit.url)) return [];
+  const site = hostname(new URL(audit.url).hostname);
+  const current = configuredKeywordSnapshots(audit);
+  const priorAudits = history.filter(other =>
+    comparableAudit(audit, other) && other.projectId === audit.projectId &&
+    Date.parse(other.createdAt) < Date.parse(audit.createdAt),
+  ).map(other => ({ audit: other, snapshots: configuredKeywordSnapshots(other) }));
+  const savedAt = audit.completedAt ?? audit.createdAt;
+
+  return [...new Set(audit.config.keywords)].map(phrase => {
+    const now = current.get(phrase) ?? null;
+    const cutoff = Date.parse(now?.checkedAt ?? savedAt);
+    const earlier = priorAudits.flatMap(({ audit: other, snapshots }) => {
+      const rank = snapshots.get(phrase);
+      if (!rank || !(Date.parse(rank.checkedAt) < cutoff)) return [];
+      return [{ auditId: other.id, at: rank.checkedAt, current: false, rank }];
+    }).sort((a,b) => Date.parse(b.at) - Date.parse(a.at));
+    const seen = new Set<number>();
+    const window = [{ auditId: audit.id, at: now?.checkedAt ?? savedAt, current: true, rank: now }, ...earlier]
+      .filter(item => {
+        const at = Date.parse(item.at);
+        if (!item.current && seen.has(at)) return false;
+        seen.add(at);
+        return true;
+      }).slice(0, historyLimit);
+    const reference = window.find(({ rank }) => rank && contextKey(rank) && hasCompleteResults(rank))?.rank;
+    const rows: HistoryRow[] = window.map(item => {
+      const rank = item.rank;
+      const bestPage = rank && !rank.error && matchesConfiguredQuery(rank) ? observedOwnPage(rank, site) : null;
+      const state: HistoryState = !rank ? "not_measured" : rank.error ? "failed" :
+        !matchesConfiguredQuery(rank) ? "different_context" :
+        !hasCompleteResults(rank) || (rank.position !== null && bestPage === null) ? "partial" :
+        !reference || !comparableContexts(reference, rank) || providerOf(reference) !== providerOf(rank) ||
+          rank.searched !== reference.searched ? "different_context" : bestPage ? "ranked" : "not_returned";
+      return { ...item, state, bestPage, switched: false };
+    });
+
+    let previousPage: string | null = null;
+    for (const row of [...rows].reverse()) {
+      const page: string | null = row.state === "ranked" && row.bestPage ? landingPage(row.bestPage.url) : null;
+      row.switched = page !== null && previousPage !== null && page !== previousPage;
+      // An unmeasured, unsuccessful or unlike snapshot is not evidence for a direct switch.
+      previousPage = page;
+    }
+    return { phrase, rows, sampled: rows.filter(row => row.state === "ranked" || row.state === "not_returned").length,
+      switches: rows.filter(row => row.switched).length };
+  });
+}
+
 export function compareSearchCompetitors(audit: Audit, history: Audit[], domains: string[]) {
   const observed = [...configuredKeywordSnapshots(audit).values()].filter(hasCompleteResults);
   if (!observed.length || !domains.length) return null;

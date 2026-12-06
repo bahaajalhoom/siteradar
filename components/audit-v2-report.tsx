@@ -5,6 +5,7 @@ import { ArrowUpRight, ChartBar, Code, Crosshair, Gauge, Globe, ListChecks, Magn
 import styles from '@/app/audit-v2.module.css';
 import { useUiLanguage } from '@/components/ui-language';
 import { compareAuditV2Scores } from '@/lib/audit-v2-comparison';
+import { maxImportedUrls, normalizeScanUrl } from '@/lib/crawl-scope';
 import { explainAuditV2Score, type AuditV2Category, type AuditV2Check, type AuditV2Report, type AuditV2ScoreDeduction } from '@/lib/audit-v2';
 
 type Copy = readonly [english: string, arabic: string];
@@ -564,10 +565,20 @@ function confidenceBand(value: number) {
   return value >= 0.6 ? 'medium' : 'low';
 }
 
-function CheckDetails({ check, format }: { check: AuditV2Check; format: ReturnType<typeof useReportFormat> }) {
+type Rescan = { origin: string; openSettings: (urls: string[]) => void };
+
+function CheckDetails({ check, format, rescan }: { check: AuditV2Check; format: ReturnType<typeof useReportFormat>; rescan?: Rescan }) {
   const { l, number, percent } = format;
   const affectedUrls = [...new Set(check.affectedUrls)];
   const eligibleCount = new Set(check.eligibleUrls).size;
+  const scanUrls = rescan && (check.status === 'observed' || check.status === 'needs_review')
+    ? [...new Set(affectedUrls.flatMap(value => {
+      // The existing dialog parses CSV, so a literal comma could truncate a bare URL.
+      if (!/^https:\/\//i.test(value) || /[,\r\n]/.test(value)) return [];
+      const url = normalizeScanUrl(value, rescan.origin);
+      return url ? [url] : [];
+    }))].slice(0, maxImportedUrls)
+    : [];
   return (
     <details className={`panel ${styles.disclosure} ${styles.issueDisclosure}`}>
       <summary>
@@ -618,13 +629,22 @@ function CheckDetails({ check, format }: { check: AuditV2Check; format: ReturnTy
         {affectedUrls.length > 0 && <div className={styles.stack}>
           <h4>{l(['Affected URLs', 'الروابط المتأثرة'])}</h4>
           <ul className={styles.list}>{affectedUrls.map(url => <li key={url}><ReportLink value={url} /></li>)}</ul>
+          {rescan && scanUrls.length > 0 && <div className={styles.stack}>
+            <button type="button" className="btn" onClick={() => rescan.openSettings(scanUrls)}>
+              {l(['Rescan affected URLs', 'أعد فحص الروابط المتأثرة'])}
+            </button>
+            <p className="muted">{l([
+              `Open scan settings with ${number(scanUrls.length)} of ${number(affectedUrls.length)} affected URLs. This runs a new scan, not just this check.`,
+              `افتح إعدادات الفحص مع ${number(scanUrls.length)} من ${number(affectedUrls.length)} رابط متأثر. هذا فحص جديد، مش بس هذا الفحص الفرعي.`,
+            ])}</p>
+          </div>}
         </div>}
       </div>
     </details>
   );
 }
 
-function Issues({ report, promptHref, format }: { report: AuditV2Report; promptHref: string; format: ReturnType<typeof useReportFormat> }) {
+function Issues({ report, promptHref, format, rescan }: { report: AuditV2Report; promptHref: string; format: ReturnType<typeof useReportFormat>; rescan?: Rescan }) {
   const { l, number } = format;
   const filterId = useId();
   const [filters, setFilters] = useState(initialFilters);
@@ -727,7 +747,7 @@ function Issues({ report, promptHref, format }: { report: AuditV2Report; promptH
               </div>
             </header>
             {group.map(check => (
-              <CheckDetails key={JSON.stringify([check.ruleId, check.status, check.scope, check.dedupeKey, check.ruleVersion])} check={check} format={format} />
+              <CheckDetails key={JSON.stringify([check.ruleId, check.status, check.scope, check.dedupeKey, check.ruleVersion])} check={check} format={format} rescan={rescan} />
             ))}
           </section>
         );
@@ -738,11 +758,11 @@ function Issues({ report, promptHref, format }: { report: AuditV2Report; promptH
   );
 }
 
-export function AuditV2ReportPanel({ report, previous, issuesHref, promptHref, view }: { report: AuditV2Report; previous?: AuditV2Report; issuesHref: string; promptHref: string; view: 'overview' | 'issues' }) {
+export function AuditV2ReportPanel({ report, previous, issuesHref, promptHref, view, rescan }: { report: AuditV2Report; previous?: AuditV2Report; issuesHref: string; promptHref: string; view: 'overview' | 'issues'; rescan?: Rescan }) {
   const format = useReportFormat();
   return (
     <div className={styles.report} dir={format.direction}>
-      {view === 'overview' ? <Overview report={report} previous={previous} issuesHref={issuesHref} format={format} /> : <Issues report={report} promptHref={promptHref} format={format} />}
+      {view === 'overview' ? <Overview report={report} previous={previous} issuesHref={issuesHref} format={format} /> : <Issues report={report} promptHref={promptHref} format={format} rescan={rescan} />}
     </div>
   );
 }

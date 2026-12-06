@@ -1,0 +1,46 @@
+.tracker {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.tracker > section,
+.tracker form,
+.tracker label {
+  min-inline-size: 0;
+}
+
+.tracker .fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+  align-items: start;
+}
+
+.fields > label {
+  display: grid;
+  gap: .35rem;
+}
+
+.tracker :is(input, select, textarea) {
+  box-sizing: border-box;
+  inline-size: 100%;
+  max-inline-size: 100%;
+  min-inline-size: 0;
+}
+
+.tracker .table {
+  margin-inline: 0;
+  padding-inline: 0;
+}
+
+.tracker .table table {
+  inline-size: 100%;
+  min-inline-size: 0;
+}
+
+.table :is(th, td) {
+  padding-inline: clamp(.35rem, 1.5vw, .8rem);
+  white-space: normal;
+}

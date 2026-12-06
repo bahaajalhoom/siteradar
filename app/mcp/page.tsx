@@ -34,6 +34,7 @@ SITERADAR_REPORT_KEY = "your-read-only-report-key"`}</code></pre>
           <p>Restart Codex, then ask: “Use SiteRadar to show my latest audit summary.” This connection is local (stdio), not a hosted MCP URL.</p>
           <h2>Check AI visibility</h2>
           <p>Add your own <code>SITERADAR_SERPAPI_KEY</code> under the same private environment configuration. Each check can use a credit. Ask: “Check Google AI Mode for siteradar.site with a specific query.” The response tells you if the domain was cited in that answer, lists evidence links, and distinguishes unavailable evidence from an answer that did not cite the domain.</p>
+          <p>Save observations and compare citation gaps in the <Link href="/ai-visibility/">AI Visibility Tracker</Link>.</p>
           <p>SiteRadar does not infer citations from SEO scores. This tool does not check ChatGPT, Gemini, Claude, Perplexity, Grok, or Copilot.</p>
           <section lang="ar" dir="rtl">
             <h2>كيف أربطه؟</h2>

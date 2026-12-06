@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import { exampleAudit } from "./example";
-import { compareSearchCompetitors, previousKeywordPositions, searchInsights } from "./search-insights";
+import { compareSearchCompetitors, keywordSerpHistory, previousKeywordPositions, searchInsights } from "./search-insights";
 import type { RankRecord } from "./types";
 
 it("uses distinct observed pages and avoids inferred absences in partial results", () => {
@@ -122,4 +122,72 @@ it("benchmarks against the newest earlier audit with comparable queries and cove
     previousAt: "2026-11-25", queries: 1,
     rows: [{ domain: rival.domain, before: 1, after: 1, averageChange: 2 }],
   });
+});
+
+const tracked = "tracked keyword";
+const rankedSnapshot = (picked: typeof own, overrides: Partial<RankRecord> = {}) => snapshot(tracked, {
+  position: picked.position, url: picked.url, results: [rival, picked], searched: 2, ...overrides,
+});
+const differentOwn = { ...own, url: "https://example.com/guide", position: 6 };
+function historyAudit(id: string, day: number, rank?: RankRecord) {
+  const date = `2026-11-${String(day).padStart(2, "0")}`;
+  return {
+    ...savedAudit([tracked], rank ? [{ ...rank, checkedAt: date + "T09:00:00Z" }] : []),
+    id, projectId: "one", createdAt: date + "T08:00:00Z", completedAt: date + "T09:01:00Z",
+  };
+}
+
+it("shows real SERP history and flags only different canonicalized observed landing pages", () => {
+  const current = historyAudit("today", 29, rankedSnapshot(differentOwn));
+  const yesterday = historyAudit("yesterday", 28, rankedSnapshot(own));
+  const variant = historyAudit("variant", 27, rankedSnapshot({
+    ...own, url: "http://www.example.com/details#section", position: 5,
+  }));
+  expect(keywordSerpHistory(current, [variant, yesterday, current, yesterday])).toMatchObject([{
+    phrase: tracked, sampled: 3, switches: 1,
+    rows: [
+      { auditId: "today", current: true, state: "ranked", bestPage: differentOwn, switched: true },
+      { auditId: "yesterday", current: false, state: "ranked", bestPage: own, switched: false },
+      { auditId: "variant", current: false, state: "ranked", switched: false },
+    ],
+  }]);
+});
+
+it("never equates failed, partial, mismatched or unmeasured snapshots to a ranking loss", () => {
+  const now = historyAudit("now", 29);
+  const current = historyAudit("current", 28, rankedSnapshot(differentOwn));
+  const failed = historyAudit("failed", 27, rankedSnapshot(own, { error: "Provider unavailable" }));
+  const absent = historyAudit("absent", 26, snapshot(tracked, {
+    searched: 2, results: [rival, { ...own, domain: "example.com.lookalike.test", url: "https://example.com.lookalike.test/" }],
+  }));
+  const partial = historyAudit("partial", 25, rankedSnapshot(own, { coverageNote: "Partial" }));
+  const differentProvider = historyAudit("provider", 24, rankedSnapshot(own, { provider: "dataforseo" }));
+  const differentLocale = historyAudit("locale", 23, rankedSnapshot(own, { context: { ...context, locationUsed: "Canada" } }));
+  const differentDepth = historyAudit("depth", 22, rankedSnapshot(own, { searched: 1, results: [own] }));
+  const rewritten = historyAudit("rewritten", 21, rankedSnapshot(own, { context: { ...context, queryDisplayed: "something else" } }));
+  const old = historyAudit("old", 19, rankedSnapshot(own));
+  const otherProject = { ...historyAudit("other-project", 20, rankedSnapshot(own)), projectId: "another" };
+  expect(keywordSerpHistory(now, [old, otherProject, rewritten, differentDepth, differentLocale, differentProvider, partial, absent, failed, current]))
+    .toMatchObject([{ sampled: 3, switches: 0, rows: [
+      { auditId: "now", state: "not_measured", bestPage: null },
+      { auditId: "current", state: "ranked" },
+      { auditId: "failed", state: "failed", bestPage: null },
+      { auditId: "absent", state: "not_returned", bestPage: null },
+      { auditId: "partial", state: "partial" },
+      { auditId: "provider", state: "different_context" },
+      { auditId: "locale", state: "different_context" },
+      { auditId: "depth", state: "different_context" },
+      { auditId: "rewritten", state: "different_context", bestPage: null },
+      { auditId: "old", state: "ranked" },
+    ] }]);
+});
+
+it("excludes demo or newer audits and bounds each keyword history to twelve stored checks", () => {
+  const current = historyAudit("today", 29, rankedSnapshot(own));
+  const future = historyAudit("future", 30, rankedSnapshot(own));
+  const demo = { ...historyAudit("demo", 28, rankedSnapshot(own)), synthetic: true };
+  const earlier = Array.from({ length: 14 }, (_, i) => historyAudit(`earlier-${i}`, i + 1, rankedSnapshot(own)));
+  expect(keywordSerpHistory(current, [future, demo, ...earlier])[0].rows.map(row => row.auditId))
+    .toEqual(["today", ...earlier.slice(-11).reverse().map(item => item.id)]);
+  expect(keywordSerpHistory({ ...current, synthetic: true }, earlier)).toEqual([]);
 });

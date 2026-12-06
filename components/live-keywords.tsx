@@ -1,8 +1,65 @@
-import { UiText } from '@/components/ui-language';
-import { configuredKeywordSnapshots, previousKeywordPositions } from "@/lib/search-insights";
+import { UiText, useUiLanguage } from '@/components/ui-language';
+import { configuredKeywordSnapshots, keywordSerpHistory, previousKeywordPositions, type KeywordSerpHistory } from "@/lib/search-insights";
 import type { Audit } from "@/lib/types";
+import { ReportDisclosure } from "./report-disclosure";
 import { SemanticReviewPanel } from './semantic-review';
 import { MagnifyingGlass, ArrowRight, ArrowSquareOut, GearSix } from "@phosphor-icons/react";
+function SerpHistoryPanel({ series }: { series: KeywordSerpHistory[] }) {
+  const { language } = useUiLanguage();
+  const t = (en: string, ar: string) => language === "ar" ? ar : en;
+  const date = new Intl.DateTimeFormat(language, { dateStyle: "medium", timeStyle: "short", timeZone: "UTC" });
+  const labels = {
+    ranked: t("Observed", "ترتيب مرصود"),
+    not_returned: t("Not in returned results", "لم يظهر ضمن النتائج المعادة"),
+    partial: t("Incomplete results", "نتائج غير مكتملة"),
+    failed: t("Provider check failed", "تعذّر فحص المزوّد"),
+    not_measured: t("Not measured", "لم يُقَس"),
+    different_context: t("Not comparable", "غير قابل للمقارنة"),
+  };
+  const changes = series.filter(item => item.switches > 0);
+  if (!series.some(item => item.rows.some(row => row.rank))) return null;
+
+  return (
+    <ReportDisclosure title={t("Saved SERP history", "سجل نتائج البحث المحفوظ")}
+      caption={t("Recent checks, observed positions and landing pages", "آخر الفحوصات والترتيب وصفحات الوصول المرصودة")}>
+      <p className="muted">{t(
+        "Up to 12 snapshots per keyword. Comparisons require the same project, market, language, device, provider and result depth. Missing or incomparable data is not a ranking loss.",
+        "حتى ١٢ لقطة لكل كلمة. المقارنة تتطلب نفس المشروع والسوق واللغة والجهاز والمزوّد وعمق النتائج. غياب البيانات أو عدم قابليتها للمقارنة لا يعني هبوط الترتيب.",
+      )}</p>
+      {changes.length > 0 && <p role="note"><strong>{t("Landing-page switch detected", "رُصد تبدّل صفحة الوصول")}</strong>{" · "}
+        {t("A review signal, not proof of keyword cannibalization.", "إشارة للمراجعة، وليست إثباتًا لتنافس الصفحات.")}</p>}
+      {series.filter(item => item.rows.some(row => row.rank)).map(item => (
+        <details key={item.phrase} className="serp-evidence">
+          <summary><bdi>{item.phrase}</bdi>{" · "}
+            {t(`${item.sampled} comparable`, `${item.sampled} قابلة للمقارنة`)}
+            {item.switches > 0 && <>{" · "}{t(`${item.switches} page switch(es)`, `${item.switches} تبدّل في صفحة الوصول`)}</>}
+          </summary>
+          <div className="table-scroll">
+            <table>
+              <thead><tr>
+                <th>{t("Check time (UTC)", "وقت الفحص (UTC)")}</th>
+                <th>{t("Status", "الحالة")}</th>
+                <th>{t("Observed position", "الترتيب المرصود")}</th>
+                <th>{t("Landing page", "صفحة الوصول")}</th>
+                <th>{t("Provider / depth", "المزوّد / عمق النتائج")}</th>
+              </tr></thead>
+              <tbody>{item.rows.map(row => <tr key={row.auditId}>
+                <td>{Number.isFinite(Date.parse(row.at)) ? <time dateTime={row.at}>{date.format(new Date(row.at))}</time> : "—"}
+                  {row.current && <span className="table-sub">{t("Current audit", "الفحص الحالي")}</span>}
+                </td>
+                <td>{labels[row.state]}{row.switched && <span className="table-sub">{t("Page switched", "تبدّلت الصفحة")}</span>}</td>
+                <td><bdi>{row.bestPage?.position ?? "—"}</bdi></td>
+                <td className="wrap-anywhere">{row.bestPage ? <a className="text-link" href={row.bestPage.url} target="_blank" rel="noreferrer"><bdi>{row.bestPage.url}</bdi></a> : "—"}</td>
+                <td>{row.rank ? <><bdi>{row.rank.provider === "dataforseo" ? "DataForSEO" : "SerpApi"}</bdi>{" · "}<bdi>{row.rank.searched}</bdi></> : "—"}</td>
+              </tr>)}</tbody>
+            </table>
+          </div>
+        </details>
+      ))}
+    </ReportDisclosure>
+  );
+}
+
 export function LiveKeywords({
   audit,
   history,
@@ -205,6 +262,7 @@ export function LiveKeywords({
           </tbody>
         </table>
       </div>
+      <SerpHistoryPanel series={keywordSerpHistory(audit, history)} />
       {!audit.config.keywords.length && (
         <div className="empty-state">
           <MagnifyingGlass size={30} />
