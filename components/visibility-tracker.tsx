@@ -3,6 +3,8 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { AI_VISIBILITY_ENGINES, AI_VISIBILITY_TONES, aiVisibilityObservationKey, aiVisibilityPromptHistory, aiVisibilityToneStatus, analyzeAiVisibility, normalizeAiVisibilityObservation, normalizeAiVisibilityDomain, validateAiVisibilityToneReview, type AiVisibilityObservation, type AiVisibilityToneReview } from '@/lib/ai-visibility-insights';
 
+import { useUiLanguage } from '@/components/ui-language';
+import { assessVisibilityFrequency, visibilityMinimum, type VisibilityFrequency } from '@/lib/ai-visibility-insights';
 import styles from './visibility-tracker.module.css';
 
 const storageKey = "siteradar:visibility-evidence-v1";
@@ -104,6 +106,67 @@ function PromptHistory({ observations, siteDomain }: {
   </section>;
 }
 
+const frequencyLabels: Record<VisibilityFrequency, readonly [string,string]> = {
+  setup_needed:['Setup needed','ناقص إعداد'],
+  not_measured:['Not measured','لم يُقَس'],
+  insufficient:['Not enough evidence','بيانات ما بتكفي'],
+  always:['Always in this sample','دائمًا بالعينة'],
+  sometimes:['Sometimes in this sample','أحيانًا بالعينة'],
+  not_observed:['Not observed in this sample','ما ظهر بالعينة'],
+};
+
+function VisibilityFrequencyPanel({ observations, siteDomain, aliases }: {
+  observations: readonly AiVisibilityObservation[]; siteDomain: string; aliases: readonly string[];
+}) {
+  const {language}=useUiLanguage();
+  const ar=language==="ar";
+  const t=(en:string,arabic:string)=>ar?arabic:en;
+  const [includePrompted,setIncludePrompted]=useState(false);
+  const results=assessVisibilityFrequency(observations,siteDomain,aliases,includePrompted);
+  const format=new Intl.NumberFormat(language);
+  const label=(value:VisibilityFrequency)=>frequencyLabels[value][ar?1:0];
+  return <section className="panel report-panel" aria-label={t("Does AI recognize my site?","هل الذكاء الاصطناعي متعرّف على موقعي؟")} dir={ar?"rtl":"ltr"}>
+    <h2>{t("Does AI recognize my site?", "هل الذكاء الاصطناعي متعرّف على موقعي؟")}</h2>
+    <p>{t("We show a separate verdict for brand mentions and links to your domain. These verdicts describe your captured answers, not every answer the engine may give.","بتشوف حكم منفصل لذكر اسمك والاستشهاد برابط موقعك. الحكم عن الإجابات اللي حفظتها، مش عن كل إجابات المحرك.")}</p>
+    <p className="muted">{t(
+      `A verdict needs at least ${visibilityMinimum.captureCount} usable answers across ${visibilityMinimum.utcDays} different UTC dates per engine and signal. An incomplete source list never counts as not cited.`,
+      `الحكم بده على الأقل ${format.format(visibilityMinimum.captureCount)} إجابات صالحة بيومين مختلفين بتوقيت UTC لكل محرك ونوع دليل. إذا قائمة المصادر ناقصة، ما بنحسبها «ما استشهد».`,
+    )}</p>
+    <label className={styles.frequencyToggle}>
+      <input type="checkbox" checked={includePrompted} onChange={e=>setIncludePrompted(e.target.checked)} />
+      {t("Include prompts that name the brand or domain","ضمّن الأسئلة اللي بتذكر الاسم أو الدومين")}
+    </label>
+    <div className={styles.frequencyGrid}>
+      {results.map(row=><article className={styles.frequencyCard} key={row.engine} aria-label={AI_VISIBILITY_ENGINES[row.engine]}>
+        <h3>{AI_VISIBILITY_ENGINES[row.engine]}</h3>
+        <dl>
+          {([
+            [t("Links to your site","الاستشهاد برابطك"),row.citations,t("Add a valid domain above.","أضف دومين صحيح فوق.")],
+            [t("Brand mentioned","ذكر اسم الموقع"),row.mentions,t("Add a brand alias above.","أضف اسم الموقع فوق.")],
+          ] as const).map(([title,metric,setup])=><div key={title}>
+            <dt>{title}</dt>
+            <dd><strong data-state={metric.state}>{label(metric.state)}</strong>
+              {metric.state==="setup_needed"? <small>{setup}</small>:metric.total>0&&
+                <small>{t(
+                  `${format.format(metric.hits)} of ${format.format(metric.total)} usable answers · ${format.format(metric.days)} UTC dates`,
+                  `${format.format(metric.hits)} من ${format.format(metric.total)} إجابة صالحة · ${format.format(metric.days)} أيام UTC`,
+                )}</small>}
+            </dd>
+          </div>)}
+        </dl>
+        {row.partialPositive>0&&<small className="muted">{t(
+          `Site links seen in incomplete captures: ${format.format(row.partialPositive)}. Excluded from the verdict.`,
+          `روابط للموقع بعينات ناقصة: ${format.format(row.partialPositive)}. ما دخلت بالحكم.`,
+        )}</small>}
+        {row.omittedPrompted>0&&<small className="muted">{t(
+          `Named prompts excluded: ${format.format(row.omittedPrompted)}`,
+          `أسئلة مستبعدة ذكرت الاسم أو الدومين: ${format.format(row.omittedPrompted)}`,
+        )}</small>}
+      </article>)}
+    </div>
+  </section>;
+}
+
 export function VisibilityTracker() {
   const [observations, setObservations] = useState<AiVisibilityObservation[]>([]);
   const [siteDomain, setSiteDomain] = useState('');
@@ -190,6 +253,7 @@ export function VisibilityTracker() {
         </div>
         <p className="muted">The latest 60 entries live in this browser only. Don’t paste confidential prompts, answers or API keys. Mentions are exact brand-name matches. Tone reviews are manual, not AI-generated.</p>
       </section>
+      <VisibilityFrequencyPanel observations={metrics.observations} siteDomain={siteDomain} aliases={aliases} />
       <section className="panel report-panel">
         <h2>Coverage by engine</h2>
         <div className={`table-scroll ${styles.table}`}><table>

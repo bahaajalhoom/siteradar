@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { aiVisibilityPromptHistory, aiVisibilityToneStatus, analyzeAiVisibility, normalizeAiVisibilityObservation, normalizeAiVisibilityDomain, validateAiVisibilityToneReview } from "./ai-visibility-insights.ts";
+import { aiVisibilityPromptHistory, aiVisibilityToneStatus, analyzeAiVisibility, assessVisibilityFrequency, normalizeAiVisibilityObservation, normalizeAiVisibilityDomain, validateAiVisibilityToneReview } from "./ai-visibility-insights.ts";
 import type { AiVisibilityObservation } from "./ai-visibility-insights.ts";
 
 function observation(overrides: Partial<AiVisibilityObservation> = {}): AiVisibilityObservation {
@@ -138,5 +138,34 @@ describe("AI Prompt History", () => {
     const withLocale = {...one,country:"PS",language:"ar",status:"citations_unavailable"} as const;
     expect(aiVisibilityPromptHistory([withLocale,{...repeated,country:"PS",language:"ar"}], "siteradar.site"))
       .toMatchObject([{comparableLocale:true,comparison:null}]);
+  });
+});
+
+
+describe("per-engine recognition verdict",()=>{
+  function evidence(engine:AiVisibilityObservation["engine"], day:number,hour:number, found:boolean, answer:string, query="website audit tools"){
+    return observation({engine, query, checkedAt:`2026-12-0${day}T1${hour}:00:00.000Z`, answer, citations:found?["https://siteradar.site/"]:["https://different.test/"]});
+  }
+  it("distinguishes all, some, none, two-day coverage and no measurement by signal",()=>{
+    const rows=[
+      evidence("chatgpt",5,0,true,"Try SiteRadar."),evidence("chatgpt",5,1,true,"Another result."),evidence("chatgpt",6,0,true,"Try SiteRadar."),
+      evidence("gemini",5,1,false,"Other brands."),evidence("gemini",5,2,false,"Other brands."),evidence("gemini",6,0,false,"Other brands."),
+      evidence("grok",5,0,false,"Other brands."),evidence("grok",5,1,false,"Other brands."),evidence("grok",5,2,false,"Other brands."),
+    ];
+    const ratings=assessVisibilityFrequency(rows,"siteradar.site",["SiteRadar"]);
+    expect(ratings.find(x=>x.engine==="chatgpt")).toMatchObject({citations:{state:"always",hits:3,total:3,days:2},mentions:{state:"sometimes",hits:2}});
+    expect(ratings.find(x=>x.engine==="gemini")).toMatchObject({citations:{state:"not_observed"},mentions:{state:"not_observed"}});
+    expect(ratings.find(x=>x.engine==="grok")).toMatchObject({citations:{state:"insufficient",days:1}});
+    expect(ratings.find(x=>x.engine==="claude")).toMatchObject({citations:{state:"not_measured"}});
+  });
+  it("excludes prompted brands and incomplete negatives while preserving partial positive evidence",()=>{
+    const plain=evidence("chatgpt",5,0,false,"No brand.");
+    const partial={...evidence("chatgpt",6,1,true,"Use SiteRadar."),status:"citations_unavailable" as const};
+    const direct=evidence("chatgpt",6,3,true,"Use it.","Explain https://docs.siteradar.site/compare");
+    const named=evidence("chatgpt",7,0,true,"Use SiteRadar.","What is SiteRadar?");
+    const [current]=assessVisibilityFrequency([plain,plain,partial,direct,named],"siteradar.site",["SiteRadar"]);
+    expect(current).toMatchObject({omittedPrompted:2,partialPositive:1,citations:{state:"insufficient",total:1,hits:0},mentions:{state:"insufficient",hits:1,total:2}});
+    expect(assessVisibilityFrequency([plain,partial,direct,named],"siteradar.site",["SiteRadar"],true)[0].citations.state).toBe("sometimes");
+    expect(assessVisibilityFrequency([],"",[])[0]).toMatchObject({citations:{state:"setup_needed"},mentions:{state:"setup_needed"}});
   });
 });

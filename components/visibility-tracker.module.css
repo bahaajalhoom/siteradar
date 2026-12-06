@@ -93,3 +93,26 @@
 }
 
 .promptComparison p { margin: 0; }
+
+.tracker .frequencyToggle {
+  display: flex;
+  align-items: flex-start;
+  gap: .5rem;
+  margin-block: .75rem;
+}
+.frequencyToggle input { inline-size: auto; margin-block-start:.2em; }
+.frequencyGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit,minmax(min(100%, 16.5rem),1fr));
+  gap: .65rem;
+}
+.frequencyCard { min-inline-size:0; padding:.75rem; border:1px solid #d9e4dc; border-radius:.65rem; background:#f7faf8; }
+.frequencyCard h3 { font-size:.95rem; margin:0; }
+.frequencyCard dl { display:grid; gap:.5rem; margin:.5rem 0 0; }
+.frequencyCard dt { color:#35493b; font-size:.79rem; }
+.frequencyCard dd { margin:0; }
+.frequencyCard strong { display:inline-block; font-size:.81rem; border-radius:.3rem; padding:.12rem .35rem; background:#e9edea; color:#35493b; }
+.frequencyCard strong[data-state="always"] { background:#dfeee4; color:#1a5133; }
+.frequencyCard strong[data-state="sometimes"] { background:#f3ead3; color:#604b22; }
+.frequencyCard strong[data-state="not_observed"] { background:#f5e5e2; color:#713f36; }
+.frequencyCard small { display:block; font-size:.73rem; margin-top:.15rem; }

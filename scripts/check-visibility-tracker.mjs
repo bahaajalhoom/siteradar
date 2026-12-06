@@ -73,6 +73,14 @@ try {
   }));
   await page.getByRole("button",{name:"Import MCP result"}).click();
   await page.getByText("More recent incomplete captures were excluded from this comparison.",{exact:true}).waitFor();
+  const verdict=page.getByRole("article",{name:"Google AI Mode",exact:true});
+  await verdict.getByText("Not enough evidence",{exact:true}).waitFor();
+  await page.getByLabel("Google AI Mode MCP JSON").fill(JSON.stringify({
+    ...response, query:"Other clean website audit options", checkedAt:"2026-12-06T08:00:00Z",
+  }));
+  await page.getByRole("button",{name:"Import MCP result"}).click();
+  await verdict.getByText("Sometimes in this sample",{exact:true}).waitFor();
+  await verdict.getByText("2 of 3 usable answers · 2 UTC dates",{exact:true}).waitFor();
   await page.getByText("1 added · 1 removed",{exact:true}).click();
   await page.getByRole("link",{name:"https://old-source.example/",exact:true}).waitFor();
   await page.getByRole("link",{name:"https://siteradar.site/website-audit/",exact:true}).waitFor();

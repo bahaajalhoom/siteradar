@@ -245,3 +245,55 @@ export function aiVisibilityPromptHistory(observations: readonly AiVisibilityObs
     return [{key, newest, captures, comparableLocale, comparison}];
   }).sort((a, b) => b.newest.checkedAt.localeCompare(a.newest.checkedAt));
 }
+
+export const visibilityMinimum = {captureCount:3, utcDays:2} as const;
+export type VisibilityFrequency = "setup_needed"|"not_measured"|"insufficient"|"always"|"sometimes"|"not_observed";
+
+function frequency(observations: readonly {at:string; seen:boolean}[], enabled: boolean) {
+  const total=observations.length;
+  const days=new Set(observations.map(item=>item.at.slice(0,10))).size;
+  const hits=observations.filter(item=>item.seen).length;
+  let state:VisibilityFrequency;
+  if(!enabled)state="setup_needed";
+  else if(!total)state="not_measured";
+  else if(total<visibilityMinimum.captureCount||days<visibilityMinimum.utcDays)state="insufficient";
+  else state=hits===0?"not_observed":hits===total?"always":"sometimes";
+  return {state,hits,total,days};
+}
+
+/** Rates describe the supplied samples only. A citation needs complete source evidence,
+ * while an identifiable brand mention needs the answer text, independently. */
+export function assessVisibilityFrequency(observations: readonly AiVisibilityObservation[], siteDomain:string,
+  aliases:readonly string[], useBrandPrompts = false) {
+  const site=normalizeAiVisibilityDomain(siteDomain);
+  const namesBrand=brandMentionMatcher(aliases);
+  const promptsSite=(prompt:string)=>{
+    if(namesBrand?.(prompt))return true;
+    if(!site)return false;
+    return (prompt.match(/(?:[\p{L}\p{N}-]+\.)+[\p{L}\p{N}-]{2,}/gu)??[]).some(host=>{
+      const assumed=normalizeAiVisibilityDomain(host);
+      return !!assumed && (assumed===site || assumed.endsWith("."+site));
+    });
+  };
+  const prior=new Map<string,AiVisibilityObservation>();
+  for(const row of observations) {
+    const key=aiVisibilityObservationKey(row);
+    const previous=prior.get(key);
+    if(!previous||evidenceRank(row)>evidenceRank(previous))prior.set(key,row);
+  }
+  return (Object.keys(AI_VISIBILITY_ENGINES) as AiVisibilityEngine[]).map(engine=>{
+    const rows=[...prior.values()].filter(row=>row.engine===engine);
+    const eligible=useBrandPrompts?rows:rows.filter(row=>!promptsSite(row.query));
+    return {
+      engine, omittedPrompted:rows.length-eligible.length,
+      partialPositive:site?eligible.filter(row=>row.status==="citations_unavailable" &&
+        row.citations.some(url=>matchHost(url,site))).length:0,
+      citations:frequency(site?eligible.filter(row=>row.status==="observed").map(row=>({
+        at:row.checkedAt,seen:row.citations.some(url=>matchHost(url,site)),
+      })):[],!!site),
+      mentions:frequency(namesBrand?eligible.flatMap(row=>row.answer?[{
+        at:row.checkedAt,seen:namesBrand(row.answer),
+      }]:[]):[],!!namesBrand),
+    };
+  });
+}
