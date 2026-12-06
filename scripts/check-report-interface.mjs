@@ -53,7 +53,7 @@ try {
   assert.equal(await page.getByText("Original audit", { exact: true }).count(), 0);
   assert.equal(await page.getByText("Audit v1 baseline", { exact: true }).count(), 0);
   await page.getByRole("heading", { name: "Biggest section deductions" }).waitFor();
-  await page.getByText("−1.2 pts", { exact: true }).waitFor();
+  await page.getByText("−1.2 pts", { exact: true }).first().waitFor();
   const aeoCard = page.getByRole("article").filter({ has: page.getByRole("heading", { name: "AEO answer quality" }) });
   const deductionSummary = aeoCard.locator("summary").filter({ hasText: "What affected this score?" });
   await deductionSummary.click();
