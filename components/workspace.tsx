@@ -147,6 +147,10 @@ const emptyAudit: Audit = {
     keywords: [],
   },
 };
+function savedFindingCount(audit: Audit) {
+  return audit.auditV2?.mode === 'visible' ? auditV2PromptItems(audit.auditV2).length : audit.findings.length;
+}
+
 export function Workspace({
   user,
   initialAudits = EMPTY_AUDITS,
@@ -198,9 +202,8 @@ export function Workspace({
     [historyError, setHistoryError] = useState(""),
     [workspaceName, setWorkspaceName] = useState("Studio workspace");
   const [historyReady, setHistoryReady] = useState(Boolean(initialAudit));
-  const [legacyAuditId, setLegacyAuditId] = useState<string | null>(null);
   const v2Report = !demo && audit.auditV2?.mode === "visible" ? audit.auditV2 : undefined;
-  const showV2 = Boolean(v2Report && legacyAuditId !== audit.id);
+  const showV2 = Boolean(v2Report);
   const refreshHistory = useCallback(async () => {
     if (demo) return;
     try {
@@ -308,7 +311,7 @@ export function Workspace({
       ),
     [audit.findings, severity, category, search],
   );
-  const openIssues = audit.findings.length;
+  const openIssues = savedFindingCount(audit);
   const critical = audit.findings.filter(
     (f) => f.severity === "Critical",
   ).length;
@@ -318,9 +321,9 @@ export function Workspace({
     if (view === "Fix prompt" && !demo) setGooglePromptEvidence({ auditId: audit.id, text: readPromptGoogleEvidence(audit.id) });
   }, [view, audit.id, demo]);
   const googlePrompt = !demo && googlePromptEvidence?.auditId === audit.id ? googlePromptEvidence.text : "";
-  const v2Prompt = showV2 && v2Report && !selected.some(id=>audit.findings.some(finding=>finding.id===id)) ? v2Report : undefined;
+  const v2Prompt = v2Report;
   const promptItems = v2Prompt ? auditV2PromptItems(v2Prompt) : audit.findings;
-  const includedV2Items = v2Prompt ? auditV2PromptItems(v2Prompt).filter(item=>!selected.length || selected.includes(item.id)) : [];
+  const includedV2Items = v2Prompt ? auditV2PromptItems(v2Prompt) : [];
   const prompt = [v2Prompt ? auditV2RepairPrompt(audit.url,v2Prompt,includedV2Items) : repairPrompt(audit, selected),
     v2Prompt ? answerSearchContext(audit) : "", googlePrompt].filter(Boolean).join("\n\n");
   const hasPromptEvidence = promptItems.length > 0 || Boolean(googlePrompt || answerSearchContext(audit));
@@ -1018,7 +1021,7 @@ export function Workspace({
                     <div>
                       <strong>{a.name}</strong>
                       <span>
-                        {a.pages.length} pages · {a.findings.length} findings ·{" "}
+                        {a.pages.length} pages · {savedFindingCount(a)} findings ·{" "}
                         {t(a.status)}
                       </span>
                       <span>
@@ -1066,16 +1069,8 @@ export function Workspace({
               <ClientReportAccess projectId={audit.projectId} />
             </div>
           )}
-          {v2Report && !findingDetail && (view === "Overview" || view === "Issues" || view === "Fix prompt" && promptTool === "brief") && (
-            <div className="prompt-actions" role="group" aria-label={t("Audit version")}>
-              <button type="button" className={`btn${showV2 ? " primary" : ""}`} aria-pressed={showV2}
-                onClick={() => { setLegacyAuditId(null); setSelected([]); }}><UiText text="Audit v2" /></button>
-              <button type="button" className={`btn${!showV2 ? " primary" : ""}`} aria-pressed={!showV2}
-                onClick={() => { setLegacyAuditId(audit.id); setSelected([]); }}><UiText text="Original audit" /></button>
-            </div>
-          )}
           {v2Report && showV2 && !findingDetail && (view === "Overview" || view === "Issues") &&
-            <AuditV2ReportPanel key={audit.id} report={v2Report} previous={view === "Overview" ? previousAuditV2(audit, history) : undefined} view={view === "Overview" ? "overview" : "issues"} />}
+            <AuditV2ReportPanel key={audit.id} report={v2Report} issuesHref={hrefFor("Issues")} promptHref={hrefFor("Fix prompt", {selectedIds: []})} previous={view === "Overview" ? previousAuditV2(audit, history) : undefined} view={view === "Overview" ? "overview" : "issues"} />}
           {view === "Overview" && !showV2 && audit.crawlCoverage && (
             <ReportDisclosure title={<UiText text="Crawl coverage" />}>
               {audit.crawlCoverage.discovered !== undefined && <p>
@@ -1900,13 +1895,15 @@ export function Workspace({
           {view === "Fix prompt" && !active && promptTool === "brief" && hasPromptEvidence && (
             <div className="prompt-layout">
               <section className="panel prompt-options">
-                <h2><UiText text={"Choose your focus"} /></h2>
+                <h2><UiText text={v2Prompt ? "Included findings" : "Choose your focus"} /></h2>
                 {googlePrompt && <p className="muted">Available Google Search Console evidence is included below the audit findings.</p>}
                 <p>
-                  <UiText text={"Select findings to include. Leave all unchecked to include the full report."} />
+                  <UiText text={v2Prompt ? "All observed issues and review items are included, even low-priority notices." : "Select findings to include. Leave all unchecked to include the full report."} />
                 </p>
                 <div className="prompt-selection">
-                  {promptItems.map((f) => (
+                  {v2Prompt ? <ul className="prompt-included-list">
+                    {includedV2Items.map(item => <li key={item.id}><strong dir="auto">{item.title}</strong><small><bdi>{item.rule}</bdi> · <UiText text={item.severity} /></small></li>)}
+                  </ul> : promptItems.map((f) => (
                     <label key={f.id}>
                       <input
                         type="checkbox"
@@ -1984,7 +1981,7 @@ export function Workspace({
                           {new Date(a.createdAt).toLocaleString("en-GB", {
                             timeZone: "Asia/Jerusalem",
                           })}{" "}
-                          · {a.pages.length} pages · {a.findings.length}{" "}
+                          · {a.pages.length} pages · {savedFindingCount(a)}{" "}
                           findings
                         </span>
                       </div>

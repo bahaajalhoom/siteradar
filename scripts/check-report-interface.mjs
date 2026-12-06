@@ -1,0 +1,84 @@
+import assert from "node:assert/strict";
+import { createServer } from "node:http";
+import { readFile } from "node:fs/promises";
+import { resolve } from "node:path";
+import { chromium } from "playwright";
+
+const root = resolve(".firebase/export");
+const mime = { js: "text/javascript", css: "text/css", json: "application/json", html: "text/html", svg: "image/svg+xml", woff2: "font/woff2" };
+const server = createServer(async (req, res) => {
+  try {
+    const path = new URL(req.url, "http://localhost").pathname;
+    const file = resolve(root, "." + (path.startsWith("/app") ? "/app/index.html" : /\.[a-z0-9]+$/i.test(path) ? path : path.replace(/\/$/, "") + "/index.html"));
+    if (!file.startsWith(root + "/")) return res.writeHead(400).end();
+    res.writeHead(200, { "Content-Type": mime[file.split(".").at(-1)] ?? "application/octet-stream" }).end(await readFile(file));
+  } catch { if (!res.headersSent) res.writeHead(404); res.end(); }
+});
+await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
+const host = "http://127.0.0.1:" + server.address().port;
+let browser;
+try {
+  browser = await chromium.launch();
+  const url = "https://example.test/";
+  const findings = [
+    { ruleId: "REVIEW-LOW", category: "aeo", title: "Answer needs more context", severity: "low", status: "needs_review" },
+    { ruleId: "NOTICE-SOURCE", category: "aio", title: "Optional source reference", severity: "notice", status: "observed" },
+    { ruleId: "UNTESTED-CHECK", category: "technical", title: "Unmeasured response coverage", severity: "high", status: "unknown" },
+  ].map(x => ({ ...x, ruleVersion: "2.0.0", scope: "url", affectedUrls: [url], eligibleUrls: [url], description: "Fixture finding evidence", evidence: [{ url, excerpt: "Demonstration excerpt" }], confidence: .85, impact: "content", source: "HTML", estimatedEffort: "small", dedupeKey: x.ruleId, recommendation: "Confirm the page text first." }));
+  const auditV2 = { auditVersion: "2", ruleVersion: "2.0.0", mode: "visible", measuredAt: "2026-12-06T14:00:00Z",
+    overall: { score: 91.82, state: "provisional", availableWeight: 75 },
+    categories: ["technical", "content", "on_page", "performance", "aeo", "geo", "aio"].map(category => ({
+      category, score: category === "aio" ? null : 95, state: category === "aio" ? "insufficient" : "provisional",
+      coverage: .5, confidence: "medium", eligiblePages: 6, affectedPages: 1, impactingIssues: 1, unknownRules: [], source: "HTML",
+    })),
+    crawl: { analyzed: 6, discovered: 12, eligible: 6, coverage: .5, limits: { pages: 100, depth: null }, skipped: [{ reason: "robots", count: 1, examples: [url+"hidden"] }] },
+    visibility: { organic: { observations: 0, latestAt: null, sources: [] }, ai: { observations: 0, latestAt: null, sources: [] } },
+    checks: findings, baseline: { score: 84, scores: [] },
+    aeoCoverage: { candidates: 8, questionPages: 4, missingNearby: 1, vagueCandidates: 1, rated: 0, good: 0, moderate: 0, weak: 0 },
+  };
+  const audit = { id: "ui-audit-fixture", projectId: "fixture", name: "Example", url, status: "completed", createdAt: auditV2.measuredAt,
+    config: { url, country: "United States", language: "English", device: "Desktop", maxPages: 100, keywords: [], authorized: true },
+    pages: [], findings: [], score: 84, scores: [], events: [], auditV2 };
+  const page = await browser.newPage({ viewport: { width: 1440, height: 1000 }, reducedMotion: "reduce" });
+  await page.route("https://api-siteradar.apps.taqat.academy/**", async route => {
+    const path = new URL(route.request().url()).pathname;
+    const response = path === "/api/auth/session" ? { data: { id: "fixture", name: "UI Fixture", email: "fixture@example.test" } }
+      : path === "/api/audits" ? { data: [audit] } : path.startsWith("/api/audits/") ? { data: audit } : { data: null };
+    const headers = { "Access-Control-Allow-Origin": host, "Access-Control-Allow-Credentials": "true" };
+    await route.fulfill({ json: response, headers });
+  });
+  const base = host + "/app/audits/" + audit.id;
+  await page.goto(base);
+  await page.getByRole("heading", { name: "Overall audit score" }).waitFor();
+  assert.equal(await page.getByText("Original audit", { exact: true }).count(), 0);
+  assert.equal(await page.getByText("Audit v1 baseline", { exact: true }).count(), 0);
+  const cardSummary = page.locator("summary").filter({ hasText: "Measurement details" }).first();
+  await cardSummary.click();
+  assert(await cardSummary.evaluate(el => el.parentElement.open));
+  if (process.env.SITERADAR_TEST_SCREENSHOTS) {
+    await cardSummary.click();
+    await page.screenshot({ path: "/tmp/siteradar-overview-desktop.png" });
+  }
+  await page.getByRole("link", { name: "View findings", exact: true }).first().click();
+  await page.getByRole("button", { name: /Needs attention/ }).waitFor();
+  const issue = page.locator("summary").filter({ hasText: "Answer needs more context" });
+  assert.equal(await page.getByText("Unmeasured response coverage", { exact: true }).count(), 0);
+  await issue.click();
+  await page.getByText("Demonstration excerpt", { exact: false }).first().waitFor({ state: "visible" });
+  await page.getByRole("button", { name: /All checks/ }).click();
+  await page.getByText("Unmeasured response coverage", { exact: true }).waitFor();
+  await page.getByRole("link", { name: "Open full repair brief" }).click();
+  const brief = page.getByLabel("Your repair brief", { exact: true });
+  await brief.waitFor();
+  const content = await brief.textContent();
+  assert(content.includes("REVIEW-LOW") && content.includes("NOTICE-SOURCE") && !content.includes("UNTESTED-CHECK"));
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(base);
+  await page.getByRole("heading", { name: "Overall audit score" }).waitFor();
+  assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), "Mobile page overflows horizontally");
+  if (process.env.SITERADAR_TEST_SCREENSHOTS) await page.screenshot({ path: "/tmp/siteradar-overview-mobile.png" });
+  console.log("Report UI passed: desktop/mobile, one report, expandable evidence, all checks toggle, full repair brief.");
+} finally {
+  await browser?.close();
+  server.close();
+}

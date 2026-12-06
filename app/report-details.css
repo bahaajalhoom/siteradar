@@ -109,3 +109,68 @@
 .answer-readiness-nav small { display: block; margin-block-start: .25rem; color: var(--muted); }
 .answer-readiness-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
 .answer-readiness-actions .btn { min-height: 44px; }
+
+.prompt-included-list {
+  display: grid;
+  gap: .25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.prompt-included-list li {
+  display: grid;
+  gap: .25rem;
+  padding: .7rem .8rem;
+  border-block-end: 1px solid var(--border);
+}
+.prompt-included-list small { color: var(--muted); }
+
+/* One disclosure affordance across public pages and the workspace. */
+details > summary {
+  position: relative;
+  list-style: none;
+  cursor: pointer;
+  padding-inline-end: max(2.9rem, 32px);
+  border-radius: .55rem;
+  transition: background-color 160ms ease, color 160ms ease;
+}
+details > summary::-webkit-details-marker { display: none; }
+details > summary::marker { content: ""; }
+details > summary::after {
+  content: "";
+  inline-size: .52rem;
+  block-size: .52rem;
+  position: absolute;
+  inset-inline-end: 1.05rem;
+  inset-block-start: 50%;
+  pointer-events: none;
+  border-right: 1.75px solid currentColor;
+  border-bottom: 1.75px solid currentColor;
+  color: var(--green, #357457);
+  transform: translateY(-68%) rotate(45deg);
+  transition: transform 220ms cubic-bezier(.2,.65,.3,1);
+}
+details[open] > summary::after { transform: translateY(-25%) rotate(225deg); }
+details > summary:hover { background-color: color-mix(in srgb, var(--green, #357457) 6%, transparent); }
+details > summary:focus-visible, .report-disclosure-trigger:focus-visible {
+  outline: 2px solid var(--green, #357457);
+  outline-offset: 2px;
+}
+.public-site details > summary > svg:last-child { display: none; }
+.report-disclosure-trigger { transition: background-color 160ms ease; }
+.report-disclosure-trigger:hover { background-color: color-mix(in srgb, var(--green, #357457) 6%, transparent); }
+
+@supports selector(details::details-content) and (interpolate-size: allow-keywords) {
+  details { interpolate-size: allow-keywords; }
+  details::details-content {
+    block-size: 0;
+    opacity: 0;
+    overflow: clip;
+    transition: block-size 250ms cubic-bezier(.2,.65,.3,1), opacity 180ms ease, content-visibility 250ms allow-discrete;
+  }
+  details[open]::details-content { block-size: auto; opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  details > summary, details > summary::after, details::details-content,
+  .report-disclosure-trigger { transition: none; }
+}

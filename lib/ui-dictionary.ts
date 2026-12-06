@@ -1,4 +1,7 @@
 export const arabic: Record<string, string> = {
+  "Included findings": "النتائج المشمولة",
+  "All observed issues and review items are included, even low-priority notices.": "البرومبت يشمل كل المشكلات المرصودة وعناصر المراجعة، بما فيها الملاحظات البسيطة.",
+
   "Google reporting": "تقارير Google",
   "Connect Google to view read-only Search Console and Analytics 4 reports.": "اربط Google لعرض تقارير Search Console وAnalytics 4 بصلاحية القراءة فقط.",
   "Refresh Google status": "حدّث حالة اتصال Google",

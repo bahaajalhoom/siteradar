@@ -1,6 +1,7 @@
 "use client";
 
 import { useId, useState, type ReactNode } from 'react';
+import { ArrowUpRight, ChartBar, Code, Crosshair, Gauge, Globe, ListChecks, MagnifyingGlass, TextAa } from '@phosphor-icons/react';
 import styles from '@/app/audit-v2.module.css';
 import { useUiLanguage } from '@/components/ui-language';
 import { compareAuditV2Scores } from '@/lib/audit-v2-comparison';
@@ -97,16 +98,8 @@ const queryStates: Record<string, Copy> = {
   provider_unavailable: ['Provider unavailable', 'المزوّد غير متاح'],
 };
 
-const baselineCategories: Record<string, Copy> = {
-  ...categories,
-  SEO: ['SEO', 'تحسين محركات البحث'],
-  'GEO readiness': categories.geo,
-  AEO: ['AEO', 'تحسين الظهور في محركات الإجابة (AEO)'],
-  AIO: ['AIO', 'AIO'],
-  Performance: ['Performance', 'الأداء'],
-  Accessibility: ['Accessibility', 'إمكانية الوصول'],
-  Technical: ['Technical', 'الفحص التقني'],
-};
+const categoryIcons = { technical: Crosshair, content: TextAa, on_page: MagnifyingGlass,
+  performance: Gauge, aeo: ListChecks, geo: Globe, aio: Code } satisfies Record<AuditV2Category, typeof Code>;
 
 const unknown = ['Unknown', 'غير معروف'] as const;
 const unknownSource = ['Source unavailable', 'مصدر القياس غير متاح'] as const;
@@ -157,25 +150,33 @@ function CategoryCard({ entry, format }: {
   format: ReturnType<typeof useReportFormat>;
 }) {
   const { l, number, percent } = format;
+  const Icon = categoryIcons[entry.category];
   return (
-    <article className={`panel ${styles.card}`}>
-      <h3>{l(categories[entry.category])}</h3>
+    <article className={`panel ${styles.categoryCard}`}>
+      <header className={styles.categoryHeader}>
+        <span className={styles.iconBadge}><Icon size={19} aria-hidden="true" /></span>
+        <h3>{l(categories[entry.category])}</h3>
+      </header>
       <div className={styles.scoreLine}>
-        {entry.score !== null && <Score value={entry.score} format={number} />}
+        {entry.score !== null ? <Score value={entry.score} format={number} /> : <span className={styles.emptyScore} aria-hidden="true">—</span>}
         <span className={styles.tag} data-state={entry.state}>{l(state[entry.state])}</span>
       </div>
-      {entry.category === 'aio' && <p className="muted">{l(['This independent score covers how the site attributes and supports claims in its own content.', 'تقيّم هذه الدرجة المستقلة طريقة إسناد الادعاءات وتوثيقها داخل محتوى الموقع.'])}</p>}
-      <dl className={styles.facts}>
-        <Fact label={l(coverageLabel)}>{entry.coverage === null ? l(unknown) : percent(entry.coverage)}</Fact>
-        <Fact label={l(confidenceLabel)}>{entry.confidence === null ? l(unavailable) : l(confidence[entry.confidence])}</Fact>
-        <Fact label={l(['Eligible pages', 'الصفحات المؤهلة'])}>{number(entry.eligiblePages)}</Fact>
-        <Fact label={l(['Affected pages', 'الصفحات المتأثرة'])}>
-          {number(entry.affectedPages)}
-          {entry.eligiblePages > 0 && <> <bdi>({percent(entry.affectedPages / entry.eligiblePages)})</bdi></>}
-        </Fact>
-        <Fact label={l(['Issues affecting the score', 'المشكلات المؤثرة في الدرجة'])}>{number(entry.impactingIssues)}</Fact>
-        <Fact label={l(sourceLabel)}>{entry.source ? <bdi>{entry.source}</bdi> : l(unknownSource)}</Fact>
+      <div className={styles.scoreTrack} aria-hidden="true">
+        {entry.score !== null && <span style={{ inlineSize: `${Math.max(0, Math.min(100, entry.score))}%` }} />}
+      </div>
+      <dl className={styles.categoryStats}>
+        <Fact label={l(['Pages affected', 'صفحات متأثرة'])}>{number(entry.affectedPages)}</Fact>
+        <Fact label={l(['Scored issues', 'مشكلات مؤثرة'])}>{number(entry.impactingIssues)}</Fact>
       </dl>
+      <details className={styles.miniDetails}>
+        <summary>{l(['Measurement details', 'تفاصيل القياس'])}</summary>
+        <dl className={styles.facts}>
+          <Fact label={l(coverageLabel)}>{entry.coverage === null ? l(unknown) : percent(entry.coverage)}</Fact>
+          <Fact label={l(confidenceLabel)}>{entry.confidence === null ? l(unavailable) : l(confidence[entry.confidence])}</Fact>
+          <Fact label={l(['Eligible pages', 'الصفحات المؤهلة'])}>{number(entry.eligiblePages)}</Fact>
+          <Fact label={l(sourceLabel)}>{entry.source ? <bdi>{entry.source}</bdi> : l(unknownSource)}</Fact>
+        </dl>
+      </details>
     </article>
   );
 }
@@ -268,8 +269,8 @@ function CrawlCard({ crawl, format }: { crawl: AuditV2Report['crawl']; format: R
         'انتهى الزحف قبل فحص كل الروابط في القائمة.',
       ])}</p>}
       {(crawl.skipped.length > 0 || excluded.length > 0) && (
-        <div className={styles.stack}>
-          <h4>{l(['Skipped and excluded URLs', 'الروابط المتخطاة والمستبعدة'])}</h4>
+        <details className={styles.miniDetails}>
+          <summary>{l(['Skipped and excluded URLs', 'الروابط المتخطاة والمستبعدة'])}</summary>
           <ul className={styles.list}>
             {crawl.skipped.map(({ reason, count, examples }) => (
               <li key={reason}>
@@ -279,7 +280,7 @@ function CrawlCard({ crawl, format }: { crawl: AuditV2Report['crawl']; format: R
             ))}
             {excluded.map(([reason, count]) => <li key={`excluded-${reason}`}>{reasonLabel(reason)} · {number(count)}</li>)}
           </ul>
-        </div>
+        </details>
       )}
     </section>
   );
@@ -382,7 +383,7 @@ function SemanticAssessments({ assessments, format }: {
   </details>;
 }
 
-function Overview({ report, previous, format }: { report: AuditV2Report; previous?: AuditV2Report; format: ReturnType<typeof useReportFormat> }) {
+function Overview({ report, previous, issuesHref, format }: { report: AuditV2Report; previous?: AuditV2Report; issuesHref: string; format: ReturnType<typeof useReportFormat> }) {
   const { l, number, percent, date } = format;
   const comparison = previous && compareAuditV2Scores(report, previous);
   const aio = report.categories.find(entry => entry.category === 'aio');
@@ -392,25 +393,47 @@ function Overview({ report, previous, format }: { report: AuditV2Report; previou
 
   return (
     <>
-      <section className={`panel ${styles.card} ${styles.hero}`}>
-        <div>
-          <h2>{l(['Overall audit score', 'درجة التدقيق العامة'])}</h2>
-          <div className={styles.scoreLine}>
-            {report.overall.score !== null && <Score value={report.overall.score} format={number} />}
+      <div className={styles.summaryGrid}>
+        <section className={styles.hero}>
+          <div className={styles.heroMain}>
+            <span className={styles.heroIcon}><ChartBar size={20} aria-hidden="true" /></span>
+            <div>
+              <p className={styles.heroLabel}>{l(['Audit overview', 'نظرة عامة على التدقيق'])}</p>
+              <h2>{l(['Overall audit score', 'درجة التدقيق العامة'])}</h2>
+            </div>
+          </div>
+          <div className={styles.heroValue}>
+            {report.overall.score !== null ? <Score value={report.overall.score} format={number} /> : <span className={styles.emptyScore} aria-hidden="true">—</span>}
             <span className={styles.tag} data-state={report.overall.state}>{l(state[report.overall.state])}</span>
           </div>
-        </div>
-        <dl className={styles.facts}>
-          <Fact label={l(['Section weight available', 'وزن الأقسام المتاحة'])}>{percent(report.overall.availableWeight / 100)}</Fact>
-          <Fact label={l(['Audit time', 'وقت التدقيق'])}>{date(report.measuredAt)}</Fact>
-        </dl>
-      </section>
-      {report.overall.state === 'provisional' && <p className={styles.note}>{l([
-        'This audit has partial coverage or incomplete checks. Review the coverage and confidence for each section before comparing scores.',
-        'يتضمن هذا التدقيق تغطية جزئية أو فحوصًا غير مكتملة. راجع التغطية والثقة لكل قسم قبل مقارنة الدرجات.',
-      ])}</p>}
+          <div className={styles.scoreTrack} aria-hidden="true">
+            {report.overall.score !== null && <span style={{ inlineSize: `${Math.max(0, Math.min(100, report.overall.score))}%` }} />}
+          </div>
+          <p className={styles.heroCaption}>{report.overall.state === 'provisional'
+            ? l(['Partial evidence. Treat this score as provisional.', 'الأدلة جزئية، لذلك الدرجة مؤقتة.'])
+            : l(['Based on the evidence collected in this scan.', 'استنادًا إلى الأدلة التي جمعها هذا الفحص.'])}</p>
+          <dl className={styles.heroStats}>
+            <Fact label={l(['Pages analyzed', 'صفحات محلّلة'])}>{number(report.crawl.analyzed)}</Fact>
+            <Fact label={l(['Scoring weight covered', 'وزن الأقسام المقاسة'])}>{percent(report.overall.availableWeight / 100)}</Fact>
+            <Fact label={l(['Scan date', 'تاريخ الفحص'])}>{date(report.measuredAt)}</Fact>
+          </dl>
+        </section>
+        <section className={`panel ${styles.card} ${styles.attentionCard}`}>
+          <div className={styles.categoryHeader}>
+            <span className={styles.iconBadge}><ListChecks size={19} aria-hidden="true" /></span>
+            <h2>{l(['What needs attention', 'ما الذي يحتاج انتباهًا'])}</h2>
+          </div>
+          <dl className={styles.attentionStats}>
+            <Fact label={l(['Findings to review', 'نتائج للمراجعة'])}>{number(findings.length)}</Fact>
+            <Fact label={l(['Critical or high', 'حرجة أو مرتفعة'])}>{number(findings.filter(item => item.severity === 'critical' || item.severity === 'high').length)}</Fact>
+          </dl>
+          <a className={styles.reportAction} href={issuesHref}>
+            {l(['View findings', 'عرض النتائج'])}<ArrowUpRight size={16} aria-hidden="true" />
+          </a>
+        </section>
+      </div>
       {previous && comparison && <section className={`panel ${styles.card}`}>
-        <h3>{l(['Comparison with previous Audit v2', 'مقارنة مع التدقيق السابق v2'])}</h3>
+        <h3>{l(['Comparison with previous scan', 'مقارنة مع الفحص السابق'])}</h3>
         <dl className={styles.facts}>
           <Fact label={l(['Previous audit', 'التدقيق السابق'])}>{date(previous.measuredAt)}</Fact>
           {'delta' in comparison && <Fact label={l(['Score change', 'تغيّر الدرجة'])}>
@@ -423,11 +446,18 @@ function Overview({ report, previous, format }: { report: AuditV2Report; previou
           coverage: ['No score comparison: coverage or measurement sources differ or are incomplete.', 'لا يمكن مقارنة الدرجات: التغطية أو مصادر القياس مختلفة أو غير مكتملة.'],
         } satisfies Record<'rules' | 'sample' | 'coverage', Copy>)[comparison.reason])}</p>}
       </section>}
-      <div className={styles.grid}>
-        {report.categories.filter(entry => entry.category !== 'aio').map(entry => (
-          <CategoryCard key={entry.category} entry={entry} format={format} />
-        ))}
-      </div>
+      <section className={styles.stack}>
+        <div className={styles.sectionHeader}>
+          <h2>{l(['Audit breakdown', 'أقسام الفحص'])}</h2>
+          <p className="muted">{l(['Open a section for its coverage and measurement source.', 'افتح أي قسم لرؤية التغطية ومصدر القياس.'])}</p>
+        </div>
+        <div className={styles.categoryGrid}>
+          {report.categories.filter(entry => entry.category !== 'aio').map(entry => (
+            <CategoryCard key={entry.category} entry={entry} format={format} />
+          ))}
+        </div>
+      </section>
+      <div className={styles.supportGrid}>
       {report.aeoCoverage && <section className={`panel ${styles.card}`}>
         <h3>{l(["AEO question coverage","تغطية أسئلة AEO"])}</h3>
         {report.aeoCoverage.candidates ? <dl className={styles.facts}>
@@ -443,8 +473,9 @@ function Overview({ report, previous, format }: { report: AuditV2Report; previou
         </dl> : <p className="muted">{l(["Not enough question data","بيانات الأسئلة غير كافية"])}</p>}
       </section>}
       {aio && <CategoryCard entry={aio} format={format} />}
+      </div>
       {!!report.assessments?.length && <SemanticAssessments assessments={report.assessments} format={format} />}
-      <div className={styles.grid}>
+      <div className={styles.supportGrid}>
         <CrawlCard crawl={report.crawl} format={format} />
         <section className={`panel ${styles.card}`}>
           <h3>{l(['Issues and check results', 'المشكلات ونتائج الفحوص'])}</h3>
@@ -479,20 +510,6 @@ function Overview({ report, previous, format }: { report: AuditV2Report; previou
         </section>}
         {!!report.visibility.aiQueries?.length && <QueryDetails queries={report.visibility.aiQueries} format={format} />}
       </section>
-      <section className={`panel ${styles.card}`}>
-        <h3>{l(['Audit v1 baseline', 'الدرجات المرجعية من الإصدار الأول'])}</h3>
-        <p className="muted">{l([
-          'The baseline uses the v1 scoring methodology. Compare scores within the same audit version to assess changes over time.',
-          'تستخدم الدرجات المرجعية منهجية الإصدار الأول. لمتابعة التغيّر عبر الزمن، قارن درجات التقارير من الإصدار نفسه.',
-        ])}</p>
-        <dl className={styles.facts}>
-          <Fact label={l(['Overall', 'الدرجة العامة'])}>{report.baseline.score === null ? l(unavailable) : <Score value={report.baseline.score} format={number} />}</Fact>
-          {report.baseline.scores.map(({ category, value }) => <Fact key={category} label={Object.hasOwn(baselineCategories, category) ? l(baselineCategories[category]) : category}>
-            {value === null ? l(unavailable) : <Score value={value} format={number} />}
-          </Fact>)}
-          {report.previousAuditId && <Fact label={l(['Previous audit ID', 'معرّف التدقيق السابق'])}><bdi>{report.previousAuditId}</bdi></Fact>}
-        </dl>
-      </section>
       <Methodology report={report} format={format} />
     </>
   );
@@ -508,9 +525,10 @@ function CheckDetails({ check, format }: { check: AuditV2Check; format: ReturnTy
   const affectedUrls = [...new Set(check.affectedUrls)];
   const eligibleCount = new Set(check.eligibleUrls).size;
   return (
-    <details className={`panel ${styles.disclosure}`}>
+    <details className={`panel ${styles.disclosure} ${styles.issueDisclosure}`}>
       <summary>
         <div className={styles.checkTitle}>
+          <span className={styles.issueIndicator} data-severity={check.severity} aria-hidden="true" />
           <div>
             <h3 dir="auto">{check.title}</h3>
             <p className="muted">{l(categories[check.category])} · <bdi>{check.ruleId}</bdi></p>
@@ -562,10 +580,13 @@ function CheckDetails({ check, format }: { check: AuditV2Check; format: ReturnTy
   );
 }
 
-function Issues({ report, format }: { report: AuditV2Report; format: ReturnType<typeof useReportFormat> }) {
+function Issues({ report, promptHref, format }: { report: AuditV2Report; promptHref: string; format: ReturnType<typeof useReportFormat> }) {
   const { l, number } = format;
   const filterId = useId();
   const [filters, setFilters] = useState(initialFilters);
+  const isFinding = (check: AuditV2Check) => check.status === 'observed' || check.status === 'needs_review';
+  const findingCount = report.checks.filter(isFinding).length;
+  const [onlyFindings, setOnlyFindings] = useState(findingCount > 0);
   const fields = [
     { key: 'category', label: l(['Category', 'القسم']), options: categories },
     { key: 'severity', label: l(['Severity', 'الشدة']), options: severity },
@@ -575,7 +596,8 @@ function Issues({ report, format }: { report: AuditV2Report; format: ReturnType<
   ] as const;
   const ruleQuery = filters.rule.trim().toLowerCase();
   const urlQuery = filters.url.trim().toLowerCase();
-  const checks = report.checks.filter(check =>
+  const scopeChecks = onlyFindings ? report.checks.filter(isFinding) : report.checks;
+  const checks = scopeChecks.filter(check =>
     (!filters.category || filters.category === check.category) &&
     (!filters.severity || filters.severity === check.severity) &&
     (!filters.status || filters.status === check.status) &&
@@ -588,7 +610,23 @@ function Issues({ report, format }: { report: AuditV2Report; format: ReturnType<
   return (
     <>
       <section className={`panel ${styles.card}`}>
-        <h2>{l(['Issues and check results', 'المشكلات ونتائج الفحوص'])}</h2>
+        <div className={styles.issuesHeader}>
+          <div><h2>{l(['Issues and check results', 'المشكلات ونتائج الفحوص'])}</h2>
+            <p className="muted">{l(['Open a finding to see its evidence and recommended fix.', 'افتح النتيجة لرؤية الأدلة والإصلاح المقترح.'])}</p></div>
+          {findingCount > 0 && <a className={styles.reportAction} href={promptHref}>
+            {l(['Open full repair brief', 'فتح برومبت الإصلاح الكامل'])}<ArrowUpRight size={16} aria-hidden="true" />
+          </a>}
+        </div>
+        <div className={styles.issueModes} role="group" aria-label={l(['Result type', 'نوع النتائج'])}>
+          <button type="button" aria-pressed={onlyFindings} onClick={() => { setOnlyFindings(true); setFilters(initialFilters); }}>
+            {l(['Needs attention', 'تحتاج انتباهًا'])} <bdi>{number(findingCount)}</bdi>
+          </button>
+          <button type="button" aria-pressed={!onlyFindings} onClick={() => { setOnlyFindings(false); setFilters(initialFilters); }}>
+            {l(['All checks', 'كل الفحوص'])} <bdi>{number(report.checks.length)}</bdi>
+          </button>
+        </div>
+        <details className={styles.miniDetails}>
+          <summary>{l(['Filter results', 'تصفية النتائج'])}</summary>
         <div className={styles.filters}>
           {fields.map(({ key, label, options }) => (
             <div className={styles.field} key={key}>
@@ -608,10 +646,11 @@ function Issues({ report, format }: { report: AuditV2Report; format: ReturnType<
             <input id={`${filterId}-rule`} type="search" dir="ltr" value={filters.rule} onChange={event => setFilters({ ...filters, rule: event.target.value })} />
           </div>
         </div>
+        </details>
         <div className={styles.filterFooter}>
           <p className="muted" role="status">{l([
-            `${number(checks.length)} of ${number(report.checks.length)} checks`,
-            `${number(checks.length)} من أصل ${number(report.checks.length)} من الفحوص`,
+            `${number(checks.length)} of ${number(scopeChecks.length)} checks`,
+            `${number(checks.length)} من أصل ${number(scopeChecks.length)} من الفحوص`,
           ])}</p>
           <button type="button" className={styles.reset} disabled={Object.values(filters).every(value => !value)} onClick={() => setFilters(initialFilters)}>
             {l(['Clear filters', 'مسح عوامل التصفية'])}
@@ -627,11 +666,11 @@ function Issues({ report, format }: { report: AuditV2Report; format: ReturnType<
   );
 }
 
-export function AuditV2ReportPanel({ report, previous, view }: { report: AuditV2Report; previous?: AuditV2Report; view: 'overview' | 'issues' }) {
+export function AuditV2ReportPanel({ report, previous, issuesHref, promptHref, view }: { report: AuditV2Report; previous?: AuditV2Report; issuesHref: string; promptHref: string; view: 'overview' | 'issues' }) {
   const format = useReportFormat();
   return (
     <div className={styles.report} dir={format.direction}>
-      {view === 'overview' ? <Overview report={report} previous={previous} format={format} /> : <Issues report={report} format={format} />}
+      {view === 'overview' ? <Overview report={report} previous={previous} issuesHref={issuesHref} format={format} /> : <Issues report={report} promptHref={promptHref} format={format} />}
     </div>
   );
 }
