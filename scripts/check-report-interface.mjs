@@ -3,6 +3,7 @@ import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { chromium } from "playwright";
+import { scoreAuditV2 } from "../lib/audit-v2.ts";
 
 const root = resolve(".firebase/export");
 const mime = { js: "text/javascript", css: "text/css", json: "application/json", html: "text/html", svg: "image/svg+xml", woff2: "font/woff2" };
@@ -23,14 +24,13 @@ try {
   const findings = [
     { ruleId: "REVIEW-LOW", category: "aeo", title: "Answer needs more context", severity: "low", status: "needs_review" },
     { ruleId: "NOTICE-SOURCE", category: "aio", title: "Optional source reference", severity: "notice", status: "observed" },
+    { ruleId: "TECH-PASS", category: "technical", title: "Technical check passed", severity: "high", status: "passed" },
+    { ruleId: "CONTENT-PASS", category: "content", title: "Content check passed", severity: "high", status: "passed" },
     { ruleId: "UNTESTED-CHECK", category: "technical", title: "Unmeasured response coverage", severity: "high", status: "unknown" },
   ].map(x => ({ ...x, ruleVersion: "2.0.0", scope: "url", affectedUrls: [url], eligibleUrls: [url], description: "Fixture finding evidence", evidence: [{ url, excerpt: "Demonstration excerpt" }], confidence: .85, impact: "content", source: "HTML", estimatedEffort: "small", dedupeKey: x.ruleId, recommendation: "Confirm the page text first." }));
+  const scoringInputs = { sampleUrls: [url], siteCoverage: .5 };
   const auditV2 = { auditVersion: "2", ruleVersion: "2.0.0", mode: "visible", measuredAt: "2026-12-06T14:00:00Z",
-    overall: { score: 91.82, state: "provisional", availableWeight: 75 },
-    categories: ["technical", "content", "on_page", "performance", "aeo", "geo", "aio"].map(category => ({
-      category, score: category === "aio" ? null : 95, state: category === "aio" ? "insufficient" : "provisional",
-      coverage: .5, confidence: "medium", eligiblePages: 6, affectedPages: 1, impactingIssues: 1, unknownRules: [], source: "HTML",
-    })),
+    ...scoreAuditV2({ ...scoringInputs, checks: findings }), scoringInputs,
     crawl: { analyzed: 6, discovered: 12, eligible: 6, coverage: .5, limits: { pages: 100, depth: null }, skipped: [{ reason: "robots", count: 1, examples: [url+"hidden"] }] },
     visibility: { organic: { observations: 0, latestAt: null, sources: [] }, ai: { observations: 0, latestAt: null, sources: [] } },
     checks: findings, baseline: { score: 84, scores: [] },
@@ -50,12 +50,19 @@ try {
   const base = host + "/app/audits/" + audit.id;
   await page.goto(base);
   await page.getByRole("heading", { name: "Overall audit score" }).waitFor();
-  await page.getByText("91.8 / 100", { exact: true }).waitFor();
-  await page.getByText("95.0 / 100", { exact: true }).first().waitFor();
+  await page.getByText("99.8 / 100", { exact: true }).waitFor();
+  await page.getByText("100.0 / 100", { exact: true }).first().waitFor();
   await page.getByRole("heading", { name: "Website and SEO", exact: true }).waitFor();
   await page.getByRole("heading", { name: "Answers and AI visibility readiness", exact: true }).waitFor();
   assert.equal(await page.getByText("Original audit", { exact: true }).count(), 0);
   assert.equal(await page.getByText("Audit v1 baseline", { exact: true }).count(), 0);
+  await page.getByRole("heading", { name: "Biggest section deductions" }).waitFor();
+  await page.getByText("−1.2 pts", { exact: true }).first().waitFor();
+  const aeoCard = page.getByRole("article").filter({ has: page.getByRole("heading", { name: "AEO answer quality" }) });
+  const deductionSummary = aeoCard.locator("summary").filter({ hasText: "What affected this score?" });
+  await deductionSummary.click();
+  await aeoCard.getByText("1 of 1 sampled pages affected", { exact: false }).waitFor({ state: "visible" });
+  await deductionSummary.click();
   const cardSummary = page.locator("summary").filter({ hasText: "Measurement details" }).first();
   await cardSummary.click();
   assert(await cardSummary.evaluate(el => el.parentElement.open));
@@ -69,7 +76,7 @@ try {
   const aioGroup = page.getByRole("region", { name: "AIO citation quality" });
   await aioGroup.getByText("Optional source reference", { exact: true }).waitFor();
   assert.equal(await aioGroup.getByText(/\/ 100/).count(), 0, "Unmeasured score must not show as zero");
-  await aeoGroup.getByText("95.0 / 100", { exact: true }).waitFor();
+  await aeoGroup.getByText("98.8 / 100", { exact: true }).waitFor();
   const issue = aeoGroup.locator("summary").filter({ hasText: "Answer needs more context" });
   assert.equal(await page.getByText("Unmeasured response coverage", { exact: true }).count(), 0);
   await issue.click();
@@ -84,6 +91,8 @@ try {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(base);
   await page.getByRole("heading", { name: "Overall audit score" }).waitFor();
+  await deductionSummary.click();
+  await aeoCard.getByText("−1.2 pts", { exact: true }).waitFor({ state: "visible" });
   assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), "Mobile page overflows horizontally");
   if (process.env.SITERADAR_TEST_SCREENSHOTS) await page.screenshot({ path: "/tmp/siteradar-overview-mobile.png" });
   await page.emulateMedia({ reducedMotion: "no-preference" });

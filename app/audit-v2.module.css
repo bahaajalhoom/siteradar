@@ -309,3 +309,23 @@
   .categoryGrid[data-family="web"] { grid-template-columns: minmax(0, 1fr); }
   .categoryCard > .categoryHeader { min-block-size: 0; }
 }
+
+.report .deductionList {
+  display: grid;
+  gap: 8px;
+  padding: 0;
+  list-style: none;
+}
+.deductionList li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 3px 8px;
+  padding: 8px 9px;
+  border-radius: 8px;
+  background: #f3f7f4;
+  font-size: .83rem;
+  font-weight: 650;
+}
+.deductionList li > bdi { color: #8a431f; font-variant-numeric: tabular-nums; font-size: .78rem; }
+.deductionList li > small { grid-column: 1 / -1; font-weight: 400; }
