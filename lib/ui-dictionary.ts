@@ -158,6 +158,7 @@ export const arabic: Record<string, string> = {
   "Apply a draft in WordPress": "تطبيق مسودة في ووردبريس",
   "Measuring selected pages…": "جارٍ قياس الصفحات المختارة…",
   "Technical GEO readiness": "الجاهزية التقنية لـ GEO",
+  "Open AI visibility and audit readiness": "اعرض جاهزية التدقيق والظهور الفعلي للذكاء الاصطناعي",
   "AI search visibility": "الظهور في بحث الذكاء الاصطناعي",
   "Readiness score": "درجة الجاهزية",
   "Example readiness score": "مثال على درجة الجاهزية",

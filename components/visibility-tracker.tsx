@@ -6,6 +6,7 @@ import { AI_VISIBILITY_ENGINES, AI_VISIBILITY_TONES, aiVisibilityObservationKey,
 import { useUiLanguage } from '@/components/ui-language';
 import { assessVisibilityFrequency, visibilityMinimum, type VisibilityFrequency } from '@/lib/ai-visibility-insights';
 import styles from './visibility-tracker.module.css';
+import { VisibilityReadiness } from './visibility-readiness';
 
 const storageKey = "siteradar:visibility-evidence-v1";
 const sampleLimit = 60;
@@ -97,7 +98,7 @@ function PromptHistory({ observations, siteDomain }: {
         : 'Country and language must be supplied on both captures to compare them.'}</p>}
       <details>
         <summary>Capture history ({tracked.captures.length})</summary>
-        <ul>{tracked.captures.map(capture => <li key={capture.checkedAt}>{timestamp(capture.checkedAt)} · {capture.source === 'manual' ? 'Manual capture' : 'MCP import'} · {
+        <ul>{tracked.captures.map(capture => <li key={capture.checkedAt}>{timestamp(capture.checkedAt)} · {capture.source === 'manual' ? 'Manual capture' : 'Imported evidence'} · {
           capture.status === 'observed' ? 'Complete citations recorded'
             : capture.status === 'citations_unavailable' ? 'Incomplete citations' : capture.status.replaceAll('_', ' ')
         }</li>)}</ul>
@@ -125,7 +126,7 @@ function VisibilityFrequencyPanel({ observations, siteDomain, aliases }: {
   const results=assessVisibilityFrequency(observations,siteDomain,aliases,includePrompted);
   const format=new Intl.NumberFormat(language);
   const label=(value:VisibilityFrequency)=>frequencyLabels[value][ar?1:0];
-  return <section className="panel report-panel" aria-label={t("Does AI recognize my site?","هل الذكاء الاصطناعي متعرّف على موقعي؟")} dir={ar?"rtl":"ltr"}>
+  return <section id="visibility-evidence" className="panel report-panel" aria-label={t("Does AI recognize my site?","هل الذكاء الاصطناعي متعرّف على موقعي؟")} dir={ar?"rtl":"ltr"}>
     <h2>{t("Does AI recognize my site?", "هل الذكاء الاصطناعي متعرّف على موقعي؟")}</h2>
     <p>{t("We show a separate verdict for brand mentions and links to your domain. These verdicts describe your captured answers, not every answer the engine may give.","بتشوف حكم منفصل لذكر اسمك والاستشهاد برابط موقعك. الحكم عن الإجابات اللي حفظتها، مش عن كل إجابات المحرك.")}</p>
     <p className="muted">{t(
@@ -212,7 +213,7 @@ export function VisibilityTracker() {
     }))) setFields({ ...form, engine: fields.engine });
   }
 
-  function importMcp(e: FormEvent) {
+  function importEvidence(e: FormEvent) {
     e.preventDefault();
     try {
       const data: Record<string, unknown> = JSON.parse(raw);
@@ -230,7 +231,7 @@ export function VisibilityTracker() {
         if (!complete && typeof data.status === 'string' && data.status in copy)
           setMessage('Saved. The citation list is incomplete, so this sample does not count in the citation rate.');
       }
-    } catch { setMessage('Paste the raw JSON from the MCP Google AI Mode tool, not an AI summary.'); }
+    } catch { setMessage('Paste a compatible Google AI Mode JSON capture, not an AI summary.'); }
   }
 
   const aliases = split(brands);
@@ -276,12 +277,15 @@ export function VisibilityTracker() {
             </ul></li>
           ))}</ul>}
       </section>
-      <section className="panel report-panel">
+      <section id="add-visibility-evidence" className="panel report-panel">
         <h2>Add evidence</h2>
-        <form onSubmit={importMcp}>
-          <label>Google AI Mode MCP JSON<textarea value={raw} onChange={e => setRaw(e.target.value)} rows={3} maxLength={120000} /></label>
-          <button type="submit" className="btn" disabled={!raw.trim()}>Import MCP result</button>
-        </form>
+        <p>Save an actual answer and its source links for the engine you checked. No account or connector required to log evidence.</p>
+        <details><summary>Import a Google AI Mode JSON capture (optional)</summary>
+          <form onSubmit={importEvidence}>
+            <label>Google AI Mode evidence JSON<textarea value={raw} onChange={e => setRaw(e.target.value)} rows={3} maxLength={120000} /></label>
+            <button type="submit" className="btn" disabled={!raw.trim()}>Import evidence</button>
+          </form>
+        </details>
         <details><summary>Add captured answer manually</summary>
           <form onSubmit={addManual} className="report-panel">
             <div className={`filters ${styles.fields}`}>
@@ -303,6 +307,7 @@ export function VisibilityTracker() {
         </details>
         <p role="status">{message}</p>
       </section>
+      <VisibilityReadiness siteDomain={siteDomain} onChooseDomain={setSiteDomain} />
       <PromptHistory observations={metrics.observations} siteDomain={siteDomain} />
       <section className="panel report-panel">
         <h2>Recent observations</h2>
@@ -317,7 +322,7 @@ export function VisibilityTracker() {
         <ul className={styles.observations}>{metrics.observations.map(row => {
           const key = aiVisibilityObservationKey(row);
           return <li key={key}>
-            <div><strong>{AI_VISIBILITY_ENGINES[row.engine]}</strong> · <bdi>{row.query}</bdi> · {row.checkedAt.slice(0, 10)} · {row.source === 'manual' ? 'Manual capture' : 'MCP import'} · {row.status.replaceAll('_', ' ')}</div>
+            <div><strong>{AI_VISIBILITY_ENGINES[row.engine]}</strong> · <bdi>{row.query}</bdi> · {row.checkedAt.slice(0, 10)} · {row.source === 'manual' ? 'Manual capture' : 'Imported evidence'} · {row.status.replaceAll('_', ' ')}</div>
             <AnswerToneReview row={row} aliases={aliases} onReview={review => {
               setObservations(rows => rows.map(item => {
                 if (aiVisibilityObservationKey(item) !== key) return item;

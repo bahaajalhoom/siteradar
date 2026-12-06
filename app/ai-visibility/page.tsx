@@ -1,4 +1,3 @@
-import Link from 'next/link';
 import { PublicHeader, PublicFooter } from '@/components/public-shell';
 import { VisibilityTracker } from '@/components/visibility-tracker';
 import { publicMetadata } from '@/lib/seo';
@@ -14,9 +13,10 @@ export default function AiVisibilityPage() {
       <main className="public-container about-page">
         <header className="public-page-title">
           <h1>AI Visibility Tracker</h1>
-          <p>Compare citations and brand mentions across answers you captured. Import a Google AI Mode check from <Link href="/mcp/">SiteRadar MCP</Link> or add evidence manually from another engine.</p>
-          <p lang="ar" dir="rtl">أضف إجابات واستشهادات فعلية، وقارن ظهور موقعك وذكر علامتك بكل محرك. هذه الصفحة لا ترسل استعلامات تلقائيًا.</p>
+          <p>See which AI engines mentioned or cited your site in captured answers. Separately load a saved Audit v2 to see what needs work in SEO, GEO, AIO and AEO.</p>
+          <p lang="ar" dir="rtl">شوف مين ذكر موقعك أو استشهد فيه فعلًا. درجات SEO وGEO وAIO وAEO موجودة بقسم منفصل، وما بتحدد لحالها إذا موقعك ظاهر.</p>
         </header>
+        <nav aria-label="AI visibility report sections"><a href="#visibility-evidence">Observed AI visibility</a> · <a href="#audit-readiness">Saved audit readiness</a> · <a href="#add-visibility-evidence">Add an answer</a></nav>
         <VisibilityTracker />
       </main>
       <PublicFooter />

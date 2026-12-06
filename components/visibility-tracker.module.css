@@ -116,3 +116,8 @@
 .frequencyCard strong[data-state="sometimes"] { background:#f3ead3; color:#604b22; }
 .frequencyCard strong[data-state="not_observed"] { background:#f5e5e2; color:#713f36; }
 .frequencyCard small { display:block; font-size:.73rem; margin-top:.15rem; }
+
+.readinessControls { display:flex; flex-wrap:wrap; gap:.65rem; align-items:center; margin-block:.5rem; }
+.readinessControls > :is(a,button) { max-inline-size:100%; }
+.auditSelection { display:grid; gap:.3rem; max-inline-size:28rem; margin-block:.6rem; }
+.savedVisibilityEvidence { margin-block-start:.8rem; }

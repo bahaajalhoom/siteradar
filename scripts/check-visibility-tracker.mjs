@@ -48,14 +48,16 @@ try {
   const response = { engine:"Google AI Mode", query:"Website audit options", domain:"siteradar.site",
     country:"us", language:"en", checkedAt:"2026-12-06T17:00:00Z", status:"cited",
     citationsChecked:1,sourceLinks:["https://siteradar.site/website-audit/"] };
-  await page.getByLabel("Google AI Mode MCP JSON").fill(JSON.stringify(response));
-  await page.getByRole("button",{name:"Import MCP result"}).click();
+  await page.getByText("Import a Google AI Mode JSON capture (optional)",{exact:true}).click();
+  await page.getByLabel("Google AI Mode evidence JSON").fill(JSON.stringify(response));
+  await page.getByRole("button",{name:"Import evidence"}).click();
   const google = page.getByRole("row").filter({hasText:"Google AI Mode"});
   await google.getByText("1/1",{exact:true}).waitFor();
-  await page.getByLabel("Google AI Mode MCP JSON").fill(JSON.stringify({...response, query:"Other query", citationsChecked:30}));
-  await page.getByRole("button",{name:"Import MCP result"}).click();
+  await page.getByLabel("Google AI Mode evidence JSON").fill(JSON.stringify({...response, query:"Other query", citationsChecked:30}));
+  await page.getByRole("button",{name:"Import evidence"}).click();
   await page.getByText("Saved. The citation list is incomplete, so this sample does not count in the citation rate.").waitFor();
   await page.reload();
+  await page.getByText("Import a Google AI Mode JSON capture (optional)",{exact:true}).click();
   await google.getByText("1/1 (+1 partial)",{exact:true}).waitFor();
   await page.getByText("Manual tone: Neutral · SiteRadar", {exact:true}).waitFor();
   assert.equal(await page.getByText("Tone: no answer text", {exact:true}).count(), 2);
@@ -64,21 +66,21 @@ try {
   await page.getByRole("list", {name:"Manual tone counts"}).getByText("Neutral: 0", {exact:true}).waitFor();
   await page.getByText("Tone: not reviewed", {exact:true}).waitFor();
   await page.getByRole("link", { name: longCitation }).waitFor();
-  await page.getByLabel("Google AI Mode MCP JSON").fill(JSON.stringify({
+  await page.getByLabel("Google AI Mode evidence JSON").fill(JSON.stringify({
     ...response, checkedAt:"2026-12-05T17:00:00Z", status:"not_cited_in_this_answer", sourceLinks:["https://old-source.example/"],
   }));
-  await page.getByRole("button",{name:"Import MCP result"}).click();
-  await page.getByLabel("Google AI Mode MCP JSON").fill(JSON.stringify({
+  await page.getByRole("button",{name:"Import evidence"}).click();
+  await page.getByLabel("Google AI Mode evidence JSON").fill(JSON.stringify({
     ...response, checkedAt:"2026-12-07T17:00:00Z", citationsChecked:30,
   }));
-  await page.getByRole("button",{name:"Import MCP result"}).click();
+  await page.getByRole("button",{name:"Import evidence"}).click();
   await page.getByText("More recent incomplete captures were excluded from this comparison.",{exact:true}).waitFor();
   const verdict=page.getByRole("article",{name:"Google AI Mode",exact:true});
   await verdict.getByText("Not enough evidence",{exact:true}).waitFor();
-  await page.getByLabel("Google AI Mode MCP JSON").fill(JSON.stringify({
+  await page.getByLabel("Google AI Mode evidence JSON").fill(JSON.stringify({
     ...response, query:"Other clean website audit options", checkedAt:"2026-12-06T08:00:00Z",
   }));
-  await page.getByRole("button",{name:"Import MCP result"}).click();
+  await page.getByRole("button",{name:"Import evidence"}).click();
   await verdict.getByText("Sometimes in this sample",{exact:true}).waitFor();
   await verdict.getByText("2 of 3 usable answers · 2 UTC dates",{exact:true}).waitFor();
   await page.getByText("1 added · 1 removed",{exact:true}).click();
@@ -97,5 +99,28 @@ try {
     assert(layout.tableWidth && layout.tableScrollWidth <= layout.tableWidth + 1,
       `Engine summary unexpectedly needs horizontal scrolling: ${JSON.stringify(layout)}`);
   }
+  const audited = { id:"fixture-ai-readiness",url:"https://example.test/",status:"completed",auditV2:{
+    auditVersion:"2",ruleVersion:"2.0.0",mode:"visible",measuredAt:"2026-12-06T12:00:00Z",categories:[
+      {category:"technical",score:82.1,state:"measured",coverage:.93},
+      {category:"aeo",score:0,state:"measured",coverage:1},
+      {category:"aio",score:null,state:"insufficient",coverage:null},
+    ],visibility:{aiQueries:[{phrase:"website audit",engine:"Google AI Overview",checkedAt:"2026-12-06T12:00:00Z",siteCitations:1}]}
+  }};
+  await page.route("https://api-siteradar.apps.taqat.academy/api/audits/**", route=>route.fulfill({
+    json:{data:audited},headers:{"Access-Control-Allow-Origin":base,"Access-Control-Allow-Credentials":"true"},
+  }));
+  await page.goto(base+"/ai-visibility/?audit=fixture-ai-readiness");
+  const readiness=page.getByRole("region",{name:"Website readiness from Audit v2"});
+  await readiness.getByText("82.1/100",{exact:true}).waitFor();
+  await readiness.getByRole("article",{name:"AEO",exact:true}).getByText("0.0/100",{exact:true}).waitFor();
+  await readiness.getByRole("article",{name:"AIO",exact:true}).getByText("Not measured",{exact:true}).waitFor();
+  await readiness.getByText(/different domain/).waitFor();
+  await readiness.getByRole("button",{name:"Use this domain in visibility"}).click();
+  assert.equal(await page.getByLabel("Website domain").inputValue(),"example.test");
+  await readiness.getByText("Extra evidence from Google AI Overview",{exact:true}).click();
+  await readiness.getByText(/Site link observed/).waitFor();
+  assert.equal(await page.getByRole("region",{name:"Does AI recognize my site?"}).getByText("82.1/100",{exact:true}).count(),0);
+  await page.setViewportSize({width:320,height:844});
+  assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),"The report readiness view overflows at 320px");
   console.log("Visibility Tracker evidence entry, citations, mentions, competitor gap, incomplete imports, manual quote-backed tone reviews, and reload passed.");
 } finally { await browser?.close(); server.close(); }

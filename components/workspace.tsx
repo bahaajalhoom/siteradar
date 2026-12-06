@@ -1069,6 +1069,11 @@ export function Workspace({
               <ClientReportAccess projectId={audit.projectId} />
             </div>
           )}
+          {v2Report && showV2 && view === "Overview" && !demo && !audit.synthetic && audit.status === "completed" && (
+            <a className="btn" href={`/ai-visibility/?audit=${encodeURIComponent(audit.id)}#audit-readiness`}>
+              <UiText text="Open AI visibility and audit readiness" />
+            </a>
+          )}
           {v2Report && showV2 && !findingDetail && (view === "Overview" || view === "Issues") &&
             <AuditV2ReportPanel
               key={audit.id}
