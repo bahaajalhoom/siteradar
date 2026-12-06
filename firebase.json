@@ -1,7 +1,7 @@
 {
   "hosting": {
     "public": ".firebase/export",
-    "predeploy": ["npm run build:hosting"],
+    "predeploy": ["npm run build:hosting", "node scripts/check-public-seo.mjs"],
     "trailingSlash": true,
     "rewrites": [{"source": "/app{,/**}", "destination": "/app/index.html"}],
     "ignore": [

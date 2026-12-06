@@ -48,6 +48,7 @@ export function PublicFooter() {
       <nav aria-label="Footer navigation">
         <Link href="/pricing"><UiText text={"Pricing"} /></Link>
         <Link href="/docs"><UiText text={"Documentation"} /></Link>
+        <Link href="/website-audit/">Website audit guide</Link>
         <Link prefetch={false} href="/demo">Example report</Link>
         <Link prefetch={false} href="/app"><UiText text={"Your workspace"} /></Link>
         <Link href="/about"><UiText text={"About SiteRadar"} /></Link>

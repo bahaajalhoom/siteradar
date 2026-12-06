@@ -28,3 +28,8 @@ Source: https://siteradar.site/docs/search-rankings/
 ## Availability and pricing
 SiteRadar is free ($0) with unlimited projects, scans, saved keywords and reports. Crawl time and resource safeguards apply to keep the service available. External search-data providers may charge separately.
 Source: https://siteradar.site/pricing/
+
+
+## Audit v2 and AI search
+Audit v2 distinguishes observed findings from review suggestions and unavailable measurements. Technical SEO, AEO, GEO and AI readiness signals are based on the sampled evidence. Actual search positions and AI citations are separate observations, not inferred from readiness scores.
+Sources: https://siteradar.site/website-audit/ and https://siteradar.site/docs/audit-v2/

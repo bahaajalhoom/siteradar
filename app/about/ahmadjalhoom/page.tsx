@@ -3,7 +3,7 @@ import {ArrowRight,ArrowUpRight,Code} from '@phosphor-icons/react/dist/ssr';
 import {PublicHeader,PublicFooter} from '@/components/public-shell';
 import {JsonLd} from '@/components/json-ld';
 import {publicMetadata,siteEntities,breadcrumbSchema} from '@/lib/seo';
-import {absoluteUrl,founder} from '@/lib/site';
+import {absoluteUrl,canonicalPageUrl,founder} from '@/lib/site';
 
 export const metadata=publicMetadata('AhmadJalhoom — Founder & Developer of SiteRadar','AhmadJalhoom is the founder and developer of SiteRadar (siteradar.site), a website auditing product for SEO, performance, accessibility and content readiness.',founder.path);
 
@@ -11,7 +11,7 @@ export default function Founder(){
   return <div className="public-site">
     <PublicHeader active="about"/>
     <JsonLd data={siteEntities()}/>
-    <JsonLd data={{'@context':'https://schema.org','@type':'ProfilePage','@id':absoluteUrl(founder.path+'#profile'),url:absoluteUrl(founder.path),name:'AhmadJalhoom — founder and developer of SiteRadar',mainEntity:{'@id':absoluteUrl(founder.path+'#person')},mentions:{'@id':absoluteUrl('/#application')}}}/>
+    <JsonLd data={{'@context':'https://schema.org','@type':'ProfilePage','@id':canonicalPageUrl(founder.path+'#profile'),url:canonicalPageUrl(founder.path),name:'AhmadJalhoom — founder and developer of SiteRadar',mainEntity:{'@id':canonicalPageUrl(founder.path+'#person')},mentions:{'@id':absoluteUrl('/#application')}}}/>
     <JsonLd data={breadcrumbSchema([{name:'Home',path:'/'},{name:'About SiteRadar',path:'/about'},{name:'AhmadJalhoom',path:founder.path}])}/>
     <main className="public-container founder-page">
       <div className="founder-identity"><span className="founder-monogram" aria-hidden="true">AJ</span><div><h1>AhmadJalhoom</h1><p>Software Engineer · Founder & developer of SiteRadar</p></div></div>

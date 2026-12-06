@@ -27,7 +27,7 @@ export async function Landing() {
           <div className={styles.homeIntro}>
             <span className={styles.eyebrow}><span /> <UiText text={"YOUR WEBSITE. IN FOCUS."} /></span>
             <h1>
-              <UiText text={"Technical SEO &"} /><br />
+              <span className="sr-only">SiteRadar: </span><UiText text={"Technical SEO &"} /><br />
               <em><UiText text={"performance audits."} /></em>
             </h1>
             <p>
@@ -209,11 +209,14 @@ export async function Landing() {
           <div><span className={styles.eyebrow}><UiText text={"A LITTLE MORE CLARITY"} /></span><h2 id="faq-title"><UiText text={"Good questions."} /><br /><UiText text={"Clear answers."} /></h2><p><UiText text={"Get to know your next website audit."} /></p></div>
           <div className={styles.questions}>
             {[
+              ['What is SiteRadar?', 'SiteRadar is a free website audit tool for site owners and developers. It checks technical SEO, Lighthouse performance, automated accessibility, and how easy it is to extract and verify answers from your public pages.'],
+              ['Can SiteRadar guarantee a ranking or an AI citation?', 'No. Audit v2 reports measured checks and coverage. AEO, GEO, and AI-readiness findings describe your pages; actual search results and AI citations need separate observations.'],
               ['What does SiteRadar check?', 'SiteRadar checks technical SEO, page content, performance and accessibility. Each report connects findings to affected pages and includes practical recommendations.'],
               ['Is SiteRadar free?', 'Yes. The Free plan includes unlimited projects and audits. Crawl time and resource safeguards apply to keep the service available.'],
               ['Do I need to install anything on my website?', 'No. Add your public HTTPS website and choose your audit settings. You must own the website or have permission to audit it.'],
               ['Does a good score guarantee better search rankings?', 'No. A score describes the website checks in your audit. Search position is a separate observation for a keyword, market and device.'],
             ].map(([question, answer]) => <details key={question}><summary><UiText text={question}/><CaretDown size={18} aria-hidden="true" /></summary><p><UiText text={answer}/></p></details>)}
+            <Link className="text-link" href="/website-audit/">Read the SiteRadar website audit guide <ArrowRight size={17} /></Link>
           </div>
         </section>
         <section className="public-cta public-container">
