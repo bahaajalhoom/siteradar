@@ -1,5 +1,6 @@
 "use client";
 
+import { ContentDecayPanel } from "./content-decay-panel";
 import { BrowserSearchConsole } from "./browser-search-console";
 import { ReportDisclosure } from "./report-disclosure";
 import Link from "next/link";
@@ -306,6 +307,7 @@ function SearchResults({ report, projectUrl, history }: { report: SearchReport; 
       {!report.totals.current && !report.totals.previous && <p><UiText text="Google returned no web search totals for either period." /></p>}
       <MetricsTable name="Search Console totals" metrics={searchMetrics} {...report.totals} />
       <p>Up to {report.topRows} rows by clicks from each period. A dash marks an unavailable value.</p>
+      <ContentDecayPanel report={report} projectUrl={projectUrl} />
       <DeclineDiagnosis diagnosis={diagnoseDecline(report, projectUrl, history)} />
       <SearchOpportunities report={report} />
       <SearchBreakdown dimension="Page" rows={report.pages} />
@@ -341,6 +343,7 @@ export function SearchConsoleOverview({ audit }: { audit: Audit }) {
     {report && matches && report.propertyId === property && current && previous && <div className="grid gap-3">
       <p>{current.startDate} – {current.endDate} compared with {previous.startDate} – {previous.endDate} · finalized property-wide Google totals</p>
       <MetricsTable name="Google Search Console totals" metrics={searchMetrics} {...report.totals} />
+      <ContentDecayPanel report={report} projectUrl={projectUrl} />
     </div>}
   </ReportDisclosure>;
 }

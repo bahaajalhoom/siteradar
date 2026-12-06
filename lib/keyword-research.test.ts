@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { exampleAudit } from "./example";
-import { buildKeywordResearch, parseKeywordMetricsCsv, recurringPeakMonths } from "./keyword-research";
+import { buildKeywordResearch, compareKeywordMetrics, parseKeywordMetricsCsv, recurringPeakMonths } from "./keyword-research";
 import type { RankRecord } from "./types";
 
 it("identifies only recurring spikes across two complete consecutive years", () => {
@@ -124,4 +124,23 @@ describe("keyword research from saved evidence", () => {
       position: 2, hasOrganicResults: false,
     });
   });
+});
+
+
+it("compares keyword metrics only within the same market and source, and refuses mixed CPC currencies", () => {
+  const parsed = parseKeywordMetricsCsv([
+    "keyword,monthly_volume,cpc,difficulty,currency,source,market",
+    "alpha,10,1,18,USD,Example Analytics,US",
+    "beta,80,2,39,EUR,Example Analytics,US",
+    "gamma,30,3,1,USD,Another Provider,US",
+    "delta,50,4,12,USD,Example Analytics,UK",
+  ].join("\n"),"metrics.csv");
+  expect(parsed.ok).toBe(true);
+  if(!parsed.ok)return;
+  const rows = buildKeywordResearch(null, parsed.rows).rows;
+  const group = JSON.stringify(["us","example analytics"]);
+  expect(compareKeywordMetrics(rows,group,"monthlyVolume").rows.map(r=>r.keyword)).toEqual(["beta","alpha"]);
+  expect(compareKeywordMetrics(rows,group,"difficulty").rows.map(r=>r.keyword)).toEqual(["alpha","beta"]);
+  expect(compareKeywordMetrics(rows,group,"cpc")).toMatchObject({effectiveSort:"keyword",comparableCpc:false});
+  expect(compareKeywordMetrics(rows,"","monthlyVolume").effectiveSort).toEqual("keyword");
 });

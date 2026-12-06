@@ -1,0 +1,12 @@
+:root { color-scheme: light; font: 14px system-ui, sans-serif; color:#16362b; background:#f2f7f3; }
+body { margin:0; width:340px; }
+main { padding:16px; overflow-wrap:anywhere; }
+h1 { margin:.2rem 0 .4rem; font-size:1.28rem; }
+p { margin:.5rem 0; line-height:1.45; }
+.mark { font-weight:750; color:#1f6943; }
+button { background:#17603d; border:0; color:white; padding:.6rem .9rem; border-radius:8px; cursor:pointer; font:inherit; }
+button:disabled { opacity:.6; }
+a { color:#155435; }
+dl { margin:.5rem 0 .8rem; }
+dt { margin-top:.5rem; font-weight:700; }
+dd { margin:0; }

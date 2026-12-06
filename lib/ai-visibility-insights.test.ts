@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { analyzeAiVisibility, normalizeAiVisibilityObservation, normalizeAiVisibilityDomain } from "./ai-visibility-insights.ts";
+import { aiVisibilityToneStatus, analyzeAiVisibility, normalizeAiVisibilityObservation, normalizeAiVisibilityDomain, validateAiVisibilityToneReview } from "./ai-visibility-insights.ts";
 import type { AiVisibilityObservation } from "./ai-visibility-insights.ts";
 
 function observation(overrides: Partial<AiVisibilityObservation> = {}): AiVisibilityObservation {
@@ -74,5 +74,37 @@ describe("AI visibility insights", () => {
       observation({ checkedAt: "2026-12-08", answer: "The literal name SiteRadar+." }),
     ], { siteDomain: "siteradar.site", brandAliases: ["مُدقّق المواقع", "SiteRadar+"] });
     expect(result.engines[0]).toMatchObject({ mentioned: 2, mentionChecks: 3 });
+  });
+});
+
+
+describe("manual tone evidence", () => {
+  it("accepts only an exact, explicit brand quote and preserves neutral separately", () => {
+    const answer = "SiteRadar is listed. OtherApp has useful exports.";
+    expect(validateAiVisibilityToneReview(answer, "negative", "SiteRadar has flaws.", ["SiteRadar"])).toBeNull();
+    expect(validateAiVisibilityToneReview(answer, "positive", "OtherApp has useful exports.", ["SiteRadar"])).toBeNull();
+    expect(validateAiVisibilityToneReview("See https://siteradar.site/", "neutral", "https://siteradar.site/", ["SiteRadar"])).toBeNull();
+    expect(validateAiVisibilityToneReview(answer, "neutral", "SiteRadar is listed.", ["SiteRadar"])).toEqual({
+      label: "neutral", quote: "SiteRadar is listed.", brandAlias: "SiteRadar",
+    });
+  });
+
+  it("distinguishes missing answer, unconfigured alias, no mention and no review", () => {
+    expect(aiVisibilityToneStatus(observation(), ["SiteRadar"]).state).toBe("answer_unavailable");
+    expect(aiVisibilityToneStatus(observation({ answer: "SiteRadar" }), []).state).toBe("alias_needed");
+    expect(aiVisibilityToneStatus(observation({ answer: "SiteRadarPro" }), ["SiteRadar"]).state).toBe("not_mentioned");
+    expect(aiVisibilityToneStatus(observation({ answer: "SiteRadar." }), ["SiteRadar"]).state).toBe("not_reviewed");
+  });
+
+  it("revalidates stored evidence and never transfers the review to another alias", () => {
+    const answer = "SiteRadar is fantastic. OtherApp is awful.";
+    const normalized = normalizeAiVisibilityObservation(observation({
+      answer, toneReview: { label: "positive", quote: "SiteRadar is fantastic.", brandAlias: "SiteRadar" },
+    }))!;
+    expect(aiVisibilityToneStatus(normalized, ["siteradar"]).state).toBe("reviewed");
+    expect(aiVisibilityToneStatus(normalized, ["OtherApp"]).state).toBe("not_reviewed");
+    expect(normalizeAiVisibilityObservation(observation({
+      answer, toneReview: { label: "positive", quote: "SiteRadar is awesome.", brandAlias: "SiteRadar" },
+    }))?.toneReview).toBeUndefined();
   });
 });

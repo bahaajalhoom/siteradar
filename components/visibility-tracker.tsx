@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, type FormEvent } from 'react';
-import { AI_VISIBILITY_ENGINES, analyzeAiVisibility, normalizeAiVisibilityObservation, normalizeAiVisibilityDomain, type AiVisibilityObservation } from '@/lib/ai-visibility-insights';
+import { AI_VISIBILITY_ENGINES, AI_VISIBILITY_TONES, aiVisibilityObservationKey, aiVisibilityToneStatus, analyzeAiVisibility, normalizeAiVisibilityObservation, normalizeAiVisibilityDomain, validateAiVisibilityToneReview, type AiVisibilityObservation, type AiVisibilityToneReview } from '@/lib/ai-visibility-insights';
 
 import styles from './visibility-tracker.module.css';
 
@@ -12,6 +12,54 @@ const copy = {
   cited: 'Cited', not_cited_in_this_answer: 'not cited', citations_unavailable: 'citations unavailable',
 };
 const split = (s: string) => s.split(/[,\r\n]+/).map(item => item.trim()).filter(Boolean);
+
+const toneLabels = { positive: 'Positive', neutral: 'Neutral', negative: 'Negative', mixed: 'Mixed' } as const;
+
+function AnswerToneReview({ row, aliases, onReview }: {
+  row: AiVisibilityObservation;
+  aliases: readonly string[];
+  onReview: (review: AiVisibilityToneReview | null) => void;
+}) {
+  const tone = aiVisibilityToneStatus(row, aliases);
+  const [label, setLabel] = useState<string>(tone.state === 'reviewed' ? tone.review.label : '');
+  const [quote, setQuote] = useState(tone.state === 'reviewed' ? tone.review.quote : '');
+  const [error, setError] = useState('');
+  if (tone.state === 'answer_unavailable') return <small className="muted">Tone: no answer text</small>;
+  if (tone.state === 'alias_needed') return <small className="muted">Tone: add a brand alias to review</small>;
+  if (tone.state === 'not_mentioned') return <small className="muted">Tone: brand not mentioned</small>;
+
+  return (
+    <div className={styles.toneReview}>
+      {tone.state === 'reviewed' ? <>
+        <small>Manual tone: <strong>{toneLabels[tone.review.label]}</strong> · <bdi>{tone.review.brandAlias}</bdi></small>
+        <blockquote dir="auto">{tone.review.quote}</blockquote>
+      </> : <small className="muted">Tone: not reviewed</small>}
+      <details>
+        <summary>{tone.state === 'reviewed' ? 'Edit tone review' : 'Review answer tone'}</summary>
+        <form onSubmit={event => {
+          event.preventDefault();
+          const review = validateAiVisibilityToneReview(row.answer ?? '', label, quote, aliases);
+          if (!review) { setError('Choose a tone and paste an exact quote from the captured answer that names a tracked brand.'); return; }
+          onReview(review);
+          setError('');
+        }}>
+          <p className="muted">Copy a short passage that includes the brand name. Use Neutral for a factual mention without a clear opinion; use Mixed when the passage is both favorable and unfavorable.</p>
+          <details><summary>Show captured answer</summary><p className={styles.answer} dir="auto">{row.answer}</p></details>
+          <label>Manual tone <select value={label} onChange={event => setLabel(event.target.value)} required>
+            <option value="">Select a tone</option>
+            {AI_VISIBILITY_TONES.map(item => <option value={item} key={item}>{toneLabels[item]}</option>)}
+          </select></label>
+          <label>Exact supporting quote <textarea dir="auto" value={quote} onChange={event => setQuote(event.target.value)} rows={3} maxLength={600} required /></label>
+          <div className={styles.toneActions}>
+            <button className="btn" type="submit">Save tone review</button>
+            {tone.state === 'reviewed' && <button className="btn" type="button" onClick={() => { onReview(null); setLabel(''); setQuote(''); setError(''); }}>Remove review</button>}
+          </div>
+          {error && <p role="alert">{error}</p>}
+        </form>
+      </details>
+    </div>
+  );
+}
 
 export function VisibilityTracker() {
   const [observations, setObservations] = useState<AiVisibilityObservation[]>([]);
@@ -79,7 +127,15 @@ export function VisibilityTracker() {
     } catch { setMessage('Paste the raw JSON from the MCP Google AI Mode tool, not an AI summary.'); }
   }
 
-  const metrics = analyzeAiVisibility(observations, { siteDomain: siteDomain.trim(), brandAliases: split(brands), competitorDomains: split(competitors) });
+  const aliases = split(brands);
+  const metrics = analyzeAiVisibility(observations, { siteDomain: siteDomain.trim(), brandAliases: aliases, competitorDomains: split(competitors) });
+  const toneCounts = { positive: 0, neutral: 0, negative: 0, mixed: 0 };
+  let unreviewedTones = 0;
+  for (const row of metrics.observations) {
+    const tone = aiVisibilityToneStatus(row, aliases);
+    if (tone.state === 'reviewed') toneCounts[tone.review.label]++;
+    if (tone.state === 'not_reviewed') unreviewedTones++;
+  }
   return (
     <div className={`report-panel ${styles.tracker}`}>
       <section className="panel report-panel">
@@ -89,7 +145,7 @@ export function VisibilityTracker() {
           <label>Brand aliases <input value={brands} maxLength={500} placeholder="SiteRadar, Site Radar" onChange={e => setBrands(e.target.value)} /></label>
           <label>Competitor domains <input value={competitors} maxLength={500} placeholder="example.com, another.example" onChange={e => setCompetitors(e.target.value)} /></label>
         </div>
-        <p className="muted">The latest 60 entries live in this browser only. Don’t paste confidential prompts, answers or API keys. Mentions are exact brand-name matches, not sentiment.</p>
+        <p className="muted">The latest 60 entries live in this browser only. Don’t paste confidential prompts, answers or API keys. Mentions are exact brand-name matches. Tone reviews are manual, not AI-generated.</p>
       </section>
       <section className="panel report-panel">
         <h2>Coverage by engine</h2>
@@ -134,7 +190,7 @@ export function VisibilityTracker() {
             </div>
             <label>Query <input required maxLength={240} value={fields.query} onChange={e => setFields({ ...fields, query:e.target.value })} /></label>
             <label>Citation URLs (one per line)<textarea maxLength={24000} value={fields.citations} onChange={e => setFields({ ...fields, citations:e.target.value })} rows={4} /></label>
-            <label>Answer text (optional, for brand mentions)<textarea maxLength={12000} value={fields.answer} onChange={e => setFields({ ...fields, answer:e.target.value })} rows={4} /></label>
+            <label>Answer text (optional, for brand mentions and tone review)<textarea maxLength={12000} value={fields.answer} onChange={e => setFields({ ...fields, answer:e.target.value })} rows={4} /></label>
             <button className="btn" type="submit">Save observation</button>
           </form>
         </details>
@@ -142,9 +198,28 @@ export function VisibilityTracker() {
       </section>
       <section className="panel report-panel">
         <h2>Recent observations</h2>
-        <ul>{metrics.observations.map((row, index) => (
-          <li key={index}><strong>{AI_VISIBILITY_ENGINES[row.engine]}</strong> · <bdi>{row.query}</bdi> · {row.checkedAt.slice(0, 10)} · {row.source === 'manual' ? 'Manual capture' : 'MCP import'} · {row.status.replaceAll('_', ' ')}</li>
-        ))}</ul>
+        <div className={styles.toneOverview}>
+          <h3>Brand tone in saved answers</h3>
+          <p className="muted">Manual reviews with a quote, not a reputation score. Missing answers and answers that don’t name the brand are excluded.</p>
+          <ul className={styles.toneCounts} aria-label="Manual tone counts">
+            {AI_VISIBILITY_TONES.map(tone => <li key={tone}>{toneLabels[tone]}: <strong>{toneCounts[tone]}</strong></li>)}
+            <li>Not reviewed: <strong>{unreviewedTones}</strong></li>
+          </ul>
+        </div>
+        <ul className={styles.observations}>{metrics.observations.map(row => {
+          const key = aiVisibilityObservationKey(row);
+          return <li key={key}>
+            <div><strong>{AI_VISIBILITY_ENGINES[row.engine]}</strong> · <bdi>{row.query}</bdi> · {row.checkedAt.slice(0, 10)} · {row.source === 'manual' ? 'Manual capture' : 'MCP import'} · {row.status.replaceAll('_', ' ')}</div>
+            <AnswerToneReview row={row} aliases={aliases} onReview={review => {
+              setObservations(rows => rows.map(item => {
+                if (aiVisibilityObservationKey(item) !== key) return item;
+                const { toneReview: _, ...withoutReview } = item;
+                return review ? normalizeAiVisibilityObservation({ ...withoutReview, toneReview: review }) ?? withoutReview : withoutReview;
+              }));
+              setMessage(review ? 'Manual tone review saved on this device.' : 'Tone review removed.');
+            }} />
+          </li>;
+        })}</ul>
         {observations.length > 0 && <button type="button" className="btn" onClick={() => {
           if (window.confirm('Delete the AI visibility observations saved in this browser?')) {
             setObservations([]);

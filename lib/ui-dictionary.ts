@@ -128,6 +128,8 @@ export const arabic: Record<string, string> = {
   "Review cue for queries with at least 100 impressions and CTR below 2%.": "إشارة للمراجعة للاستعلامات ذات ١٠٠ ظهور على الأقل ومعدل نقر أقل من ٢٪.",
   "No qualifying pages in the returned rows.": "لا توجد صفحات مطابقة في البيانات المعادة.",
   "No qualifying queries in the returned rows.": "لا توجد استعلامات مطابقة في البيانات المعادة.",
+  "Search backlinks": "ابحث في الروابط الخلفية",
+  "No backlink observations match these filters.": "لا توجد مشاهدات تطابق الفلاتر.",
   "SiteRadar backlink index": "فهرس الروابط الخلفية في SiteRadar",
   "Links observed in public pages from scans that opted in. Coverage depends on which sources were scanned again.": "روابط رُصدت في صفحات عامة من فحوص وافقت على المساهمة. تعتمد التغطية على المصادر التي أُعيد فحصها.",
   "The backlink index is unavailable.": "فهرس الروابط الخلفية غير متاح.",

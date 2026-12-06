@@ -27,8 +27,15 @@ type IndexReport = {
 };
 
 export function PublicBacklinkIndex({ projectId, competitors = "" }: { projectId: string; competitors?: string }) {
-  const [report, setReport] = useState<IndexReport>();
-  const [unavailable, setUnavailable] = useState(false);
+  const requestKey = JSON.stringify([projectId, competitors]);
+  const [result, setResult] = useState<{key:string; data?:IndexReport; unavailable?:boolean}>();
+  const [filter,setFilter] = useState({text:"", status:"all"});
+  const visibleResult = result?.key === requestKey ? result : undefined;
+  const report = visibleResult?.data;
+  const unavailable = visibleResult?.unavailable;
+  const query=filter.text.trim().toLowerCase();
+  const filtered=report?.links.filter(link=>(filter.status==="all" || (filter.status==="missing" ? !!link.lostAt : !link.lostAt)) &&
+    (!query || [link.source,link.target,link.anchor].some(value=>value.toLowerCase().includes(query)))) ?? [];
 
   useEffect(() => {
     const controller = new AbortController();
@@ -39,10 +46,10 @@ export function PublicBacklinkIndex({ projectId, competitors = "" }: { projectId
     }).then(async response => {
       if (!response.ok) throw new Error();
       const result = await response.json() as { data: IndexReport };
-      if (!controller.signal.aborted) setReport(result.data);
-    }).catch(() => { if (!controller.signal.aborted) setUnavailable(true); });
+      if (!controller.signal.aborted) setResult({key:requestKey,data:result.data});
+    }).catch(() => { if (!controller.signal.aborted) setResult({key:requestKey,unavailable:true}); });
     return () => controller.abort();
-  }, [projectId, competitors]);
+  }, [projectId, competitors, requestKey]);
 
   return (
     <section className="panel report-panel">
@@ -60,10 +67,19 @@ export function PublicBacklinkIndex({ projectId, competitors = "" }: { projectId
             {report.summary.referringDomains} <UiText text="Referring domains" /> ·{" "}
             {report.summary.lost} <UiText text="Links absent on a later scan" />
           </p>
-          {report.links.length ? <div className="table-scroll">
+          {report.links.length > 0 && <div className="filters">
+            <label><UiText text="Search backlinks" /> <input type="search" value={filter.text} maxLength={256} onChange={e=>setFilter({...filter,text:e.target.value})} /></label>
+            <label><UiText text="Status" /> <select value={filter.status} onChange={e=>setFilter({...filter,status:e.target.value})}>
+              <option value="all"><UiText text="All" /></option>
+              <option value="active"><UiText text="Last observed" /></option>
+              <option value="missing"><UiText text="Absent on a later scan" /></option>
+            </select></label>
+            <span role="status"><bdi>{filtered.length} / {report.links.length}</bdi></span>
+          </div>}
+          {filtered.length ? <div className="table-scroll">
             <table>
               <thead><tr>{["Source URL", "Target URL", "Anchor text", "Link attributes", "First seen", "Last seen", "Status"].map(label => <th scope="col" key={label}><UiText text={label} /></th>)}</tr></thead>
-              <tbody>{report.links.map(link => (
+              <tbody>{filtered.map(link => (
                 <tr key={link.source + "|" + link.target}>
                   <td className="wrap-anywhere"><bdi>{link.source}</bdi></td>
                   <td className="wrap-anywhere"><bdi>{link.target}</bdi></td>
@@ -75,7 +91,7 @@ export function PublicBacklinkIndex({ projectId, competitors = "" }: { projectId
                 </tr>
               ))}</tbody>
             </table>
-          </div> : <p><UiText text="No backlinks to this project have been observed in the index." /></p>}
+          </div> : <p><UiText text={report.links.length ? "No backlink observations match these filters." : "No backlinks to this project have been observed in the index."} /></p>}
           {report.archive && <ArchiveBacklinks archive={report.archive} />}
           {Boolean(report.archiveCompetitors?.length) && (
             <>

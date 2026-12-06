@@ -2,6 +2,7 @@
 
 import Script from "next/script";
 import { useCallback, useEffect, useState } from "react";
+import { ContentDecayPanel, type ContentDecayData } from "./content-decay-panel";
 import { ReportDisclosure } from "./report-disclosure";
 import { searchConsolePrompt, storePromptGoogleEvidence } from "@/lib/search-console-prompt";
 import type { SearchRow } from "@/lib/diagnosis/decline";
@@ -77,6 +78,7 @@ export function BrowserSearchConsole({ projectUrl, audit }: { projectUrl?: strin
   const [site, setSite] = useState("");
   const [result, setResult] = useState<Snapshot>();
   const [error, setError] = useState("");
+  const [decay, setDecay] = useState<ContentDecayData>();
   const [brief, setBrief] = useState<string | null>();
   const [cached, setCached] = useState(false);
   const [remember, setRemember] = useState(false);
@@ -150,7 +152,7 @@ export function BrowserSearchConsole({ projectUrl, audit }: { projectUrl?: strin
   function connect() {
     const google = (window as Window & { google?: Identity }).google;
     if (!google) return;
-    setError(""); setBusy(true); setToken(""); setProperties([]); setSite(""); setInspection(undefined);
+    setError(""); setBusy(true); setToken(""); setProperties([]); setSite(""); setInspection(undefined); setDecay(undefined);
     const fail = (message: string) => { setError(message); setBusy(false); };
     try {
       google.accounts.oauth2.initTokenClient({
@@ -179,7 +181,8 @@ export function BrowserSearchConsole({ projectUrl, audit }: { projectUrl?: strin
 
   const report = useCallback(async (signal: AbortSignal) => {
     setBusy(true); setError("");
-    const date = (offset: number) => new Intl.DateTimeFormat("sv-SE", {timeZone: "America/Los_Angeles", year: "numeric", month: "2-digit", day: "2-digit"}).format(new Date(Date.now() - offset * day));
+    const fetchedAt = Date.now();
+    const date = (offset: number) => new Intl.DateTimeFormat("sv-SE", {timeZone: "America/Los_Angeles", year: "numeric", month: "2-digit", day: "2-digit"}).format(new Date(fetchedAt - offset * day));
     const start = date(28), end = date(1);
     try {
       const endpoint = `${api}/${encodeURIComponent(site)}/searchAnalytics/query`;
@@ -193,13 +196,21 @@ export function BrowserSearchConsole({ projectUrl, audit }: { projectUrl?: strin
       setResult(snapshot); setCached(false); setBrief(undefined);
       if (remember && cacheKey) try { localStorage.setItem(cacheKey, JSON.stringify(snapshot)); } catch { setError("Browser storage is unavailable; the fresh report was not saved."); }
       if (projectUrl) {
+        const topRows = 50;
+        const previousStart = date(56), previousEnd = date(29);
         const queryPages = (startDate: string, endDate: string) => readGoogle<{ rows?: PageRow[] }>(
           `${api}/${encodeURIComponent(site)}/searchAnalytics/query`, token,
-          { startDate, endDate, dimensions: ["page"], type: "web", dataState: "final", rowLimit: 50 });
-        const [now, before] = await Promise.all([queryPages(start, end), queryPages(date(56), date(29))]);
-        const byPage = new Map((before.rows ?? []).map(row => [row.keys[0], row]));
-        const rows: SearchRow[] = (now.rows ?? []).map(row => ({ key: row.keys[0], current: row, previous: byPage.get(row.keys[0]) ?? null }));
-        if (!signal.aborted) setBrief(searchConsolePrompt(rows, projectUrl, `${start} – ${end}`, `${date(56)} – ${date(29)}`));
+          { startDate, endDate, dimensions: ["page"], type: "web", dataState: "final", rowLimit: topRows });
+        const [now, before] = await Promise.all([queryPages(start, end), queryPages(previousStart, previousEnd)]);
+        const currentRows = new Map((now.rows ?? []).map(row => [row.keys[0], row]));
+        const previousRows = new Map((before.rows ?? []).map(row => [row.keys[0], row]));
+        const rows: SearchRow[] = [...new Set([...currentRows.keys(), ...previousRows.keys()])]
+          .map(key => ({ key, current: currentRows.get(key) ?? null, previous: previousRows.get(key) ?? null }));
+        if (!signal.aborted) {
+          setDecay({ propertyId: site, periods: { current: { startDate: start, endDate: end },
+            previous: { startDate: previousStart, endDate: previousEnd } }, topRows, pages: rows });
+          setBrief(searchConsolePrompt(rows, projectUrl, `${start} – ${end}`, `${previousStart} – ${previousEnd}`));
+        }
       }
     } catch (e) { if (!signal.aborted) setError(e instanceof Error ? e.message : "Could not load the report."); }
     finally { if (!signal.aborted) setBusy(false); }
@@ -235,7 +246,7 @@ export function BrowserSearchConsole({ projectUrl, audit }: { projectUrl?: strin
     {busy && <p role="status">Waiting for Google…</p>}
     {error && <p role="alert">{error}</p>}
     {token && !properties.length && <p>This Google account has no verified Search Console properties available.</p>}
-    {!!properties.length && <><label>Search Console property <select className="btn" disabled={busy || inspecting || !token} value={site} onChange={e => {if (audit) storePromptGoogleEvidence(audit.id, {metrics: null, declines: null, indexing: null}); setSite(e.target.value); rememberProperty(e.target.value); setResult(undefined); setBrief(undefined); setInspection(undefined);}}>
+    {!!properties.length && <><label>Search Console property <select className="btn" disabled={busy || inspecting || !token} value={site} onChange={e => {if (audit) storePromptGoogleEvidence(audit.id, {metrics: null, declines: null, indexing: null}); setSite(e.target.value); rememberProperty(e.target.value); setResult(undefined); setBrief(undefined); setInspection(undefined); setDecay(undefined);}}>
       {properties.map(p => <option key={p.siteUrl} value={p.siteUrl}>{p.siteUrl}</option>)}
     </select></label></>}
     {result && (!site || result.property === site) && <div className="grid gap-3">
@@ -246,7 +257,7 @@ export function BrowserSearchConsole({ projectUrl, audit }: { projectUrl?: strin
       </div> : <p>Google returned no finalized data for this period.</p>}
       <DailySearchChart snapshot={result} />
     </div>}
-    {brief === null && <p>No comparable page in the returned sample showed fewer clicks for this project.</p>}
+    {decay && decay.propertyId === site && <ContentDecayPanel report={decay} projectUrl={projectUrl} />}
     {audit && token && eligible.length > 0 && <div><button className="btn" type="button" disabled={inspecting} onClick={() => void inspectPages()}>
       {inspecting ? "Inspecting Google index…" : `Check indexing · ${Math.min(10, eligible.length)} pages`}
     </button></div>}

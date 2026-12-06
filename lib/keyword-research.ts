@@ -298,3 +298,31 @@ export function buildKeywordResearch(audit?: Audit | null, metrics: readonly Key
 
   return { rows, topics, overlaps };
 }
+
+export type KeywordMetricSort = "keyword" | "monthlyVolume" | "cpc" | "difficulty";
+type KeywordResearchRow = ReturnType<typeof buildKeywordResearch>["rows"][number];
+
+export function compareKeywordMetrics(rows: readonly KeywordResearchRow[], sourceMarket: string, sort: KeywordMetricSort) {
+  const keyOf = (m: KeywordMetrics) => m.market && m.source ? JSON.stringify([m.market.toLowerCase(),m.source.toLowerCase()]) : "";
+  const groups = new Map<string,{key:string; market:string; source:string}>();
+  for (const row of rows) {
+    if (!row.metrics) continue;
+    const key=keyOf(row.metrics);
+    if (key && !groups.has(key)) groups.set(key,{key,market:row.metrics.market,source:row.metrics.source});
+  }
+  const selected=groups.has(sourceMarket)?sourceMarket:"";
+  const filtered=rows.filter(row=>!selected || (row.metrics && keyOf(row.metrics)===selected));
+  const currencies=new Set(filtered.flatMap(row=>row.metrics?.cpc != null ? [row.metrics.currency] : []));
+  const comparableCpc=currencies.size===1&&!currencies.has("");
+  const effectiveSort=selected && (sort!=="cpc" || comparableCpc) ? sort:"keyword";
+  const sorted=[...filtered].sort((a,b)=>{
+    if(effectiveSort==="keyword")return compareText(a.key,b.key);
+    const left=a.metrics?.[effectiveSort],right=b.metrics?.[effectiveSort];
+    if(left==null&&right==null)return compareText(a.key,b.key);
+    if(left==null)return 1;
+    if(right==null)return -1;
+    const difference=left-right;
+    return (effectiveSort==="difficulty"?difference:-difference)||compareText(a.key,b.key);
+  });
+  return {rows:sorted,groups:[...groups.values()],selected,effectiveSort,comparableCpc};
+}

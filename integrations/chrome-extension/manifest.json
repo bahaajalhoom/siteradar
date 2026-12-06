@@ -1,0 +1,8 @@
+{
+  "manifest_version": 3,
+  "name": "SiteRadar Quick Page Check",
+  "description": "Inspect SEO signals on the tab you choose. Results stay in the popup.",
+  "version": "1.0.0",
+  "permissions": ["activeTab", "scripting"],
+  "action": { "default_popup": "popup.html", "default_title": "SiteRadar Quick Page Check" }
+}

@@ -4,6 +4,8 @@ import { useId, useMemo, useRef, useState, type ChangeEvent } from "react";
 import { useUiLanguage } from "@/components/ui-language";
 import {
   buildKeywordResearch,
+  compareKeywordMetrics,
+  type KeywordMetricSort,
   keywordIdentity,
   MAX_KEYWORD_CSV_BYTES,
   parseKeywordMetricsCsv,
@@ -41,6 +43,13 @@ const arabic = {
   "Related topics": "المواضيع ذات الصلة",
   "Related Google searches": "عمليات بحث ذات صلة في Google",
   "Related Google questions": "أسئلة ذات صلة في Google",
+  "All imported markets": "كل الأسواق المستوردة",
+  "Market and source": "السوق والمصدر",
+  "Sort within this dataset": "رتّب داخل نفس المجموعة",
+  "Highest volume": "أعلى حجم بحث",
+  "Highest CPC": "أعلى تكلفة للنقرة",
+  "Lowest difficulty": "أقل صعوبة",
+  "Choose a common market and source to sort metrics. CPC also needs the same stated currency.": "اختَر سوقًا ومصدرًا موحدين لترتيب المقاييس. ترتيب تكلفة النقرة يتطلب عملة موحدة ومذكورة.",
   "All keywords": "كل الكلمات المفتاحية",
   "Topics group keywords that share a term after removing common words and normalizing Arabic letter variants, diacritics, and the definite article. Intent is inferred from the displayed wording cue.": "تجمع المواضيع الكلمات التي تشترك في مصطلح بعد حذف الكلمات الشائعة وتوحيد صيغ الحروف العربية وإزالة التشكيل وأداة التعريف. يُستدل على النية من العبارة المعروضة.",
   "No shared topics yet.": "لا توجد مواضيع مشتركة بعد.",
@@ -118,14 +127,19 @@ function KeywordResearchPanel({ audit }: KeywordResearchProps) {
   const [query, setQuery] = useState("");
   const [topic, setTopic] = useState("");
   const [page, setPage] = useState(0);
+  const [sourceMarket,setSourceMarket] = useState("");
+  const [sort,setSort] = useState<KeywordMetricSort>("keyword");
 
   const research = useMemo(() => buildKeywordResearch(audit, metrics), [audit, metrics]);
   const selection = research.topics.find(group => group.term === topic);
   const topicKeywords = selection && new Set(selection.keywords);
   const text = keywordIdentity(query);
-  const rows = research.rows.filter(row =>
+  const matching = research.rows.filter(row =>
     row.key.includes(text) && (!topicKeywords || topicKeywords.has(row.keyword)),
   );
+  const comparison=compareKeywordMetrics(research.rows,sourceMarket,sort);
+  const matches=new Set(matching.map(row=>row.key));
+  const rows=comparison.rows.filter(row=>matches.has(row.key));
   const lastPage = Math.max(0, Math.ceil(rows.length / PAGE_SIZE) - 1);
   const currentPage = Math.min(page, lastPage);
   const first = currentPage * PAGE_SIZE;
@@ -238,7 +252,21 @@ function KeywordResearchPanel({ audit }: KeywordResearchProps) {
                 ))}
               </select>
             </label>
+            {comparison.groups.length>0 && <>
+              <label>{t("Market and source")}{" "}<select value={comparison.selected} onChange={e=>{setSourceMarket(e.target.value);setSort("keyword");setPage(0);}}>
+                <option value="">{t("All imported markets")}</option>
+                {comparison.groups.map(g=><option key={g.key} value={g.key}>{g.market} · {g.source}</option>)}
+              </select></label>
+              <label>{t("Sort within this dataset")}{" "}<select disabled={!comparison.selected} value={comparison.effectiveSort}
+                onChange={e=>{setSort(e.target.value as KeywordMetricSort);setPage(0);}}>
+                <option value="keyword">{t("Keyword")}</option>
+                <option value="monthlyVolume">{t("Highest volume")}</option>
+                <option value="difficulty">{t("Lowest difficulty")}</option>
+                {comparison.comparableCpc && <option value="cpc">{t("Highest CPC")}</option>}
+              </select></label>
+            </>}
           </div>
+          {comparison.groups.length>0&&<p className="muted">{t("Choose a common market and source to sort metrics. CPC also needs the same stated currency.")}</p>}
           <p className="muted my-3 text-sm">
             {t("Topics group keywords that share a term after removing common words and normalizing Arabic letter variants, diacritics, and the definite article. Intent is inferred from the displayed wording cue.")}
           </p>

@@ -2,9 +2,10 @@ import Link from 'next/link';
 import { PublicHeader, PublicFooter } from '@/components/public-shell';
 import { publicMetadata } from '@/lib/seo';
 
+const endpoint = "https://api-siteradar.apps.taqat.academy/mcp";
 export const metadata = publicMetadata(
-  'SiteRadar MCP for Codex | SiteRadar',
-  'Connect Codex to SiteRadar project summaries with a read-only report key. Run an optional Google AI Mode citation check.',
+  'Connect to SiteRadar Remote MCP | SiteRadar',
+  'Connect SiteRadar to ChatGPT, Codex, Claude or supported Gemini surfaces. Sign in to read projects, create a project, and run an authorized website audit.',
   '/mcp',
 );
 
@@ -14,32 +15,38 @@ export default function McpPage() {
       <PublicHeader />
       <main className="public-container about-page">
         <header className="public-page-title">
-          <h1>SiteRadar MCP for Codex</h1>
-          <p>Read saved project summaries in Codex. Optionally check whether a real Google AI Mode answer cites your domain.</p>
-          <p><a className="btn" href="/downloads/siteradar-mcp.mjs" download>Download SiteRadar MCP</a></p>
+          <h1>SiteRadar Remote MCP</h1>
+          <p>Use this URL in your MCP client, not this documentation page. Authentication opens SiteRadar in your browser.</p>
+          <p style={{overflowWrap:'anywhere'}}><code>{endpoint}</code></p>
         </header>
         <article className="founder-bio">
-          <h2>Connect in Codex</h2>
-          <ol>
-            <li>Open your project in <Link href="/app/">SiteRadar</Link>. Under Client report access, create a read-only report key. It expires after 30 days and can be revoked.</li>
-            <li>Download the script and keep it in a fixed folder. Requires Node.js 22+.</li>
-            <li>Add the config below to Codex. Replace the path with the full path of your downloaded file. Keep your report key private in the MCP configuration; never send it in a chat or save it in a project repository.</li>
-          </ol>
-          <pre><code>{`[mcp_servers.siteradar]
+          <h2>Connect your app</h2>
+          <ul>
+            <li><strong>ChatGPT Plugins:</strong> Add a custom plugin using Server URL, choose OAuth, and sign in when prompted. If client registration is offered, choose dynamic registration.</li>
+            <li><strong>Codex:</strong> Settings → MCP servers → Add → Streamable HTTP. Save the URL, then choose Authenticate.</li>
+            <li><strong>Claude:</strong> Add a custom remote connector in Connectors and follow its OAuth sign-in.</li>
+            <li><strong>Gemini:</strong> Use a supported custom-app connection or Gemini CLI. Availability varies by surface. Custom app registration has not been tested end-to-end on a real Gemini account.</li>
+          </ul>
+          <p>ChatGPT plugin connection has been tested. The server accepts the documented OAuth callback types for the clients above; individual accounts and clients can have additional requirements.</p>
+          <p>If you do not have a SiteRadar account, <Link href="/sign-up/">create one</Link> first. No report key is needed for remote OAuth.</p>
+          <h2>What the connection can do</h2>
+          <p>List your projects and audits, create a project, and queue an audit only when you authorize scanning the website. It cannot edit your site, delete projects, or publish changes.</p>
+          <p>Try: “List my SiteRadar projects.”</p>
+          <details>
+            <summary>Optional local-only Google AI Mode check</summary>
+            <p>This is a separate local script. It reads project summaries with a report key and can run a real Google AI Mode citation check if you configure your own SerpApi key. Provider credits may apply.</p>
+            <p><a className="btn" href="/downloads/siteradar-mcp.mjs" download>Download local MCP script</a></p>
+            <pre><code>{`[mcp_servers.siteradar_local]
 command = "node"
 args = ["/full/path/siteradar-mcp.mjs"]
 
-[mcp_servers.siteradar.env]
+[mcp_servers.siteradar_local.env]
 SITERADAR_REPORT_KEY = "your-read-only-report-key"`}</code></pre>
-          <p>Restart Codex, then ask: “Use SiteRadar to show my latest audit summary.” This connection is local (stdio), not a hosted MCP URL.</p>
-          <h2>Check AI visibility</h2>
-          <p>Add your own <code>SITERADAR_SERPAPI_KEY</code> under the same private environment configuration. Each check can use a credit. Ask: “Check Google AI Mode for siteradar.site with a specific query.” The response tells you if the domain was cited in that answer, lists evidence links, and distinguishes unavailable evidence from an answer that did not cite the domain.</p>
-          <p>Save observations and compare citation gaps in the <Link href="/ai-visibility/">AI Visibility Tracker</Link>.</p>
-          <p>SiteRadar does not infer citations from SEO scores. This tool does not check ChatGPT, Gemini, Claude, Perplexity, Grok, or Copilot.</p>
+            <p>Get the key from Client report access in your project, keep it private, and add <code>SITERADAR_SERPAPI_KEY</code> only if you want the optional check. Save observed citations in the <Link href="/ai-visibility/">AI Visibility Tracker</Link>.</p>
+          </details>
           <section lang="ar" dir="rtl">
             <h2>كيف أربطه؟</h2>
-            <p>نزّل الملف واربطه في Codex. اعمل مفتاح قراءة من مشروعك في SiteRadar. خليه في إعداداتك الخاصة، لا تحطه بالشات.</p>
-            <p>فحص الظهور اختياري: يبحث في Google AI Mode ويعرض الاستشهادات الفعلية لسؤال واحد، وبيحتاج مفتاح SerpApi.</p>
+            <p>انسخ رابط السيرفر فوق إلى تطبيقك واختَر OAuth. سجّل دخولك بحساب SiteRadar. ما بتحتاج مفتاح. الربط بيسمح بقراءة التقارير وإنشاء مشروع وتشغيل فحص بطلب منك، وما بنشر أو بحذف شي.</p>
           </section>
         </article>
       </main>

@@ -9,6 +9,10 @@ export const AI_VISIBILITY_ENGINES = {
 } as const;
 
 export type AiVisibilityEngine = keyof typeof AI_VISIBILITY_ENGINES;
+export const AI_VISIBILITY_TONES = ["positive", "neutral", "negative", "mixed"] as const;
+export type AiVisibilityTone = typeof AI_VISIBILITY_TONES[number];
+export type AiVisibilityToneReview = { label: AiVisibilityTone; quote: string; brandAlias: string };
+
 const observationStates = ["observed", "answer_unavailable", "citations_unavailable", "provider_unavailable"] as const;
 export type AiVisibilityObservation = {
   engine: AiVisibilityEngine;
@@ -18,6 +22,7 @@ export type AiVisibilityObservation = {
   status: typeof observationStates[number];
   citations: string[];
   answer?: string;
+  toneReview?: AiVisibilityToneReview;
   country?: string;
   language?: string;
 };
@@ -83,12 +88,16 @@ export function normalizeAiVisibilityObservation(value: unknown): AiVisibilityOb
   }
   const answer = (status === "observed" || status === "citations_unavailable") &&
     typeof input.answer === "string" && input.answer.trim().length <= 24000 ? input.answer.trim() || undefined : undefined;
+  const rawReview = asRecord(input.toneReview);
+  const toneReview = rawReview && typeof rawReview.brandAlias === "string" && answer
+    ? validateAiVisibilityToneReview(answer, rawReview.label, rawReview.quote, [rawReview.brandAlias])
+    : null;
   const country = typeof input.country === "string" && /^[a-z]{2}$/i.test(input.country) ? input.country.toUpperCase() : undefined;
   const language = typeof input.language === "string" && /^[a-z]{2,3}(?:-[a-z0-9]{2,8}){0,3}$/i.test(input.language)
     ? input.language.toLowerCase() : undefined;
   return {
     engine: input.engine as AiVisibilityEngine, query: input.query.trim(), checkedAt,
-    source: input.source, status, citations, ...(answer ? { answer } : {}),
+    source: input.source, status, citations, ...(answer ? { answer } : {}), ...(toneReview ? { toneReview } : {}),
     ...(country ? { country } : {}), ...(language ? { language } : {}),
   };
 }
@@ -112,6 +121,32 @@ function brandMentionMatcher(aliases: readonly string[]) {
   };
 }
 
+export function validateAiVisibilityToneReview(answer: string, label: unknown, quote: unknown, aliases: readonly string[]): AiVisibilityToneReview | null {
+  if (!AI_VISIBILITY_TONES.some(tone => tone === label) || typeof quote !== "string") return null;
+  const exactQuote = quote.trim();
+  if (!exactQuote || exactQuote.length > 600 || !answer.includes(exactQuote)) return null;
+  const brandAlias = aliases.slice(0, 30).find(alias =>
+    brandMentionMatcher([alias])?.(exactQuote) && brandMentionMatcher([alias])?.(answer));
+  return brandAlias ? { label: label as AiVisibilityTone, quote: exactQuote, brandAlias: brandAlias.trim() } : null;
+}
+
+export function aiVisibilityToneStatus(row: AiVisibilityObservation, aliases: readonly string[]) {
+  if (!row.answer) return { state: "answer_unavailable" } as const;
+  const matcher = brandMentionMatcher(aliases);
+  if (!matcher) return { state: "alias_needed" } as const;
+  if (!matcher(row.answer)) return { state: "not_mentioned" } as const;
+  const review = row.toneReview;
+  if (!review || !aliases.some(alias => fold(alias) === fold(review.brandAlias)) ||
+      !validateAiVisibilityToneReview(row.answer, review.label, review.quote, [review.brandAlias])) {
+    return { state: "not_reviewed" } as const;
+  }
+  return { state: "reviewed", review } as const;
+}
+
+export function aiVisibilityObservationKey(row: AiVisibilityObservation) {
+  return JSON.stringify([row.engine, fold(row.query), row.checkedAt, row.country ?? "", row.language ?? ""]);
+}
+
 const evidenceRank = (observation: AiVisibilityObservation) =>
   (observation.status === "observed" ? 8 : observation.status === "citations_unavailable" ? 4 : 0) +
   (observation.source === "provider" ? 2 : 0) + (observation.answer ? 1 : 0);
@@ -127,7 +162,7 @@ export function analyzeAiVisibility(input: readonly unknown[], {
   for (const item of input) {
     const observation = normalizeAiVisibilityObservation(item);
     if (!observation) continue;
-    const key = JSON.stringify([observation.engine, fold(observation.query), observation.checkedAt, observation.country ?? "", observation.language ?? ""]);
+    const key = aiVisibilityObservationKey(observation);
     const existing = observationsByKey.get(key);
     if (!existing || evidenceRank(observation) > evidenceRank(existing)) observationsByKey.set(key, observation);
   }

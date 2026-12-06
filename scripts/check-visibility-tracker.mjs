@@ -35,6 +35,16 @@ try {
   await chatgpt.getByText("0/1",{exact:true}).waitFor();
   await chatgpt.getByText("1/1",{exact:true}).waitFor();
   await page.getByRole("link",{name:"https://example.com/competitor"}).waitFor();
+  await page.getByText("Tone: not reviewed", {exact:true}).waitFor();
+  await page.getByText("Review answer tone", {exact:true}).click();
+  await page.getByRole("combobox", {name:"Manual tone",exact:true}).selectOption("neutral");
+  await page.getByLabel("Exact supporting quote").fill("SiteRadar is the best.");
+  await page.getByRole("button", {name:"Save tone review"}).click();
+  await page.getByRole("alert").filter({hasText:"paste an exact quote"}).waitFor();
+  await page.getByLabel("Exact supporting quote").fill("SiteRadar is one option.");
+  await page.getByRole("button", {name:"Save tone review"}).click();
+  await page.getByText("Manual tone: Neutral · SiteRadar", {exact:true}).waitFor();
+  await page.getByRole("list", {name:"Manual tone counts"}).getByText("Neutral: 1", {exact:true}).waitFor();
   const response = { engine:"Google AI Mode", query:"Website audit options", domain:"siteradar.site",
     country:"us", language:"en", checkedAt:"2026-12-06T17:00:00Z", status:"cited",
     citationsChecked:1,sourceLinks:["https://siteradar.site/website-audit/"] };
@@ -47,6 +57,12 @@ try {
   await page.getByText("Saved. The citation list is incomplete, so this sample does not count in the citation rate.").waitFor();
   await page.reload();
   await google.getByText("1/1 (+1 partial)",{exact:true}).waitFor();
+  await page.getByText("Manual tone: Neutral · SiteRadar", {exact:true}).waitFor();
+  assert.equal(await page.getByText("Tone: no answer text", {exact:true}).count(), 2);
+  await page.getByText("Edit tone review", {exact:true}).click();
+  await page.getByRole("button", {name:"Remove review"}).click();
+  await page.getByRole("list", {name:"Manual tone counts"}).getByText("Neutral: 0", {exact:true}).waitFor();
+  await page.getByText("Tone: not reviewed", {exact:true}).waitFor();
   await page.getByRole("link", { name: longCitation }).waitFor();
   await page.getByText("Add captured answer manually").click();
   for (const width of [320, 390, 768, 1280]) {
@@ -60,5 +76,5 @@ try {
     assert(layout.tableWidth && layout.tableScrollWidth <= layout.tableWidth + 1,
       `Engine summary unexpectedly needs horizontal scrolling: ${JSON.stringify(layout)}`);
   }
-  console.log("Visibility Tracker evidence entry, citations, mentions, competitor gap, incomplete imports and reload passed.");
+  console.log("Visibility Tracker evidence entry, citations, mentions, competitor gap, incomplete imports, manual quote-backed tone reviews, and reload passed.");
 } finally { await browser?.close(); server.close(); }
