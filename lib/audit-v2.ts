@@ -93,12 +93,12 @@ function affected(check: AuditV2Check, urls: Set<string>) {
   return {eligible, urls: new Set(check.affectedUrls.filter(url => eligible.has(url)))};
 }
 
-export function scoreAuditV2({checks, sampleUrls, siteCoverage, lab, performanceEligible}: {
-  checks: AuditV2Check[]; sampleUrls:string[]; siteCoverage:number|null; lab?:number; performanceEligible?:number;
-}): Pick<AuditV2Report,"overall"|"categories"> {
+type ScoringInputs = {checks: AuditV2Check[]; sampleUrls:string[]; siteCoverage:number|null; lab?:number; performanceEligible?:number};
+
+function calculateAuditV2({checks, sampleUrls, siteCoverage, lab, performanceEligible}: ScoringInputs) {
   const sample = new Set(sampleUrls);
   const deduped = consolidateAuditV2Checks(checks);
-  const rootCauses = new Map<string,{check:AuditV2Check; penalty:number}>();
+  const rootCauses = new Map<string,{check:AuditV2Check; penalty:number; affectedPages:number; eligiblePages:number}>();
   for (const check of deduped.filter(isIssue)) {
     if (check.category === "performance") continue;
     const group = check.rootCauseGroup ?? check.dedupeKey;
@@ -107,7 +107,7 @@ export function scoreAuditV2({checks, sampleUrls, siteCoverage, lab, performance
     const penalty = severityPoints[check.severity] * scope * check.confidence;
     const key = JSON.stringify([check.category === "aio" ? "aio" : "core", group]);
     const existing = rootCauses.get(key);
-    if (penalty > (existing?.penalty ?? 0)) rootCauses.set(key, {check, penalty});
+    if (penalty > (existing?.penalty ?? 0)) rootCauses.set(key, {check, penalty, affectedPages:pages.urls.size, eligiblePages:pages.eligible.size});
   }
   const categories = (Object.keys(weights) as AuditV2Category[]).map((category): AuditV2Report["categories"][number] => {
     const relevant = deduped.filter(check => check.category === category);
@@ -137,6 +137,26 @@ export function scoreAuditV2({checks, sampleUrls, siteCoverage, lab, performance
   const score = availableWeight < 50 ? null : Math.round(
     core.reduce((sum,entry) => sum + entry.score! * weights[entry.category],0) / availableWeight * 100
   ) / 100;
-  return {categories, overall:{score, availableWeight,
-    state: score === null ? "insufficient" : availableWeight < 100 || core.some(entry => entry.state !== "measured") ? "provisional" : "measured"}};
+  const state: ScoreState = score === null ? "insufficient" :
+    availableWeight < 100 || core.some(entry => entry.state !== "measured") ? "provisional" : "measured";
+  return {categories, overall:{score, availableWeight, state}, rootCauses};
 }
+
+export function scoreAuditV2(inputs: ScoringInputs): Pick<AuditV2Report,"overall"|"categories"> {
+  const {categories, overall} = calculateAuditV2(inputs);
+  return {categories, overall};
+}
+
+/** Do not attribute deductions when the saved inputs do not reproduce the saved result. */
+export function explainAuditV2Score(report: AuditV2Report) {
+  if (report.ruleVersion !== auditV2RuleVersion || !report.scoringInputs) return null;
+  const replay = calculateAuditV2({...report.scoringInputs, checks:report.checks});
+  if (replay.overall.score !== report.overall.score || replay.overall.availableWeight !== report.overall.availableWeight ||
+      replay.overall.state !== report.overall.state || replay.categories.length !== report.categories.length ||
+      !replay.categories.every(computed => report.categories.some(saved => saved.category === computed.category &&
+        saved.score === computed.score && saved.state === computed.state && saved.impactingIssues === computed.impactingIssues))) return null;
+  const scored = new Set(report.categories.filter(item => item.score !== null).map(item => item.category));
+  return [...replay.rootCauses.values()].filter(item => scored.has(item.check.category)).sort((a,b) => b.penalty - a.penalty);
+}
+
+export type AuditV2ScoreDeduction = NonNullable<ReturnType<typeof explainAuditV2Score>>[number];

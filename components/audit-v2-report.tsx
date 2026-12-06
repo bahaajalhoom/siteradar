@@ -1,11 +1,11 @@
 "use client";
 
-import { useId, useState, type ReactNode } from 'react';
+import { useId, useMemo, useState, type ReactNode } from 'react';
 import { ArrowUpRight, ChartBar, Code, Crosshair, Gauge, Globe, ListChecks, MagnifyingGlass, TextAa } from '@phosphor-icons/react';
 import styles from '@/app/audit-v2.module.css';
 import { useUiLanguage } from '@/components/ui-language';
 import { compareAuditV2Scores } from '@/lib/audit-v2-comparison';
-import type { AuditV2Category, AuditV2Check, AuditV2Report } from '@/lib/audit-v2';
+import { explainAuditV2Score, type AuditV2Category, type AuditV2Check, type AuditV2Report, type AuditV2ScoreDeduction } from '@/lib/audit-v2';
 
 type Copy = readonly [english: string, arabic: string];
 type Localize = (copy: Copy) => string;
@@ -145,8 +145,13 @@ function Score({ value, format }: { value: number; format: FormatNumber }) {
   return <bdi className={styles.score}>{format(value)} <small>/ {format(100)}</small></bdi>;
 }
 
-function CategoryCard({ entry, format }: {
+function deductionLabel(penalty: number, number: FormatNumber, l: Localize) {
+  return penalty < 0.01 ? l(['Less than 0.01 pts', 'أقل من ٠٫٠١ نقطة']) : l([`−${number(penalty)} pts`, `−${number(penalty)} نقطة`]);
+}
+
+function CategoryCard({ entry, format, deductions }: {
   entry: AuditV2Report['categories'][number];
+  deductions: AuditV2ScoreDeduction[] | null;
   format: ReturnType<typeof useReportFormat>;
 }) {
   const { l, number, percent } = format;
@@ -177,6 +182,25 @@ function CategoryCard({ entry, format }: {
           <Fact label={l(sourceLabel)}>{entry.source ? <bdi>{entry.source}</bdi> : l(unknownSource)}</Fact>
         </dl>
       </details>
+      {entry.score !== null && <details className={styles.miniDetails}>
+        <summary>{l(['What affected this score?', 'شو أثّر على الدرجة؟'])}</summary>
+        {entry.category === 'performance' ? <p className="muted">{l(['This score comes from Lighthouse, not deductions from findings.', 'هذه الدرجة من Lighthouse، مش من خصم نقاط المشكلات.'])}</p>
+          : deductions === null ? <p className="muted">{l(['Exact deductions cannot be verified for this saved scan.', 'لا يمكن التحقق من الخصومات الدقيقة لهذا الفحص المحفوظ.'])}</p>
+          : deductions.length ? <>
+            <ul className={styles.deductionList}>{deductions.map(({check, penalty, affectedPages, eligiblePages}) => (
+              <li key={check.rootCauseGroup ?? check.dedupeKey}>
+                <span dir="auto">{check.title}</span>
+                <bdi>{deductionLabel(penalty, number, l)}</bdi>
+                <small className="muted">{check.scope === 'site' ? l(['Site-wide', 'على مستوى الموقع']) : l([
+                  `${number(affectedPages)} of ${number(eligiblePages)} sampled pages affected`,
+                  `${number(affectedPages)} من ${number(eligiblePages)} صفحة في العينة تأثرت`,
+                ])}{check.status === 'needs_review' && <> · {l(status.needs_review)}</>}</small>
+              </li>
+            ))}</ul>
+            <p className="muted">{l(['Related causes count once. These deductions are applied before the score floor of 0.', 'يُحسب السبب المشترك مرة واحدة. تُطبّق الخصومات قبل الحد الأدنى للدرجة (٠).'])}</p>
+          </> : <p className="muted">{l(['No deductions in this section.', 'ما في خصومات في هذا القسم.'])}</p>}
+        {entry.category === 'aio' && <p className="muted">{l(['AIO has its own score and does not change the overall score.', 'درجة AIO مستقلة وما بتغيّر الدرجة العامة.'])}</p>}
+      </details>}
     </article>
   );
 }
@@ -387,6 +411,9 @@ function Overview({ report, previous, issuesHref, format }: { report: AuditV2Rep
   const { l, number, percent, date } = format;
   const comparison = previous && compareAuditV2Scores(report, previous);
   const aio = report.categories.find(entry => entry.category === 'aio');
+  const deductions = useMemo(() => explainAuditV2Score(report), [report]);
+  const deductionsFor = (category: AuditV2Category) => deductions?.filter(item => item.check.category === category) ?? null;
+  const topDeductions = deductions?.filter(item => item.check.category !== 'aio').slice(0, 3) ?? [];
   const findings = report.checks.filter(check => check.status === 'observed' || check.status === 'needs_review');
   const severityCounts = Object.keys(severity).map(key => [key as AuditV2Check['severity'], findings.filter(check => check.severity === key).length] as const);
   const statusCounts = Object.keys(status).map(key => [key as AuditV2Check['status'], report.checks.filter(check => check.status === key).length] as const);
@@ -427,6 +454,17 @@ function Overview({ report, previous, issuesHref, format }: { report: AuditV2Rep
             <Fact label={l(['Findings to review', 'نتائج للمراجعة'])}>{number(findings.length)}</Fact>
             <Fact label={l(['Critical or high', 'حرجة أو مرتفعة'])}>{number(findings.filter(item => item.severity === 'critical' || item.severity === 'high').length)}</Fact>
           </dl>
+          {topDeductions.length > 0 && <div className={styles.stack}>
+            <h3>{l(['Biggest section deductions', 'أكبر خصومات على درجات الأقسام'])}</h3>
+            <ul className={styles.deductionList}>{topDeductions.map(({check, penalty}) => (
+              <li key={check.rootCauseGroup ?? check.dedupeKey}>
+                <span dir="auto">{check.title}</span>
+                <bdi>{deductionLabel(penalty, number, l)}</bdi>
+                <small className="muted">{l(categories[check.category])}{check.status === 'needs_review' && <> · {l(status.needs_review)}</>}</small>
+              </li>
+            ))}</ul>
+            <p className="muted">{l(['Points are shown for the section, not promised gains in the overall score.', 'النقاط تخص القسم، ومش وعد بزيادة الدرجة العامة.'])}</p>
+          </div>}
           <a className={styles.reportAction} href={issuesHref}>
             {l(['View findings', 'عرض النتائج'])}<ArrowUpRight size={16} aria-hidden="true" />
           </a>
@@ -453,7 +491,7 @@ function Overview({ report, previous, issuesHref, format }: { report: AuditV2Rep
         </div>
         <div className={styles.categoryGrid}>
           {report.categories.filter(entry => entry.category !== 'aio').map(entry => (
-            <CategoryCard key={entry.category} entry={entry} format={format} />
+            <CategoryCard key={entry.category} entry={entry} format={format} deductions={deductionsFor(entry.category)} />
           ))}
         </div>
       </section>
@@ -472,7 +510,7 @@ function Overview({ report, previous, issuesHref, format }: { report: AuditV2Rep
           </>}
         </dl> : <p className="muted">{l(["Not enough question data","بيانات الأسئلة غير كافية"])}</p>}
       </section>}
-      {aio && <CategoryCard entry={aio} format={format} />}
+      {aio && <CategoryCard entry={aio} format={format} deductions={deductionsFor(aio.category)} />}
       </div>
       {!!report.assessments?.length && <SemanticAssessments assessments={report.assessments} format={format} />}
       <div className={styles.supportGrid}>
