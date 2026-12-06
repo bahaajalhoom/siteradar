@@ -3,6 +3,7 @@ import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { chromium } from "playwright";
+import { visibilityStorageKey } from "../lib/visibility-storage.ts";
 import { scoreAuditV2 } from "../lib/audit-v2.ts";
 
 const root = resolve(".firebase/export");
@@ -32,7 +33,11 @@ try {
   const auditV2 = { auditVersion: "2", ruleVersion: "2.0.0", mode: "visible", measuredAt: "2026-12-06T14:00:00Z",
     ...scoreAuditV2({ ...scoringInputs, checks: findings }), scoringInputs,
     crawl: { analyzed: 6, discovered: 12, eligible: 6, coverage: .5, limits: { pages: 100, depth: null }, skipped: [{ reason: "robots", count: 1, examples: [url+"hidden"] }] },
-    visibility: { organic: { observations: 0, latestAt: null, sources: [] }, ai: { observations: 0, latestAt: null, sources: [] } },
+    visibility: { organic: { observations: 0, latestAt: null, sources: [] }, ai: { observations: 1, latestAt: "2026-12-06T14:00:00Z", sources: ["SerpApi"] },
+      aiQueries: [
+        { engine:"Google AI Overview", provider:"SerpApi", phrase:"audit tool", checkedAt:"2026-12-06T14:00:00Z", language:"en", device:"Desktop", market:"US", state:"citations_observed", citations:2, siteCitations:1 },
+        { engine:"Google AI Overview", provider:"SerpApi", phrase:"SEO checks", checkedAt:"2026-12-06T14:00:00Z", language:"en", device:"Desktop", market:"US", state:"data_incomplete", citations:0, siteCitations:0 }
+      ] },
     checks: findings, baseline: { score: 84, scores: [] },
     aeoCoverage: { candidates: 8, questionPages: 4, missingNearby: 1, vagueCandidates: 1, rated: 0, good: 0, moderate: 0, weak: 0 },
   };
@@ -50,6 +55,24 @@ try {
   const base = host + "/app/audits/" + audit.id;
   await page.goto(base);
   await page.getByRole("heading", { name: "Overall audit score" }).waitFor();
+  const visibility = page.getByRole("region", { name: "Observed AI visibility" });
+  const row = name => visibility.getByRole("row").filter({ has: page.getByRole("rowheader", { name, exact: true }) });
+  await row("Google AI Overview").getByText("1/1", { exact: true }).waitFor();
+  assert.equal(await row("Google AI Mode").getByText("Not measured", { exact: true }).count(), 2);
+  const sample = { engine:"chatgpt", query:"What audit tools are there?", checkedAt:"2026-12-05T09:00:00.000Z", source:"manual", status:"observed", answer:"Example Brand is one option.", citations:[url] };
+  await page.evaluate(({ key, sample }) => {
+    localStorage.setItem(key, JSON.stringify({ siteDomain:"other.example", brands:"Example Brand", observations:[sample] }));
+  }, { key: visibilityStorageKey, sample });
+  await page.reload();
+  await row("ChatGPT").getByText("Not measured", { exact: true }).first().waitFor();
+  assert.equal(await row("ChatGPT").getByText("1/1", { exact: true }).count(), 0);
+  await page.evaluate(({ key, sample }) => {
+    localStorage.setItem(key, JSON.stringify({ siteDomain:"www.example.test", brands:"Example Brand", observations:[sample] }));
+  }, { key: visibilityStorageKey, sample });
+  await page.reload();
+  await row("ChatGPT").getByText("1/1", { exact: true }).first().waitFor();
+  assert.equal(await row("ChatGPT").getByText("1/1", { exact: true }).count(), 2);
+  assert.equal(await row("Gemini").getByText("Not measured", { exact: true }).count(), 2);
   await page.getByText("99.8 / 100", { exact: true }).waitFor();
   await page.getByText("100.0 / 100", { exact: true }).first().waitFor();
   await page.getByRole("heading", { name: "Website and SEO", exact: true }).waitFor();

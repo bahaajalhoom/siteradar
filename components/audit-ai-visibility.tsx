@@ -1,0 +1,95 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import styles from "@/app/audit-v2.module.css";
+import { useUiLanguage } from "./ui-language";
+import { auditOverviewVisibility } from "@/lib/audit-observed-visibility";
+import { auditDomain } from "@/lib/visibility-readiness";
+import {
+  AI_VISIBILITY_ENGINES, assessVisibilityFrequency, normalizeAiVisibilityDomain,
+  normalizeAiVisibilityObservation, type AiVisibilityObservation, type VisibilityFrequency,
+} from "@/lib/ai-visibility-insights";
+import { visibilityStorageKey, visibilitySampleLimit, splitVisibilityAliases } from "@/lib/visibility-storage";
+import type { AuditV2Report } from "@/lib/audit-v2";
+
+const status: Record<VisibilityFrequency, readonly [string, string]> = {
+  always: ["Always in this sample", "دائمًا بالعينة"],
+  sometimes: ["Sometimes in this sample", "أحيانًا بالعينة"],
+  not_observed: ["Not seen in this sample", "ما ظهر بالعينة"],
+  insufficient: ["Small sample", "العينة قليلة"],
+  not_measured: ["Not measured", "لم يُقَس"],
+  setup_needed: ["Not measured", "لم يُقَس"],
+};
+
+export function AuditAiVisibility({ url, report }: { url: string; report: AuditV2Report }) {
+  const { language } = useUiLanguage();
+  const ar = language === "ar";
+  const t = (en: string, arabic: string) => ar ? arabic : en;
+  const number = new Intl.NumberFormat(language).format;
+  const domain = auditDomain(url);
+  const [local, setLocal] = useState<{ domain: string; rows: AiVisibilityObservation[]; aliases: string[] } | null>(null);
+  const [loaded, setLoaded] = useState(false);
+  useEffect(() => {
+    function read() {
+      setLocal(null);
+      try {
+        const data = JSON.parse(localStorage.getItem(visibilityStorageKey) ?? "null");
+        const savedDomain = typeof data?.siteDomain === "string" ? normalizeAiVisibilityDomain(data.siteDomain) : null;
+        if (savedDomain && Array.isArray(data?.observations)) {
+          const rows = data.observations.slice(0, visibilitySampleLimit).flatMap((row: unknown) => normalizeAiVisibilityObservation(row) ?? []);
+          const aliases = typeof data.brands === "string" ? splitVisibilityAliases(data.brands.slice(0, 500)) : [];
+          setLocal({ domain: savedDomain, rows, aliases });
+        }
+      } catch { /* No readable evidence on this device. */ }
+      setLoaded(true);
+    }
+    read();
+    const onStorage = (event: StorageEvent) => {
+      if (event.key === visibilityStorageKey || event.key === null) read();
+    };
+    window.addEventListener("storage", onStorage);
+    return () => window.removeEventListener("storage", onStorage);
+  }, []);
+  const evidence = local && domain === local.domain ? local : null;
+  const rows = assessVisibilityFrequency(evidence?.rows ?? [], domain ?? "", evidence?.aliases ?? []);
+  const overview = auditOverviewVisibility(report.visibility);
+  const { matched: overviewCited, measured: overviewMeasured, state: overviewState } = overview.citations;
+  const coverageText = loaded
+    ? t("The website scan can include Google AI Overview citations when search evidence is returned. The other engines below show actual answers saved for this domain in this browser, not a new live query to each engine.", "فحص الموقع ممكن يجيب استشهادات Google AI Overview إذا رجعت من مزوّد البحث. باقي المحركات بتعرض إجابات فعلية محفوظة لهذا الدومين بنفس المتصفح، مش فحص مباشر جديد لكل محرك.")
+    : t("Loading saved AI answers…", "جاري تحميل إجابات الذكاء الاصطناعي المحفوظة…");
+  const count = (hits: number, total: number) => `${number(hits)}/${number(total)}`;
+  return <section className={`panel ${styles.card} ${styles.stack}`} aria-labelledby="report-ai-visibility">
+    <h2 id="report-ai-visibility">{t("Observed AI visibility", "الظهور الفعلي في الذكاء الاصطناعي")}</h2>
+    <p className="muted">{coverageText}</p>
+    <div className="table-scroll">
+      <table>
+        <thead><tr>
+          <th scope="col">{t("Engine", "المحرّك")}</th>
+          <th scope="col">{t("Cited a link", "استشهد برابطك")}</th>
+          <th scope="col">{t("Mentioned the brand", "ذكر اسمك")}</th>
+        </tr></thead>
+        <tbody>
+          <tr>
+            <th scope="row">{overview.engine}</th>
+            <td>{overviewMeasured ? <><bdi>{count(overviewCited, overviewMeasured)}</bdi> · {overviewCited ? t("Cited in this scan", "استشهد بموقعك في الفحص") : t("No site link in measured answers", "ما استشهد بموقعك في الإجابات المقاسة")}</>
+              : overviewState === "no_usable_data" ? t("No usable citation data", "ما في بيانات استشهاد صالحة للقياس") : t("Not measured", "لم يُقَس")}</td>
+            <td>{t("Not measured", "لم يُقَس")}</td>
+          </tr>
+          {rows.map(row => <tr key={row.engine}>
+            <th scope="row">{AI_VISIBILITY_ENGINES[row.engine]}</th>
+            {[row.citations, row.mentions].map((metric, index) => <td key={index}>
+              {metric.total > 0 && <><bdi>{count(metric.hits, metric.total)}</bdi> · </>}
+              {status[metric.state][ar ? 1 : 0]}
+              {index === 0 && row.partialPositive > 0 && <small className="muted"><br/>{t(
+                `Link seen in ${number(row.partialPositive)} incomplete answers`,
+                `رابطك ظهر في ${number(row.partialPositive)} إجابات ناقصة`,
+              )}</small>}
+            </td>)}
+          </tr>)}
+        </tbody>
+      </table>
+    </div>
+    <p className="muted">{t("Counts show matches out of usable answers. Prompts that name your site are excluded from saved-answer results. Not measured does not mean not visible.", "الأرقام هي عدد مرات الظهور من الإجابات الصالحة للقياس. الأسئلة اللي بتذكر اسمك أو دومينك مستبعدة من نتائج الإجابات المحفوظة. «لم يُقَس» ما يعني إنك مش ظاهر.")}</p>
+    <div><a className="btn" href="/ai-visibility/#add-visibility-evidence">{t("Add or review captured answers", "أضف أو راجع إجابات المحركات")}</a></div>
+  </section>;
+}

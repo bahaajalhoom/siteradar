@@ -8,13 +8,11 @@ import { assessVisibilityFrequency, visibilityMinimum, type VisibilityFrequency 
 import styles from './visibility-tracker.module.css';
 import { VisibilityReadiness } from './visibility-readiness';
 
-const storageKey = "siteradar:visibility-evidence-v1";
-const sampleLimit = 60;
+import { visibilityStorageKey as storageKey, visibilitySampleLimit as sampleLimit, splitVisibilityAliases as split } from "@/lib/visibility-storage";
 const form = { engine: 'chatgpt', query: '', citations: '', answer: '', date: '', country: '', language: '', status: 'observed' };
 const copy = {
   cited: 'Cited', not_cited_in_this_answer: 'not cited', citations_unavailable: 'citations unavailable',
 };
-const split = (s: string) => s.split(/[,\r\n]+/).map(item => item.trim()).filter(Boolean);
 
 const toneLabels = { positive: 'Positive', neutral: 'Neutral', negative: 'Negative', mixed: 'Mixed' } as const;
 

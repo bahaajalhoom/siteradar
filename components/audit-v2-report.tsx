@@ -3,6 +3,7 @@
 import { useId, useMemo, useState, type ReactNode } from 'react';
 import { ArrowUpRight, ChartBar, Code, Crosshair, Gauge, Globe, ListChecks, MagnifyingGlass, TextAa } from '@phosphor-icons/react';
 import styles from '@/app/audit-v2.module.css';
+import { AuditAiVisibility } from './audit-ai-visibility';
 import { useUiLanguage } from '@/components/ui-language';
 import { compareAuditV2Scores } from '@/lib/audit-v2-comparison';
 import { maxImportedUrls, normalizeScanUrl } from '@/lib/crawl-scope';
@@ -411,7 +412,7 @@ function SemanticAssessments({ assessments, format }: {
   </details>;
 }
 
-function Overview({ report, previous, issuesHref, format }: { report: AuditV2Report; previous?: AuditV2Report; issuesHref: string; format: ReturnType<typeof useReportFormat> }) {
+function Overview({ report, previous, issuesHref, format, visibilityUrl }: { report: AuditV2Report; previous?: AuditV2Report; issuesHref: string; visibilityUrl?: string; format: ReturnType<typeof useReportFormat> }) {
   const { l, number, score, percent, date } = format;
   const comparison = previous && compareAuditV2Scores(report, previous);
   const breakdown = [
@@ -477,6 +478,7 @@ function Overview({ report, previous, issuesHref, format }: { report: AuditV2Rep
           </a>
         </section>
       </div>
+      {visibilityUrl && <AuditAiVisibility url={visibilityUrl} report={report} />}
       {previous && comparison && <section className={`panel ${styles.card}`}>
         <h3>{l(['Comparison with previous scan', 'مقارنة مع الفحص السابق'])}</h3>
         <dl className={styles.facts}>
@@ -758,11 +760,11 @@ function Issues({ report, promptHref, format, rescan }: { report: AuditV2Report;
   );
 }
 
-export function AuditV2ReportPanel({ report, previous, issuesHref, promptHref, view, rescan }: { report: AuditV2Report; previous?: AuditV2Report; issuesHref: string; promptHref: string; view: 'overview' | 'issues'; rescan?: Rescan }) {
+export function AuditV2ReportPanel({ report, previous, issuesHref, promptHref, view, rescan, visibilityUrl }: { visibilityUrl?: string; report: AuditV2Report; previous?: AuditV2Report; issuesHref: string; promptHref: string; view: 'overview' | 'issues'; rescan?: Rescan }) {
   const format = useReportFormat();
   return (
     <div className={styles.report} dir={format.direction}>
-      {view === 'overview' ? <Overview report={report} previous={previous} issuesHref={issuesHref} format={format} /> : <Issues report={report} promptHref={promptHref} format={format} rescan={rescan} />}
+      {view === 'overview' ? <Overview report={report} previous={previous} issuesHref={issuesHref} format={format} visibilityUrl={visibilityUrl} /> : <Issues report={report} promptHref={promptHref} format={format} rescan={rescan} />}
     </div>
   );
 }
