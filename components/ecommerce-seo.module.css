@@ -1,0 +1,28 @@
+.page { padding-block: clamp(2rem,5vw,4rem); }
+.hero { display: grid; gap: .62rem; max-inline-size: 58rem; margin-block-end: 1.4rem; }
+.hero :is(h1,p), .panel :is(h2,h3,p,ul) { margin: 0; }
+.hero h1 { font-size: clamp(2rem,4.5vw,3.3rem); color: #153b2b; line-height: 1.12; }
+.hero p { color: #466253; max-inline-size: 70ch; }
+.hero .kicker { color: #245f46; font-size: .87rem; font-weight: 740; }
+.hero .privacy { padding: .42rem .65rem; justify-self: start; color: #24553b; background: #e8f3eb; border-radius: .45rem; font-size: .87rem; font-weight: 650; }
+.layout { display: grid; grid-template-columns: minmax(0,1.6fr) minmax(0,1fr); align-items: start; gap: 1rem; }
+.panel { min-inline-size: 0; display: grid; gap: .7rem; background: #fff; border: 1px solid #d9e7de; border-radius: .8rem; padding: clamp(.85rem,2.2vw,1.3rem); overflow-wrap: anywhere; }
+.panel :is(h2,h3) { color: #1c4734; font-size: 1.14rem; }
+.panel label { color: #264b39; font-size: .87rem; font-weight: 700; }
+.panel textarea { inline-size: 100%; min-inline-size: 0; padding: .71rem; background: #fbfdfb; color: #173826; border: 1px solid #9db4a7; border-radius: .48rem; resize: vertical; font-family: monospace; }
+.panel :is(a,button,textarea):focus-visible { outline: 2px solid #23614b; outline-offset: 2px; }
+.panel > button { justify-self: start; }
+.bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: .4rem .75rem; }
+.secondary { padding: .46rem .7rem; cursor: pointer; color: #25543e; background: #eef5ef; border: 1px solid #bfd5c5; border-radius: .4rem; font: inherit; font-size: .85rem; }
+.hint { color: #476253; font-size: .83rem; }
+.error { color: #942238; font-size: .9rem; }
+.links { padding-inline-start: 1.3rem; }
+.results { display: grid; gap: .85rem; margin-block-start: 1rem; }
+.findings { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: .62rem; }
+.findings li { padding: .65rem; border-radius: .52rem; background: #f4f8f5; display: grid; gap: .35rem; min-inline-size: 0; font-size: .87rem; }
+.panel code { unicode-bidi: isolate; }
+.badge { border-radius: .35rem; padding: .17rem .42rem; background: #f8eed3; color: #704917; font-size: .79rem; font-weight: 700; }
+.badge[data-state="observed"] { background: #e0f2e4; color: #225638; }
+.badge[data-state="missing"] { background: #e6edf1; color: #354d5c; }
+@media (max-width: 840px) { .layout { grid-template-columns: minmax(0,1fr); } }
+@media (max-width: 570px) { .findings { grid-template-columns: minmax(0,1fr); } }

@@ -61,6 +61,8 @@ export const arabic: Record<string, string> = {
   "Review this AI draft before publishing changes.": "راجع مسودة الذكاء الاصطناعي قبل نشر التغييرات.",
   "Suggested improvement": "التحسين المقترح",
   "Source quote": "اقتباس من المصدر",
+  "Competitor changes to review": "تغيّرات المنافسين للمراجعة",
+  "Highlights changes in these saved snapshots: at least two appearances or three average positions. No notifications were sent.": "أبرز التغيّرات في اللقطات المحفوظة: ظهوران على الأقل أو ثلاثة مراكز بالمتوسط. لم تُرسل إشعارات.",
   "Competitor changes": "تغيّرات المنافسين",
   "Matched queries": "استعلامات قابلة للمقارنة",
   "Earlier appearances": "مرات الظهور سابقًا",

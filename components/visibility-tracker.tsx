@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, type FormEvent } from 'react';
-import { AI_VISIBILITY_ENGINES, AI_VISIBILITY_TONES, aiVisibilityObservationKey, aiVisibilityToneStatus, analyzeAiVisibility, normalizeAiVisibilityObservation, normalizeAiVisibilityDomain, validateAiVisibilityToneReview, type AiVisibilityObservation, type AiVisibilityToneReview } from '@/lib/ai-visibility-insights';
+import { AI_VISIBILITY_ENGINES, AI_VISIBILITY_TONES, aiVisibilityObservationKey, aiVisibilityPromptHistory, aiVisibilityToneStatus, analyzeAiVisibility, normalizeAiVisibilityObservation, normalizeAiVisibilityDomain, validateAiVisibilityToneReview, type AiVisibilityObservation, type AiVisibilityToneReview } from '@/lib/ai-visibility-insights';
 
 import styles from './visibility-tracker.module.css';
 
@@ -59,6 +59,49 @@ function AnswerToneReview({ row, aliases, onReview }: {
       </details>
     </div>
   );
+}
+
+function PromptHistory({ observations, siteDomain }: {
+  observations: readonly AiVisibilityObservation[];
+  siteDomain: string;
+}) {
+  const history = aiVisibilityPromptHistory(observations, siteDomain);
+  const [selected, setSelected] = useState('');
+  const tracked = history.find(item => item.key === selected) ?? history[0];
+  const comparison = tracked?.comparison;
+  const timestamp = (value: string) => <time dateTime={value} dir="ltr">{value.slice(0, 16).replace('T', ' ')} UTC</time>;
+  const citeStatus = (cited: boolean | null) => cited === null ? 'No domain configured' : cited ? 'Cited' : 'Not cited';
+  return <section className="panel report-panel">
+    <h2>AI Prompt History</h2>
+    <p className="muted">Compare the two latest complete citation captures for the same query, engine, country and language. A change here is not a change in global visibility.</p>
+    {!tracked ? <p>Save two observations of the same query, engine and locale at different times to see history.</p> : <>
+      <label>Repeated prompt <select value={tracked.key} onChange={event => setSelected(event.target.value)}>
+        {history.map(item => <option key={item.key} value={item.key}>
+          {AI_VISIBILITY_ENGINES[item.newest.engine]} · {item.newest.query} · {item.newest.country ?? 'No country'} / {item.newest.language ?? 'No language'}
+        </option>)}
+      </select></label>
+      {comparison ? <div className={styles.promptComparison} aria-label="Citation comparison">
+        <p>Earlier: {timestamp(comparison.earlier.checkedAt)} · {comparison.earlier.count} links · {citeStatus(comparison.earlier.siteCited)}.</p>
+        <p>Later: {timestamp(comparison.latest.checkedAt)} · {comparison.latest.count} links · {citeStatus(comparison.latest.siteCited)}.</p>
+        {comparison.latest.checkedAt !== tracked.newest.checkedAt && <p className="muted">More recent incomplete captures were excluded from this comparison.</p>}
+        {comparison.added.length + comparison.removed.length > 0
+          ? <details><summary>{comparison.added.length} added · {comparison.removed.length} removed</summary>
+            {([['Added citation links', comparison.added], ['Removed citation links', comparison.removed]] as const).map(([heading, links]) =>
+              links.length > 0 && <div key={heading}><h3>{heading}</h3><ul>{links.map(url =>
+                <li key={url}><a href={url} target="_blank" rel="noopener noreferrer"><bdi>{url}</bdi></a></li>)}</ul></div>)}
+          </details> : <p>No citation links changed between these two saved answers.</p>}
+      </div> : <p>{tracked.comparableLocale
+        ? 'Two complete citation captures are needed to compare this prompt.'
+        : 'Country and language must be supplied on both captures to compare them.'}</p>}
+      <details>
+        <summary>Capture history ({tracked.captures.length})</summary>
+        <ul>{tracked.captures.map(capture => <li key={capture.checkedAt}>{timestamp(capture.checkedAt)} · {capture.source === 'manual' ? 'Manual capture' : 'MCP import'} · {
+          capture.status === 'observed' ? 'Complete citations recorded'
+            : capture.status === 'citations_unavailable' ? 'Incomplete citations' : capture.status.replaceAll('_', ' ')
+        }</li>)}</ul>
+      </details>
+    </>}
+  </section>;
 }
 
 export function VisibilityTracker() {
@@ -196,6 +239,7 @@ export function VisibilityTracker() {
         </details>
         <p role="status">{message}</p>
       </section>
+      <PromptHistory observations={metrics.observations} siteDomain={siteDomain} />
       <section className="panel report-panel">
         <h2>Recent observations</h2>
         <div className={styles.toneOverview}>

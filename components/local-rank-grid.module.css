@@ -1,0 +1,15 @@
+.wrap { min-inline-size: 0; overflow-wrap: anywhere; }
+.wrap > section { min-inline-size: 0; }
+.wrap textarea { inline-size: 100%; max-inline-size: 100%; }
+.wrap select { max-inline-size: 100%; min-inline-size: 0; }
+.actions,.counts { display: flex; flex-wrap: wrap; gap: .6rem 1rem; }
+.counts { margin: 0; padding: 0; list-style: none; }
+.table { max-inline-size: 100%; overflow: auto; margin-block: .5rem; }
+.table table { inline-size: max-content; min-inline-size: 100%; border-collapse: collapse; }
+.table caption { max-inline-size: 90vw; padding: .55rem; text-align: start; }
+.table th,.table td { min-inline-size: 5rem; text-align: center; padding: .4rem .55rem; border: 1px solid #b9c4bf; }
+.table td[data-state="ranked"] { background: #e7f5e9; color: #164427; }
+.table td[data-state="not_found"] { background: #ffefcf; color: #633c00; }
+.table td[data-state="unmeasured"] { background: #eef1f2; color: #3c4a51; }
+.table td[data-state="conflict"] { background: #feece8; color: #671b1b; }
+.table td small { display: block; font-size: .75rem; }

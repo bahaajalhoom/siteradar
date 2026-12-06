@@ -216,3 +216,32 @@ export function analyzeAiVisibility(input: readonly unknown[], {
   citationGaps.sort((a, b) => b.checkedAt.localeCompare(a.checkedAt));
   return { observations, engines, citationGaps };
 }
+
+/** Build repeat history without comparing incomplete citation lists or uncertain locales. */
+export function aiVisibilityPromptHistory(observations: readonly AiVisibilityObservation[], siteDomain: string) {
+  const groups = new Map<string, Map<string, AiVisibilityObservation>>();
+  for (const row of observations) {
+    const key = JSON.stringify([row.engine, fold(row.query), row.country ?? "", row.language ?? ""]);
+    const samples = groups.get(key) ?? new Map<string, AiVisibilityObservation>();
+    const saved = samples.get(row.checkedAt);
+    if (!saved || evidenceRank(row) > evidenceRank(saved)) samples.set(row.checkedAt, row);
+    groups.set(key, samples);
+  }
+  const domain = normalizeAiVisibilityDomain(siteDomain);
+  const citedSite = (row: AiVisibilityObservation) => domain
+    ? row.citations.some(url => matchHost(url, domain)) : null;
+  return [...groups.entries()].flatMap(([key, samples]) => {
+    const captures = [...samples.values()].sort((a, b) => b.checkedAt.localeCompare(a.checkedAt));
+    const newest = captures[0];
+    if (captures.length < 2) return [];
+    const [latest, earlier] = captures.filter(row => row.status === "observed");
+    const comparableLocale = !!(newest.country && newest.language);
+    const comparison = comparableLocale && latest && earlier ? {
+      latest: {checkedAt: latest.checkedAt, siteCited: citedSite(latest), count: latest.citations.length},
+      earlier: {checkedAt: earlier.checkedAt, siteCited: citedSite(earlier), count: earlier.citations.length},
+      added: latest.citations.filter(url => !earlier.citations.includes(url)),
+      removed: earlier.citations.filter(url => !latest.citations.includes(url)),
+    } : null;
+    return [{key, newest, captures, comparableLocale, comparison}];
+  }).sort((a, b) => b.newest.checkedAt.localeCompare(a.newest.checkedAt));
+}

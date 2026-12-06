@@ -1,0 +1,37 @@
+{
+  "openapi": "3.1.0",
+  "info": {"title": "SiteRadar Report API", "version": "1.0.0", "description": "Read-only snapshots for a single SiteRadar project with a revocable report key."},
+  "servers": [{"url": "https://api-siteradar.apps.taqat.academy"}],
+  "paths": {
+    "/api/pro/client-report": {
+      "get": {
+        "operationId": "readProjectReportSummaries",
+        "summary": "Read a project's recent completed audit summaries",
+        "security": [{"ReportKey": []}],
+        "responses": {
+          "200": {"description": "Up to 12 recent completed audits", "content": {"application/json": {"schema": {"type": "object", "required": ["data"], "properties": {
+            "data": {"type": "object", "required": ["name","origin","reports"], "properties": {
+              "name": {"type":"string"},
+              "origin": {"type":"string","format":"uri"},
+              "reports": {"type":"array","maxItems":12,"items":{"$ref":"#/components/schemas/AuditSummary"}}
+            }}
+          }}}}},
+          "401": {"description": "Missing, expired, invalid or revoked report key"}
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {"ReportKey":{"type":"http","scheme":"bearer","description":"Project-scoped SiteRadar report key; keep it private."}},
+    "schemas": {
+      "AuditSummary": {"type":"object","required":["completedAt","score","pages","findings","scores","scheduled"],"properties":{
+        "completedAt":{"type":"string","format":"date-time"},
+        "score":{"type":["number","null"]},
+        "pages":{"type":"integer","minimum":0},
+        "findings":{"type":"integer","minimum":0},
+        "scheduled":{"type":"boolean"},
+        "scores":{"type":"array","items":{"type":"object","required":["category","value"],"properties":{"category":{"type":"string"},"value":{"type":["number","null"]}}}}
+      }}
+    }
+  }
+}

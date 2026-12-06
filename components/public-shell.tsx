@@ -57,6 +57,14 @@ export function PublicFooter() {
         <Link href="/security-check/">Header security review</Link>
         <Link href="/seo-experiment/">SEO experiment</Link>
         <Link href="/custom-audit-rules/">Custom audit rules</Link>
+        <Link href="/ecommerce-seo/">Product markup review</Link>
+        <Link href="/traffic-forecast/">Traffic forecast</Link>
+        <Link href="/local-rank-grid/">Local rank grid</Link>
+        <Link href="/local-seo/">Local listing review</Link>
+        <Link href="/topic-coverage/">Topic coverage</Link>
+        <Link href="/visual-compare/">Visual comparison</Link>
+        <Link href="/html-seo-repair/">HTML repair preview</Link>
+        <Link href="/report-api/">Report API</Link>
         <Link prefetch={false} href="/demo">Example report</Link>
         <Link prefetch={false} href="/app"><UiText text={"Your workspace"} /></Link>
         <Link href="/about"><UiText text={"About SiteRadar"} /></Link>

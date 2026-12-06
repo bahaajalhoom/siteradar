@@ -37,6 +37,8 @@ export function LiveCompetitors({ audit, history, onConnect }: {
 }) {
   const competitors = observedCompetitors(audit);
   const benchmark = compareSearchCompetitors(audit, history, competitors.map(competitor => competitor.domain));
+  const notable=benchmark?.rows.filter(row=>Math.abs(row.after-row.before)>=2 || (row.averageChange!==null && Math.abs(row.averageChange)>=3))
+    .sort((a,b)=>Math.abs(b.after-b.before)-Math.abs(a.after-a.before)).slice(0,5) ?? [];
   return competitors.length ? (
     <>
       <div className="measurement-note">
@@ -82,6 +84,14 @@ export function LiveCompetitors({ audit, history, onConnect }: {
               <p><UiText text="Compares queries with matching search context and equal returned result counts. Mean position change uses only queries where the domain appeared in both audits." /></p>
             </div>
           </div>
+          {notable.length>0 && <aside className="measurement-note">
+            <div><h3><UiText text="Competitor changes to review" /></h3>
+              <p><UiText text="Highlights changes in these saved snapshots: at least two appearances or three average positions. No notifications were sent." /></p>
+              <ul>{notable.map(row=><li key={row.domain}><bdi>{row.domain}</bdi> · {row.before} → {row.after}
+                {row.averageChange!==null&&<> · <UiText text="Mean position change" /> <bdi>{row.averageChange>0?"+":""}{row.averageChange.toFixed(1)}</bdi></>}
+              </li>)}</ul>
+            </div>
+          </aside>}
           <div className="table-scroll">
             <table>
               <thead><tr><th><UiText text="Domain" /></th><th><UiText text="Earlier appearances" /></th><th><UiText text="Current appearances" /></th><th><UiText text="Mean position change" /></th></tr></thead>

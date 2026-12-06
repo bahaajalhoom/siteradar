@@ -1,0 +1,25 @@
+.page { max-inline-size: 62rem; padding-block: clamp(2rem,5vw,4rem); }
+.hero,.panel { display: grid; gap: .68rem; }
+.hero { margin-block-end: 1.35rem; }
+.hero :is(h1,p), .panel :is(h2,h3,p) { margin: 0; }
+.hero h1 { font-size: clamp(2rem,4.5vw,3.3rem); line-height: 1.12; color: #183e2e; }
+.hero p { color: #456553; }
+.hero .kicker { color: #246147; font-size: .86rem; font-weight: 720; }
+.hero .notice { justify-self: start; padding: .45rem .65rem; background: #e6f2e9; color: #25553d; border-radius: .42rem; font-size: .85rem; font-weight: 650; }
+.panel { border: 1px solid #d7e6db; border-radius: .85rem; background: #fff; padding: clamp(.8rem,2vw,1.25rem); min-inline-size: 0; overflow-wrap: anywhere; }
+.panel h2 { font-size: 1.13rem; color: #234934; }
+.panel h3 { font-size: .86rem; color: #355a47; }
+.bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .56rem; }
+.panel label { color: #244c38; display: grid; gap: .34rem; min-inline-size: 0; font-size: .89rem; font-weight: 660; }
+.panel :is(input,textarea) { inline-size: 100%; min-inline-size: 0; padding: .62rem; color: #173827; background: #fbfdfb; border: 1px solid #9db6a7; border-radius: .45rem; font: inherit; }
+.panel textarea { resize: vertical; }
+.panel textarea[dir=ltr] { font-family: monospace; }
+.panel :is(input,textarea,button):focus-visible { outline: 2px solid #275f48; outline-offset: 2px; }
+.fields { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: .65rem; }
+.result { margin-block-start: .9rem; }
+.result .fields > div { min-inline-size: 0; padding: .65rem; background: #f1f6f2; border-radius: .42rem; }
+.panel > button { justify-self: start; }
+.secondary { background: #eef5f0; color: #2a563f; border: 1px solid #bed4c4; border-radius: .4rem; padding: .46rem .65rem; cursor: pointer; font: inherit; font-size: .85rem; }
+.hint { color: #496456; font-size: .84rem; }
+.error { color: #922338; font-size: .9rem; }
+@media(max-width: 640px) { .fields { grid-template-columns: minmax(0,1fr); } }

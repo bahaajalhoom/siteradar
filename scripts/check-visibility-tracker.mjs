@@ -64,6 +64,19 @@ try {
   await page.getByRole("list", {name:"Manual tone counts"}).getByText("Neutral: 0", {exact:true}).waitFor();
   await page.getByText("Tone: not reviewed", {exact:true}).waitFor();
   await page.getByRole("link", { name: longCitation }).waitFor();
+  await page.getByLabel("Google AI Mode MCP JSON").fill(JSON.stringify({
+    ...response, checkedAt:"2026-12-05T17:00:00Z", status:"not_cited_in_this_answer", sourceLinks:["https://old-source.example/"],
+  }));
+  await page.getByRole("button",{name:"Import MCP result"}).click();
+  await page.getByLabel("Google AI Mode MCP JSON").fill(JSON.stringify({
+    ...response, checkedAt:"2026-12-07T17:00:00Z", citationsChecked:30,
+  }));
+  await page.getByRole("button",{name:"Import MCP result"}).click();
+  await page.getByText("More recent incomplete captures were excluded from this comparison.",{exact:true}).waitFor();
+  await page.getByText("1 added · 1 removed",{exact:true}).click();
+  await page.getByRole("link",{name:"https://old-source.example/",exact:true}).waitFor();
+  await page.getByRole("link",{name:"https://siteradar.site/website-audit/",exact:true}).waitFor();
+
   await page.getByText("Add captured answer manually").click();
   for (const width of [320, 390, 768, 1280]) {
     await page.setViewportSize({ width, height:844 });

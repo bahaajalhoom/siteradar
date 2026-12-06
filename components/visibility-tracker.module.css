@@ -83,3 +83,13 @@
   border-inline-start: 3px solid var(--border, #d5dfd7);
   white-space: pre-wrap;
 }
+
+.promptComparison {
+  display: grid;
+  gap: .55rem;
+  padding: .65rem .85rem;
+  border: 1px solid var(--border, #d5dfd7);
+  border-radius: .65rem;
+}
+
+.promptComparison p { margin: 0; }

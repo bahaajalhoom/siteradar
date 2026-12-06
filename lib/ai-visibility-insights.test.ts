@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { aiVisibilityToneStatus, analyzeAiVisibility, normalizeAiVisibilityObservation, normalizeAiVisibilityDomain, validateAiVisibilityToneReview } from "./ai-visibility-insights.ts";
+import { aiVisibilityPromptHistory, aiVisibilityToneStatus, analyzeAiVisibility, normalizeAiVisibilityObservation, normalizeAiVisibilityDomain, validateAiVisibilityToneReview } from "./ai-visibility-insights.ts";
 import type { AiVisibilityObservation } from "./ai-visibility-insights.ts";
 
 function observation(overrides: Partial<AiVisibilityObservation> = {}): AiVisibilityObservation {
@@ -106,5 +106,37 @@ describe("manual tone evidence", () => {
     expect(normalizeAiVisibilityObservation(observation({
       answer, toneReview: { label: "positive", quote: "SiteRadar is awesome.", brandAlias: "SiteRadar" },
     }))?.toneReview).toBeUndefined();
+  });
+});
+
+
+describe("AI Prompt History", () => {
+  it("groups repeated exact-engine and normalized prompts in a matching known locale", () => {
+    const rows = [
+      observation({ query: "Coffee   in Gaza", checkedAt: "2026-12-07T09:00:00Z", country:"PS",language:"ar",citations:["https://siteradar.site/"] }),
+      observation({ query: "coffee in gaza", checkedAt: "2026-12-06T09:00:00Z", country:"PS",language:"ar",citations:["https://example.test/"] }),
+      observation({ query: "coffee in gaza", checkedAt: "2026-12-08T09:00:00Z", country:"PS",language:"ar",status:"citations_unavailable" }),
+      observation({ query: "Coffee in Gaza", checkedAt: "2026-12-09T09:00:00Z", country:"PS",language:"en" }),
+      observation({ query: "Coffee in Gaza", checkedAt: "2026-12-09T09:00:00Z", country:"PS",language:"ar",engine:"gemini" }),
+    ];
+    const [item] = aiVisibilityPromptHistory(rows, "siteradar.site");
+    expect(aiVisibilityPromptHistory(rows, "siteradar.site")).toHaveLength(1);
+    expect(item.captures).toHaveLength(3);
+    expect(item.newest.status).toBe("citations_unavailable");
+    expect(item.comparison).toMatchObject({
+      latest:{checkedAt:"2026-12-07T09:00:00Z",siteCited:true,count:1},
+      earlier:{checkedAt:"2026-12-06T09:00:00Z",siteCited:false,count:1},
+      added:["https://siteradar.site/"],removed:["https://example.test/"],
+    });
+  });
+
+  it("does not guess similarities from an unknown locale or count timestamp duplicates", () => {
+    const one = observation({ checkedAt:"2026-12-06T09:00:00Z" });
+    const repeated = observation({ checkedAt:"2026-12-07T09:00:00Z" });
+    expect(aiVisibilityPromptHistory([one,one], "siteradar.site")).toEqual([]);
+    expect(aiVisibilityPromptHistory([one,repeated], "siteradar.site")).toMatchObject([{comparableLocale:false,comparison:null}]);
+    const withLocale = {...one,country:"PS",language:"ar",status:"citations_unavailable"} as const;
+    expect(aiVisibilityPromptHistory([withLocale,{...repeated,country:"PS",language:"ar"}], "siteradar.site"))
+      .toMatchObject([{comparableLocale:true,comparison:null}]);
   });
 });
