@@ -81,6 +81,7 @@ import { BacklinkIntelligence } from "./backlink-intelligence";
 import { KeywordResearch } from "./keyword-research";
 import { SearchInsights } from "./search-insights";
 import { AuditV2ReportPanel } from "./audit-v2-report";
+import { previousAuditV2 } from "@/lib/audit-v2-comparison";
 import { auditV2PromptItems, auditV2RepairPrompt } from "@/lib/audit-v2-prompt";
 import { DiscoveryFiles, PositiveSignals } from "./audit-evidence";
 import { SemanticReviewPanel } from './semantic-review';
@@ -1074,7 +1075,7 @@ export function Workspace({
             </div>
           )}
           {v2Report && showV2 && !findingDetail && (view === "Overview" || view === "Issues") &&
-            <AuditV2ReportPanel key={audit.id} report={v2Report} view={view === "Overview" ? "overview" : "issues"} />}
+            <AuditV2ReportPanel key={audit.id} report={v2Report} previous={view === "Overview" ? previousAuditV2(audit, history) : undefined} view={view === "Overview" ? "overview" : "issues"} />}
           {view === "Overview" && !showV2 && audit.crawlCoverage && (
             <ReportDisclosure title={<UiText text="Crawl coverage" />}>
               {audit.crawlCoverage.discovered !== undefined && <p>

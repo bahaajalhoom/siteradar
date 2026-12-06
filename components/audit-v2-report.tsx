@@ -3,6 +3,7 @@
 import { useId, useState, type ReactNode } from 'react';
 import styles from '@/app/audit-v2.module.css';
 import { useUiLanguage } from '@/components/ui-language';
+import { compareAuditV2Scores } from '@/lib/audit-v2-comparison';
 import type { AuditV2Category, AuditV2Check, AuditV2Report } from '@/lib/audit-v2';
 
 type Copy = readonly [english: string, arabic: string];
@@ -381,8 +382,9 @@ function SemanticAssessments({ assessments, format }: {
   </details>;
 }
 
-function Overview({ report, format }: { report: AuditV2Report; format: ReturnType<typeof useReportFormat> }) {
+function Overview({ report, previous, format }: { report: AuditV2Report; previous?: AuditV2Report; format: ReturnType<typeof useReportFormat> }) {
   const { l, number, percent, date } = format;
+  const comparison = previous && compareAuditV2Scores(report, previous);
   const aio = report.categories.find(entry => entry.category === 'aio');
   const findings = report.checks.filter(check => check.status === 'observed' || check.status === 'needs_review');
   const severityCounts = Object.keys(severity).map(key => [key as AuditV2Check['severity'], findings.filter(check => check.severity === key).length] as const);
@@ -407,6 +409,20 @@ function Overview({ report, format }: { report: AuditV2Report; format: ReturnTyp
         'This audit has partial coverage or incomplete checks. Review the coverage and confidence for each section before comparing scores.',
         'يتضمن هذا التدقيق تغطية جزئية أو فحوصًا غير مكتملة. راجع التغطية والثقة لكل قسم قبل مقارنة الدرجات.',
       ])}</p>}
+      {previous && comparison && <section className={`panel ${styles.card}`}>
+        <h3>{l(['Comparison with previous Audit v2', 'مقارنة مع التدقيق السابق v2'])}</h3>
+        <dl className={styles.facts}>
+          <Fact label={l(['Previous audit', 'التدقيق السابق'])}>{date(previous.measuredAt)}</Fact>
+          {'delta' in comparison && <Fact label={l(['Score change', 'تغيّر الدرجة'])}>
+            <bdi>{comparison.delta > 0 ? '+' : ''}{number(comparison.delta)}</bdi>
+          </Fact>}
+        </dl>
+        {'reason' in comparison && <p className={styles.note}>{l(({
+          rules: ['No score comparison: the scoring rules changed.', 'لا يمكن مقارنة الدرجات: قواعد التقييم تغيّرت.'],
+          sample: ['No score comparison: the page sample changed or is missing.', 'لا يمكن مقارنة الدرجات: عينة الصفحات تغيّرت أو غير متوفرة.'],
+          coverage: ['No score comparison: coverage or measurement sources differ or are incomplete.', 'لا يمكن مقارنة الدرجات: التغطية أو مصادر القياس مختلفة أو غير مكتملة.'],
+        } satisfies Record<'rules' | 'sample' | 'coverage', Copy>)[comparison.reason])}</p>}
+      </section>}
       <div className={styles.grid}>
         {report.categories.filter(entry => entry.category !== 'aio').map(entry => (
           <CategoryCard key={entry.category} entry={entry} format={format} />
@@ -611,11 +627,11 @@ function Issues({ report, format }: { report: AuditV2Report; format: ReturnType<
   );
 }
 
-export function AuditV2ReportPanel({ report, view }: { report: AuditV2Report; view: 'overview' | 'issues' }) {
+export function AuditV2ReportPanel({ report, previous, view }: { report: AuditV2Report; previous?: AuditV2Report; view: 'overview' | 'issues' }) {
   const format = useReportFormat();
   return (
     <div className={styles.report} dir={format.direction}>
-      {view === 'overview' ? <Overview report={report} format={format} /> : <Issues report={report} format={format} />}
+      {view === 'overview' ? <Overview report={report} previous={previous} format={format} /> : <Issues report={report} format={format} />}
     </div>
   );
 }
