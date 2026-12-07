@@ -184,8 +184,9 @@ try {
   await page.getByRole("heading", { name: "Biggest section deductions" }).waitFor();
   const aioMissing=page.getByRole("article").filter({has:page.getByRole("heading",{name:"AIO citation quality",exact:true})});
   await aioMissing.getByText("Why there is no score",{exact:true}).waitFor();
-  await aioMissing.getByText("Saved checks here were informational",{exact:false}).waitFor();
+  await aioMissing.getByText("The saved checks do not establish citation quality",{exact:false}).waitFor();
   assert.equal(await aioMissing.getByText(/\/ 100/).count(),0);
+  assert.deepEqual(await aioMissing.locator("dl").first().locator("dd").allTextContents(),["—","—"]);
   await page.getByText("−1.2 pts", { exact: true }).first().waitFor();
   const aeoCard = page.getByRole("article").filter({ has: page.getByRole("heading", { name: "AEO answer quality" }) });
   const deductionSummary = aeoCard.locator("summary").filter({ hasText: "What affected this score?" });
@@ -216,7 +217,8 @@ try {
   const brief = page.getByLabel("Your repair brief", { exact: true });
   await brief.waitFor();
   const content = await brief.textContent();
-  assert(content.includes("REVIEW-LOW") && content.includes("NOTICE-SOURCE") && !content.includes("UNTESTED-CHECK"));
+  assert(content.includes("REVIEW-LOW") && content.includes("NOTICE-SOURCE") && !content.includes('"ruleId": "UNTESTED-CHECK"'));
+  assert(content.includes('"measurementGaps"') && content.includes('"verification"') && content.includes('"category": "aio"'));
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(base);
   await page.getByRole("heading", { name: "Overall audit score" }).waitFor();

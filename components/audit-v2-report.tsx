@@ -1,4 +1,5 @@
 "use client";
+import { auditV2MeasurementGap } from "@/lib/audit-v2-coverage-gap";
 import { showAiVisibility } from "@/lib/release-flags";
 
 import { useId, useMemo, useState, type ReactNode } from 'react';
@@ -166,20 +167,8 @@ function CategoryCard({ entry, format, deductions, report }: {
 }) {
   const { l, number, score, percent } = format;
   const Icon = categoryIcons[entry.category];
-  const relevant = report.checks.filter(check=>check.category===entry.category);
-  const missing = relevant.filter(check=>check.status==="unknown").slice(0,3);
-  const counted = relevant.filter(check=>["observed","needs_review","passed"].includes(check.status));
-  const reason = report.scoringInputs?.sampleUrls?.length === 0
-    ? l(["No pages were captured for scoring in this run.", "ما انحفظت صفحات صالحة للتقييم بهذا الفحص."])
-    : entry.category === "performance" && !report.performance?.measured
-      ? l(["No completed Lighthouse measurement was saved.", "ما انحفظ قياس Lighthouse مكتمل."])
-      : counted.length > 0 && counted.every(check=>check.severity==="notice")
-        ? l(["Saved checks here were informational; they are not enough to calculate a score.", "الفحوص المحفوظة هون معلوماتية وما بتكفي لحساب درجة."])
-        : entry.eligiblePages === 0 && relevant.length > 0
-          ? l(["No sampled page was eligible for scoring in this section.", "ولا صفحة من العينة كانت مؤهلة للتقييم بهاي الفئة."])
-          : relevant.length === 0
-            ? l(["This report did not save check results for this section.", "هذا التقرير ما حفظ نتائج فحص لهاي الفئة."])
-            : l(["The saved checks did not provide enough measurable evidence for a score.", "الفحوص المحفوظة ما وفرت أدلة كافية لحساب الدرجة."]);
+  const gap=auditV2MeasurementGap(report,entry.category);
+  const missing=gap?.unknown.slice(0,3)??[];
   return (
     <article className={`panel ${styles.categoryCard}`} data-family={aiCategories.has(entry.category) ? "ai" : "web"}>
       <header className={styles.categoryHeader}>
@@ -194,12 +183,19 @@ function CategoryCard({ entry, format, deductions, report }: {
         {entry.score !== null && <span style={{ inlineSize: `${Math.max(0, Math.min(100, entry.score))}%` }} />}
       </div>
       <dl className={styles.categoryStats}>
-        <Fact label={l(['Pages affected', 'صفحات متأثرة'])}>{number(entry.affectedPages)}</Fact>
-        <Fact label={l(['Scored issues', 'مشكلات مؤثرة'])}>{number(entry.impactingIssues)}</Fact>
+        <Fact label={l(['Pages affected', 'صفحات متأثرة'])}>{entry.score===null ? '—' : number(entry.affectedPages)}</Fact>
+        <Fact label={l(['Scored issues', 'مشكلات مؤثرة'])}>{entry.score===null ? '—' : number(entry.impactingIssues)}</Fact>
       </dl>
       {entry.score === null && <div className={styles.stack}>
         <strong>{l(["Why there is no score","ليش ما في درجة؟"])}</strong>
-        <p className="muted">{reason}</p>
+        {gap && <>
+          <p className="muted">{l(gap.reason)}</p>
+          <p className="muted"><strong>{l(["What to verify next:","شو تتحقّق منه هلا؟"])} </strong>{l(gap.next)}</p>
+          {gap.semanticUnavailable && <small className="muted">{l([
+            "No verified semantic result was saved. This report cannot tell whether the model was disabled, unavailable, or returned insufficient evidence.",
+            "ما انحفظت نتيجة دلالية متحققة. التقرير ما بيحدد إذا النموذج كان مطفّى، مش متاح، أو رجّع دليل غير كافي.",
+          ])}</small>}
+        </>}
         {missing.length > 0 && <details className={styles.miniDetails}>
           <summary>{l(["See what was not measured","شوف الفحوص اللي ما انقاست"])}</summary>
           <ul className={styles.list}>{missing.map((check, index)=>{

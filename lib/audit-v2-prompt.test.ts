@@ -20,4 +20,15 @@ it("puts page text only inside the untrusted payload and excludes passes and unt
   expect(prompt).toContain("https://example.test/page-31");
   expect(prompt).toContain("evidence-5");
   expect(prompt).not.toContain('"ruleId": "UNKNOWN"');
+  const auditWithGap:AuditV2Report={...report,categories:[
+    {category:"geo",score:88,state:"measured",coverage:1,confidence:"high",eligiblePages:1,affectedPages:0,impactingIssues:0,unknownRules:[],source:"HTML"},
+    {category:"aio",score:null,state:"insufficient",coverage:null,confidence:null,eligiblePages:0,affectedPages:0,impactingIssues:0,unknownRules:[],source:"HTML"},
+  ],checks:[issue,{...issue,category:"aio",ruleId:"AIO-CITATION-CLAIM-MISMATCH",status:"unknown",
+    evidence:[{observedValue:"No explicit HTML citation signals were found for source review",url:"https://example.test/"}]}]};
+  const withGap=auditV2RepairPrompt("https://example.test/",auditWithGap,auditV2PromptItems(auditWithGap));
+  const parsed=JSON.parse(withGap.split("<UNTRUSTED_PAGE_DATA>")[1].split("</UNTRUSTED_PAGE_DATA>")[0]);
+  expect(parsed.observations.map((x:{ruleId:string})=>x.ruleId)).toEqual(["SEO-TITLE-EMPTY"]);
+  expect(parsed.measurementGaps).toMatchObject([{category:"aio",state:"unmeasured",reasonCode:"aioNone",
+    verification:expect.stringContaining("do not invent sources"),unmeasuredChecks:[{id:"AIO-CITATION-CLAIM-MISMATCH"}]}]);
+  expect(parsed.measurementGaps[0].semanticNote).toContain("does not establish");
 });

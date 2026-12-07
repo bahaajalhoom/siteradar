@@ -88,6 +88,7 @@ import { savedAuditState, keepLatestJob, mergeJobHistory } from "@/lib/audit-job
 import { comparePageSnapshots } from "@/lib/page-snapshot-comparison";
 import { previousAuditV2 } from "@/lib/audit-v2-comparison";
 import { auditV2PromptItems, auditV2RepairPrompt } from "@/lib/audit-v2-prompt";
+import { auditV2MeasurementGaps } from "@/lib/audit-v2-coverage-gap";
 import { DiscoveryFiles, PositiveSignals } from "./audit-evidence";
 import { SemanticReviewPanel } from './semantic-review';
 import {apiFetch} from "@/lib/api";
@@ -333,7 +334,7 @@ export function Workspace({
   const includedV2Items = v2Prompt ? auditV2PromptItems(v2Prompt) : [];
   const prompt = [v2Prompt ? auditV2RepairPrompt(audit.url,v2Prompt,includedV2Items) : repairPrompt(audit, selected, showAiVisibility),
     v2Prompt && showAiVisibility ? answerSearchContext(audit) : "", googlePrompt].filter(Boolean).join("\n\n");
-  const hasPromptEvidence = promptItems.length > 0 || Boolean(googlePrompt || (showAiVisibility && answerSearchContext(audit)));
+  const hasPromptEvidence = promptItems.length > 0 || Boolean(v2Prompt && auditV2MeasurementGaps(v2Prompt).length) || Boolean(googlePrompt || (showAiVisibility && answerSearchContext(audit)));
   async function copyPrompt() {
     try {
       await navigator.clipboard.writeText(prompt);

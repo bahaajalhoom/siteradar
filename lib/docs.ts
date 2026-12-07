@@ -10,6 +10,8 @@ const articles: Guide[] = [
       { title: "How scores are calculated", body: "Technical SEO and Content and Intent each carry 25%. On-page SEO and Performance and UX each carry 15%. AEO and GEO each carry 10%. Scores are averaged using the weights of available categories; below 50% available weight, no overall score is shown. AIO is separate and does not change the overall score." },
       { title: "What deducts points", body: "A category starts at 100 when there is enough evidence. A finding deducts severity points × confidence × share of eligible pages affected (site-level findings use a share of 1). Severity points: critical 20, high 10, medium 5, low 2 and notice 0. For example, a high-confidence high issue affecting 2 of 10 eligible pages deducts 2 points when confidence is 1. Related findings can share one root cause; only its largest penalty is counted. Unknown and inapplicable checks are not failures." },
       { title: "Coverage and evidence", body: "The crawl inventory describes discovered URLs. It cannot establish the total size of a site. Review skipped URLs, scan limits, source, confidence and unknown rules before comparing results. Provisional scores describe the available sample. Use Issues to filter by category, severity, status, scope, confidence, affected URL or rule ID." },
+      { title: "Read indexing and page-type observations", body: "A page with a consistent noindex directive does not need a canonical for this check. The report still records noindex as an observation. Conflicting directives, a noindexed homepage and canonical targets that themselves return noindex still warrant review. An inferred page type describes the evidence from HTML; it is not a defect." },
+      { title: "Diagnose an unmeasured category", body: "When a category has no score, its card and Fix prompt show the saved reason and what to verify next. Missing GEO or AIO measurements do not imply a failed crawl. Inspect the relevant rendered HTML and add a real source only when there is an actual quotation or attributed claim. The diagnosis is separate from confirmed issues; scored results and deductions do not change." },
       { title: "Content, answers and citations", body: "HTML evidence and model-assisted suggestions carry distinct evidence states. Review model suggestions against their excerpt and check cited sources before editing. A heading, JSON-LD type, nearby text or a discovery file does not establish content quality. llms.txt and llms-full.txt are optional." },
       { title: "Performance and organic search", body: "Lighthouse reports are lab observations for the selected device. When configured, the Chrome UX Report adds origin-level LCP, INP and CLS percentiles for the selected device and collection window. Missing browser or field data stay unmeasured. Use Google Search Console for property data and Keywords for saved organic rankings." },
       { title: "Compare like for like", body: "Compare scans with the same site, target device, crawl scope and rule version. If those inputs changed, use the coverage and per-page evidence before treating a score change as a regression." },
@@ -345,6 +347,17 @@ const articles: Guide[] = [
     title: "Changelog",
     description: "Product changes, measurement coverage, and the evidence behind them.",
     sections: [
+      {
+        title: "2026-12-07 · Distinguish indexing notices from problems",
+        body: "New audits no longer ask consistently noindexed pages to declare a canonical. The report keeps noindex and inferred page types as observations, while still flagging homepage exclusions, conflicting directives and unsafe canonical targets for review.",
+        link: { href: "/docs/audit-v2/", label: "Read the Audit v2 methodology" },
+      },
+
+      {
+        title: "2026-12-07 · Diagnose missing audit measurements",
+        body: "Unscored categories now explain what evidence is missing and put a suggested verification step into the repair prompt. The prompt separates measurement gaps from confirmed problems; measured results and scores do not change.",
+        link: { href: "/docs/audit-v2/", label: "Read the measurement guidance" },
+      },
       {
         title: "2026-12-07 · Clearer answers and tool guidance",
         body: "Clarified three homepage answers and how saved keywords work without a provider. Five browser tools now include practical guidance for choosing input and interpreting results, without adding uploads or changing their outputs.",
