@@ -37,7 +37,8 @@ try {
       aiQueries: [
         { engine:"Google AI Overview", provider:"SerpApi", phrase:"audit tool", checkedAt:"2026-12-06T14:00:00Z", language:"en", device:"Desktop", market:"US", state:"citations_observed", citations:2, siteCitations:1 },
         { engine:"Google AI Overview", provider:"SerpApi", phrase:"SEO checks", checkedAt:"2026-12-06T14:00:00Z", language:"en", device:"Desktop", market:"US", state:"data_incomplete", citations:0, siteCitations:0 },
-        { engine:"Google AI Mode", provider:"SerpApi", phrase:"website tooling", checkedAt:"2026-12-06T14:00:00Z", language:"en", device:"Desktop", market:"US", state:"citations_observed", citations:2, siteCitations:0 }
+        { engine:"Google AI Mode", provider:"SerpApi", phrase:"website tooling", checkedAt:"2026-12-06T14:00:00Z", language:"en", device:"Desktop", market:"US", state:"citations_observed", citations:2, siteCitations:0 },
+        { engine:"OpenAI API web search", provider:"OpenAI API",model:"fixture-model",queryKind:"named_domain", phrase:"What is example.test?", checkedAt:"2026-12-06T14:00:00Z", language:"en", device:"API", market:"US", state:"citations_observed", citations:1, siteCitations:1,sourceLinks:["https://example.test/source"] }
       ] },
     checks: findings, baseline: { score: 84, scores: [] },
     aeoCoverage: { candidates: 8, questionPages: 4, missingNearby: 1, vagueCandidates: 1, rated: 0, good: 0, moderate: 0, weak: 0 },
@@ -50,7 +51,7 @@ try {
   await page.route("https://api-siteradar.apps.taqat.academy/**", async route => {
     const path = new URL(route.request().url()).pathname;
     if (path === "/api/audits" && route.request().method() === "POST") postedAudits.push(route.request().postDataJSON());
-    const response = path === "/api/integrations" ? { data: { serpapi: true, personalSerpapi: true, googleAiMode: true } }
+    const response = path === "/api/integrations" ? { data: { serpapi: true, personalSerpapi: true, googleAiMode: true, platformAi: true } }
       : path === "/api/audits" && route.request().method() === "POST" ? { data: audit }
       : path === "/api/auth/session" ? { data: { id: "fixture", name: "UI Fixture", email: "fixture@example.test" } }
       : path === "/api/audits" ? { data: [audit] } : path.startsWith("/api/audits/") ? { data: audit } : { data: null };
@@ -61,6 +62,9 @@ try {
   await page.goto(base);
   await page.getByRole("heading", { name: "Overall audit score" }).waitFor();
   const visibility = page.getByRole("region", { name: "Observed AI visibility" });
+  await visibility.getByRole("heading",{name:"OpenAI API web search"}).waitFor();
+  await visibility.getByText("The question named the domain. This is not unprompted discovery.").waitFor();
+  await visibility.getByRole("link",{name:"example.test",exact:true}).waitFor();
   const row = name => visibility.getByRole("row").filter({ has: page.getByRole("rowheader", { name, exact: true }) });
   await row("Google AI Overview").getByText("1/1", { exact: true }).waitFor();
   await row("Google AI Mode").getByText("0/1", { exact: true }).waitFor();
@@ -135,6 +139,8 @@ try {
   const dialog = page.getByRole("dialog");
   const aiModeOptIn = dialog.getByRole("checkbox", { name: /Check Google AI Mode with this audit/ });
   await aiModeOptIn.waitFor();
+  const directOptIn=dialog.getByRole("checkbox",{name:/Measure AI visibility through SiteRadar/});
+  await directOptIn.check();
   assert.equal(await aiModeOptIn.isChecked(), false);
   await aiModeOptIn.check();
   await dialog.getByRole("button", { name: "Start website audit" }).click();
@@ -144,6 +150,7 @@ try {
   await dialog.getByRole("button", { name: "Start website audit" }).click();
   await dialog.waitFor({ state: "hidden" });
   assert.equal(postedAudits.at(-1).trackGoogleAiMode, true);
+  assert.equal(postedAudits.at(-1).trackPlatformAi, true);
   assert.deepEqual(postedAudits.at(-1).keywords, ["website audit tools"]);
   assert.equal(postedAudits.at(-1).keywordSource, "provided");
   console.log("Report UI passed: desktop/mobile, one report, expandable evidence, all checks toggle, full repair brief.");

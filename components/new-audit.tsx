@@ -27,7 +27,7 @@ export function NewAudit({
 }) {
   const { t, language } = useUiLanguage();
   const ar = language === "ar";
-  const [searchSetup, setSearchSetup] = useState<{ supported: boolean; connected: boolean } | null>(null);
+  const [searchSetup, setSearchSetup] = useState<{ supported: boolean; connected: boolean; platform: boolean } | null>(null);
   useEffect(() => {
     if (!open) return;
     const controller = new AbortController();
@@ -35,10 +35,10 @@ export function NewAudit({
     void apiFetch("/api/integrations", { signal: controller.signal })
       .then(async response => {
         const data = response.ok ? (await response.json()).data : null;
-        if (!controller.signal.aborted) setSearchSetup({ supported: data?.googleAiMode === true, connected: data?.personalSerpapi === true });
+        if (!controller.signal.aborted) setSearchSetup({ supported: data?.googleAiMode === true, connected: data?.personalSerpapi === true, platform: data?.platformAi === true });
       })
       .catch(() => {
-        if (!controller.signal.aborted) setSearchSetup({ supported: false, connected: false });
+        if (!controller.signal.aborted) setSearchSetup({ supported: false, connected: false, platform: false });
       });
     return () => controller.abort();
   }, [open]);
@@ -81,6 +81,9 @@ export function NewAudit({
           keywords,
           ...(searchSetup?.supported ? {
             trackGoogleAiMode: !!trackGoogleAiMode,
+            keywordSource: extractedUnchanged ? "extracted" : keywords.length ? "provided" : undefined,
+          } : {}),
+          ...(searchSetup?.platform ? { trackPlatformAi: fd.get("trackPlatformAi") === "on",
             keywordSource: extractedUnchanged ? "extracted" : keywords.length ? "provided" : undefined,
           } : {}),
           authorized: fd.get("authorized") === "on",
@@ -235,6 +238,13 @@ export function NewAudit({
                 defaultValue={initialConfig?.keywords.join("\n") ?? ""}
               />
             </label>
+            {searchSetup?.platform && <label className="check-label">
+              <input type="checkbox" name="trackPlatformAi" defaultChecked={!!initialConfig?.trackPlatformAi} />
+              <span>
+                <strong>{ar ? "قياس ظهور AI عبر SiteRadar" : "Measure AI visibility through SiteRadar"}</strong><br />
+                {ar ? "بدون مفتاح منك. بنرسل عبارة بحث عامة أو اسم نطاقك إلى OpenAI API. نتيجة واحدة من الـAPI، مش من تطبيق ChatGPT." : "No key needed from you. SiteRadar sends a public query or your domain name to the OpenAI API. One API sample, not a ChatGPT consumer result."}
+              </span>
+            </label>}
             {searchSetup?.supported && <label className="check-label">
               <input type="checkbox" name="trackGoogleAiMode" disabled={!searchSetup.connected}
                 defaultChecked={!!initialConfig?.trackGoogleAiMode && searchSetup.connected} />

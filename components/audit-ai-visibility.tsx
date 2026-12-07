@@ -54,6 +54,7 @@ export function AuditAiVisibility({ url, report }: { url: string; report: AuditV
   const rows = assessVisibilityFrequency(evidence?.rows ?? [], domain ?? "", evidence?.aliases ?? []);
   const overview = auditOverviewVisibility(report.visibility);
   const aiMode = auditOverviewVisibility(report.visibility, googleAiModeEngine);
+  const platformRows = (report.visibility.aiQueries ?? []).filter(row => row.engine === "OpenAI API web search").slice(0,1);
   const coverageText = loaded
     ? t("This scan may include Google AI Overview and optional Google AI Mode evidence. Saved browser answers appear separately and are not live checks.", "الفحص ممكن يجيب رصد Google AI Overview، ورصد Google AI Mode إذا فعّلته. إجابات المتصفح المحفوظة مبينة بشكل منفصل، ومش فحص حي.")
     : t("Loading saved AI answers…", "جاري تحميل إجابات الذكاء الاصطناعي المحفوظة…");
@@ -89,6 +90,18 @@ export function AuditAiVisibility({ url, report }: { url: string; report: AuditV
         </tbody>
       </table>
     </div>
+    {platformRows.map(row => <section key={row.checkedAt}>
+      <h3>OpenAI API web search</h3>
+      <p>{row.queryKind === "named_domain"
+        ? t("The question named the domain. This is not unprompted discovery.", "السؤال ذكر الدومين. هاي مش نتيجة ظهور بدون ذكر الاسم.")
+        : t("One API answer. Not a ChatGPT app result.", "هاي عينة من الـAPI، مش من تطبيق ChatGPT.")}</p>
+      <p><bdi>{row.phrase}</bdi> · <bdi>{row.model}</bdi></p>
+      <p>{row.state === "citations_observed" ? <><bdi>{count(row.siteCitations,row.citations)}</bdi> · {row.siteCitations > 0 ? t("Your domain was cited in this answer", "استشهد بدومينك في هاي الإجابة") : t("Your domain was not cited in this answer", "ما استشهد بدومينك في هاي الإجابة")}</>
+        : row.state === "budget_not_available" ? t("Daily quota reached; not measured.", "وصلنا لحد الفحص اليومي، فلم يُقَس.") : t("No usable measurement.", "ما في قياس صالح.")}</p>
+      {!!row.sourceLinks?.length && <ul>{row.sourceLinks.slice(0,20).filter(link=>!!auditDomain(link)).map(link =>
+        <li key={link}><a href={link} target="_blank" rel="noopener noreferrer"><bdi>{auditDomain(link)}</bdi></a></li>
+      )}</ul>}
+    </section>)}
     <p className="muted">{t("Counts show matches out of usable answers. Prompts that name your site are excluded from saved-answer results. Not measured does not mean not visible.", "الأرقام هي عدد مرات الظهور من الإجابات الصالحة للقياس. الأسئلة اللي بتذكر اسمك أو دومينك مستبعدة من نتائج الإجابات المحفوظة. «لم يُقَس» ما يعني إنك مش ظاهر.")}</p>
     <div><a className="btn" href="/ai-visibility/#add-visibility-evidence">{t("Add or review captured answers", "أضف أو راجع إجابات المحركات")}</a></div>
   </section>;

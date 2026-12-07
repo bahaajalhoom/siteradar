@@ -48,7 +48,7 @@ export type AuditV2Report = {
   scoringInputs?: Omit<Parameters<typeof scoreAuditV2>[0], "checks">;
   crawl: {discovered:number|null; analyzed:number; eligible:number; coverage:number|null; end?:string;
     limits:{pages:number;depth:number|null;seconds?:number}; sampleCoverage?:number|null; startUrl?:string; inventoryLimited?:boolean; skipped:{reason:string;count:number;examples:string[]}[]; excluded?:Record<string,number>};
-  visibility: {organic:Visibility; ai:Visibility; citationRates?: {tested:number; citedDomain:number; citedAuditedPage:number; citations:number; siteCitations:number}; aiQueries?: {phrase:string; provider:string; engine:string; checkedAt:string; language:string; device:string; market:string; state:string; citations:number; siteCitations:number; sourceLinks?:string[]}[]};
+  visibility: {organic:Visibility; ai:Visibility; citationRates?: {tested:number; citedDomain:number; citedAuditedPage:number; citations:number; siteCitations:number}; aiQueries?: {phrase:string; provider:string; engine:string; checkedAt:string; language:string; device:string; market:string; state:string; citations:number; siteCitations:number; sourceLinks?:string[]; model?:string; queryKind?:"named_domain"|"user_topic"}[]};
   baseline: {score:number|null; scores:{category:string;value:number|null}[]};
   assessments?: AuditV2SemanticPage[];
   aeoCoverage?: {questionPages:number; candidates:number; missingNearby:number; vagueCandidates:number;
