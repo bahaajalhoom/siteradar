@@ -56,3 +56,5 @@
 .campaignWeeks ul { list-style:none; padding-inline-start:0; margin-block-end:0; }
 .campaignWeeks li + li { margin-block-start:.7rem; }
 .campaignWeeks select { max-inline-size:100%; }
+
+.campaignUrls { overflow-wrap: anywhere; }

@@ -334,6 +334,11 @@ const articles: Guide[] = [
     description: "Product changes, measurement coverage, and the evidence behind them.",
     sections: [
       {
+        title: "2026-12-07 · Compare content campaign outcomes",
+        body: "Compare Search Console page exports for two equivalent periods within a content batch without connecting an account. The result shows matched page counts, click and impression changes, and unmeasured pages. Input remains in your tab.",
+        link: { href: "/docs/content-and-topics/", label: "Read the campaign outcomes guide" },
+      },
+      {
         title: "2026-12-07 · Check SiteRadar API status",
         body: "Check whether the SiteRadar API responds from your browser, with a UTC timestamp and separate timeout, connection and HTTP error states. No sign-in is required.",
         link: { href: "/status/", label: "Open service status" },
@@ -474,6 +479,7 @@ const articles: Guide[] = [
       { "title": "Review and hand off", "body": "Use the outline, repeated paragraph cues and snippet preview as review aids. Confirm scope, fact checking and editorial review to download the draft package. Any edit to the brief or draft clears your confirmations. This is a manual handoff, not a CMS import, automatic repair, or publication." },
       { "title": "Plan a batch of page updates", "body": "Expand Plan a batch of page updates in Content Editor. Enter existing HTTPS URLs from your site, a start date, pages per week and maximum pages. SiteRadar previews a dated checklist that you can download. It will not schedule jobs, spend credits or change any page." },
       { "title": "Track and resume a batch", "body": "After previewing the plan, select Start tracking this batch. Open a week and mark pages reviewed or skipped. These are manual outcomes, not proof of publication or SEO change. Pause to lock outcomes temporarily, or confirm Stop to lock that campaign permanently. Before closing the tab, download progress. To reopen it, enter the same HTTPS website in the brief and use Import a saved checklist or campaign. The original checklist format can also be imported. No data is saved to a server or automatically kept on this device." },
+      { "title": "Compare campaign outcomes", "body": "Within a tracked batch, open Compare campaign outcomes. Use two Search Console Pages exports from the same property, filters and search type. Keep URL, Clicks and Impressions columns and enter the exact dates for equal, non-overlapping periods. Only campaign URLs with valid records in both files count; missing and duplicate rows do not become zero. Download the measured pairs and coverage as JSON if needed. Nothing is uploaded, and a change in traffic does not prove causation." },
       {
         "title": "Check your coverage",
         "body": "Supply the topics you want to cover and the pages or notes that support them. Review topics with missing evidence before planning a new page.",

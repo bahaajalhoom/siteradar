@@ -1,4 +1,5 @@
 "use client";
+import { ContentBatchOutcomes } from "./content-batch-outcomes";
 import { useState } from "react";
 import { batchFileLimit, batchOrigin, changeCampaignState, readCampaign, recordOutcome, type Campaign, type PageOutcome } from "@/lib/content-batch-progress";
 import { useUiLanguage } from "./ui-language";
@@ -62,6 +63,7 @@ export function ContentBatchProgress({website,campaign,setCampaign}:{website:str
           </select>{page && <time dateTime={page.on}>{page.on} UTC</time>}</label></li>;
         })}</ul>
       </details>)}</div>
+      {scopeMatches&&<ContentBatchOutcomes urls={campaign.weeks.flatMap(week=>week.urls)}/>}
     </>}
     {error && <p role="alert">{error}</p>}
   </section>;
