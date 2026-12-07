@@ -242,7 +242,7 @@ export function NewAudit({
               <input type="checkbox" name="trackPlatformAi" defaultChecked={!!initialConfig?.trackPlatformAi} />
               <span>
                 <strong>{ar ? "قياس ظهور AI عبر SiteRadar" : "Measure AI visibility through SiteRadar"}</strong><br />
-                {ar ? "بدون مفتاح منك. بنرسل عبارة بحث عامة أو اسم نطاقك إلى OpenAI API. نتيجة واحدة من الـAPI، مش من تطبيق ChatGPT." : "No key needed from you. SiteRadar sends a public query or your domain name to the OpenAI API. One API sample, not a ChatGPT consumer result."}
+                {ar ? "بدون مفتاح منك. بنرسل عبارة بحث عامة أو نطاقك لمحركات الـAPI المفعّلة على SiteRadar. النتيجة من الـAPI، مش من تطبيقات الدردشة." : "No key needed from you. SiteRadar sends a public query or your domain to its enabled AI APIs. Samples are API results, not consumer chat results."}
               </span>
             </label>}
             {searchSetup?.supported && <label className="check-label">

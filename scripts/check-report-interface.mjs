@@ -38,7 +38,8 @@ try {
         { engine:"Google AI Overview", provider:"SerpApi", phrase:"audit tool", checkedAt:"2026-12-06T14:00:00Z", language:"en", device:"Desktop", market:"US", state:"citations_observed", citations:2, siteCitations:1 },
         { engine:"Google AI Overview", provider:"SerpApi", phrase:"SEO checks", checkedAt:"2026-12-06T14:00:00Z", language:"en", device:"Desktop", market:"US", state:"data_incomplete", citations:0, siteCitations:0 },
         { engine:"Google AI Mode", provider:"SerpApi", phrase:"website tooling", checkedAt:"2026-12-06T14:00:00Z", language:"en", device:"Desktop", market:"US", state:"citations_observed", citations:2, siteCitations:0 },
-        { engine:"OpenAI API web search", provider:"OpenAI API",model:"fixture-model",queryKind:"named_domain", phrase:"What is example.test?", checkedAt:"2026-12-06T14:00:00Z", language:"en", device:"API", market:"US", state:"citations_observed", citations:1, siteCitations:1,sourceLinks:["https://example.test/source"] }
+        { engine:"OpenAI API web search", provider:"OpenAI API",model:"fixture-model",queryKind:"named_domain", phrase:"What is example.test?", checkedAt:"2026-12-06T14:00:00Z", language:"en", device:"API", market:"US", state:"citations_observed", citations:1, siteCitations:1,sourceLinks:["https://example.test/source"] },
+        { engine:"Claude API web search", provider:"Anthropic API", model:"fixture-claude", queryKind:"user_topic", phrase:"SEO tools",checkedAt:"2026-12-06T14:00:00Z", language:"en", device:"API", market:"", state:"data_incomplete",citations:0,siteCitations:0 }
       ] },
     checks: findings, baseline: { score: 84, scores: [] },
     aeoCoverage: { candidates: 8, questionPages: 4, missingNearby: 1, vagueCandidates: 1, rated: 0, good: 0, moderate: 0, weak: 0 },
@@ -65,6 +66,8 @@ try {
   await visibility.getByRole("heading",{name:"OpenAI API web search"}).waitFor();
   await visibility.getByText("The question named the domain. This is not unprompted discovery.").waitFor();
   await visibility.getByRole("link",{name:"example.test",exact:true}).waitFor();
+  await visibility.getByRole("heading",{name:"Claude API web search"}).waitFor();
+  await visibility.getByText("No usable measurement.",{exact:true}).waitFor();
   const row = name => visibility.getByRole("row").filter({ has: page.getByRole("rowheader", { name, exact: true }) });
   await row("Google AI Overview").getByText("1/1", { exact: true }).waitFor();
   await row("Google AI Mode").getByText("0/1", { exact: true }).waitFor();
