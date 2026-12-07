@@ -2,6 +2,7 @@
 
 import { useId, useMemo, useRef, useState } from "react";
 import { useUiLanguage } from "@/components/ui-language";
+import { buildClientReportSummary } from "@/lib/client-report-summary";
 import { buildProReport, proReportLogoLimits, readProReportLogoSize } from "@/lib/pro-report-tools";
 import type { Audit, AuditPage } from "@/lib/types";
 
@@ -18,6 +19,13 @@ const proReportText = {
   share: ["Share report file", "مشاركة ملف التقرير"],
   preview: ["Preview client report", "معاينة تقرير العميل"],
   sections: ["Include in client report", "تضمين في تقرير العميل"],
+  reportMode: ["Report format", "صيغة التقرير"],
+  detailedMode: ["Detailed audit report", "تقرير تدقيق مفصّل"],
+  summaryMode: ["Summary without audit details", "ملخص بدون تفاصيل التدقيق"],
+  summaryHelp: ["This format exports only counts, scores and the incomplete or demo notice. It skips the site name, URLs, crawl dates, settings, notes and raw evidence. A brand or logo you add is still included; review the preview before sharing.", "تصدّر هاي الصيغة الأعداد والدرجات وتنبيه الفحص الناقص أو التجريبي فقط. ما بتضم اسم الموقع أو الروابط أو تواريخ الفحص أو الإعدادات أو الملاحظات أو الأدلة الخام. اسم الوكالة أو شعارها اللي بتضيفه بيضل موجود؛ راجع المعاينة قبل المشاركة."],
+  summaryTitle: ["Client audit summary", "ملخص التدقيق للعميل"],
+  findingCounts: ["Recorded findings by severity", "النتائج المسجّلة حسب الشدة"],
+  recordedOnly: ["Counts describe this scan only, not issues outside the scanned sample.", "الأعداد تخص هذا الفحص فقط، ولا تشمل مشاكل خارج العينة المفحوصة."],
   includeFindings: ["Detailed findings and evidence", "تفاصيل النتائج والأدلة"],
   includePositives: ["Positive signals", "المؤشرات الإيجابية"],
   includeEditorial: ["Editorial suggestions", "الاقتراحات التحريرية"],
@@ -194,6 +202,10 @@ function ProReportPanel({ audit }: { audit: Audit }) {
   const report = useRef<HTMLElement>(null);
   const logoChange = useRef(0);
   const [brand, setBrand] = useState("");
+  const [mode, setMode] = useState<"detailed"|"summary">("detailed");
+  const summaryMode=mode==="summary";
+  const summary=useMemo(()=>buildClientReportSummary(audit),[audit]);
+  const reportTitle=label(summaryMode?"summaryTitle":"report");
   const [reportSections, setReportSections] = useState({ includeFindings: true, includePositives: true, includeEditorial: true });
   const [logo, setLogo] = useState<Logo>();
   const [loadingLogo, setLoadingLogo] = useState(false);
@@ -231,12 +243,12 @@ function ProReportPanel({ audit }: { audit: Audit }) {
 
   function reportDocument() {
     if (!report.current) throw new Error("Report preview unavailable");
-    return createReportDocument(report.current, label("report"), language);
+    return createReportDocument(report.current, reportTitle, language);
   }
 
   function reportFile() {
     const doc = reportDocument();
-    return new File(["<!doctype html>\n", doc.documentElement.outerHTML], `${proReportFileName(audit.url)}.html`, {
+    return new File(["<!doctype html>\n", doc.documentElement.outerHTML], summaryMode ? "client-audit-summary.html" : `${proReportFileName(audit.url)}.html`, {
       type: "text/html",
     });
   }
@@ -392,7 +404,14 @@ function ProReportPanel({ audit }: { audit: Audit }) {
           {logo && <p><img src={logo.url} alt={label("logoPreview")} style={{ maxWidth: 120, maxHeight: 40 }} />{" "}
             <button type="button" className="btn" onClick={clearLogo}>{label("removeLogo")}</button>
           </p>}
-          <fieldset className="mt-3 grid gap-2">
+          <label>{label("reportMode")}
+            <select value={mode} onChange={event=>{setMode(event.target.value==="summary"?"summary":"detailed");setReportMessage(undefined);}}>
+              <option value="detailed">{label("detailedMode")}</option>
+              <option value="summary">{label("summaryMode")}</option>
+            </select>
+          </label>
+          {summaryMode && <p className="muted">{label("summaryHelp")}</p>}
+          {!summaryMode && <fieldset className="mt-3 grid gap-2">
             <legend className="font-semibold">{label("sections")}</legend>
             {(Object.keys(reportSections) as (keyof typeof reportSections)[]).map(section => (
               <label key={section} className="flex items-center gap-2">
@@ -404,7 +423,7 @@ function ProReportPanel({ audit }: { audit: Audit }) {
                 {label(section)}
               </label>
             ))}
-          </fieldset>
+          </fieldset>}
         </form>
         <div className="prompt-actions" style={{ flexWrap: "wrap", marginBlock: 16 }}>
           <button type="button" className="btn primary" disabled={loadingLogo} onClick={printReport}>{label("print")}</button>
@@ -412,29 +431,40 @@ function ProReportPanel({ audit }: { audit: Audit }) {
           <button type="button" className="btn" disabled={loadingLogo} onClick={shareReport}>{label("share")}</button>
         </div>
         <div aria-live="polite">{reportMessage && <p className="muted">{label(reportMessage)}</p>}</div>
-        <details className="evidence-file">
+        <details className="evidence-file" key={mode} open={summaryMode || undefined}>
           <summary>{label("preview")}</summary>
           <article ref={report} style={{ overflowWrap: "anywhere" }}>
             <header>
               {logo && <img src={logo.url} alt={brand.trim() ? "" : label("logo")} width={Math.max(1, Math.round(logo.width / 2))}
                 height={Math.max(1, Math.round(logo.height / 2))} style={{ maxWidth: "100%", height: "auto" }} />}
               {brand.trim() && <p dir="auto"><strong>{brand.trim()}</strong></p>}
-              <h1>{label("report")}</h1>
-              {audit.name && <p dir="auto"><strong>{audit.name}</strong></p>}
-              <p dir="ltr">{audit.url}</p>
+              <h1>{reportTitle}</h1>
+              {!summaryMode && audit.name && <p dir="auto"><strong>{audit.name}</strong></p>}
+              {!summaryMode && <p dir="ltr">{audit.url}</p>}
               {audit.synthetic && <p><strong>{label("synthetic")}</strong></p>}
               {partial && <p><strong>{label("partial")}</strong></p>}
-              {audit.createdAt && <p>{label("collect")} · <bdi>{audit.createdAt}</bdi></p>}
-              {audit.completedAt && <p>{label("completed")} · <bdi>{audit.completedAt}</bdi></p>}
-              {scope && <p>{label("scope")} · <bdi>{scope}</bdi></p>}
-              <p>{label("pages")} · {audit.pages.length}</p>
-              <p>{label("overall")} · {audit.score == null ? label("unavailable") : `${audit.score}/100`}</p>
+              {!summaryMode && audit.createdAt && <p>{label("collect")} · <bdi>{audit.createdAt}</bdi></p>}
+              {!summaryMode && audit.completedAt && <p>{label("completed")} · <bdi>{audit.completedAt}</bdi></p>}
+              {!summaryMode && scope && <p>{label("scope")} · <bdi>{scope}</bdi></p>}
+              <p>{label("pages")} · {summary.checkedPages}</p>
+              <p>{label("overall")} · {(summaryMode ? summary.overall : audit.score) == null ? label("unavailable") : `${summaryMode ? summary.overall : audit.score}/100`}</p>
             </header>
-            {audit.scores.length > 0 && <section>
+            {summaryMode && <>
+              {summary.scores.length > 0 && <section>
+                <h2>{label("scores")}</h2>
+                <ul>{summary.scores.map(score=><li key={score.category}>{t(score.category)} · {score.value===null ? label("unavailable") : `${score.value}/100`}</li>)}</ul>
+              </section>}
+              <section>
+                <h2>{label("findingCounts")}</h2>
+                <p>{label("recordedOnly")}</p>
+                <ul>{summary.findingCounts.map(row=><li key={row.severity}>{t(row.severity)} · {label("observed")}: {row.observed} · {label("review")}: {row.review}</li>)}</ul>
+              </section>
+            </>}
+            {!summaryMode && audit.scores.length > 0 && <section>
               <h2>{label("scores")}</h2>
               <ul>{audit.scores.map(score => <li key={score.category}>{t(score.category)} · {score.value == null ? label("unavailable") : `${score.value}/100`}{score.note && <> · <bdi>{t(score.note)}</bdi></>}</li>)}</ul>
             </section>}
-            {reportSections.includeFindings && <section>
+            {!summaryMode && reportSections.includeFindings && <section>
               <h2>{label("findings")}</h2>
               {findings.length === 0 && <p>{label("noFindings")}</p>}
               {findings.map(({ finding, pages }) => (
@@ -449,7 +479,7 @@ function ProReportPanel({ audit }: { audit: Audit }) {
                 </article>
               ))}
             </section>}
-            {reportSections.includePositives && !!audit.positives?.length && <section>
+            {!summaryMode && reportSections.includePositives && !!audit.positives?.length && <section>
               <h2>{label("positive")}</h2>
               {audit.positives.map(signal => (
                 <article className="evidence-positive" key={signal.id}>
@@ -459,7 +489,7 @@ function ProReportPanel({ audit }: { audit: Audit }) {
                 </article>
               ))}
             </section>}
-            {reportSections.includeEditorial && renderEditorial(editorial)}
+            {!summaryMode && reportSections.includeEditorial && renderEditorial(editorial)}
           </article>
         </details>
       </section>
