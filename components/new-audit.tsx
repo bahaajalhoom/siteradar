@@ -9,12 +9,17 @@ import {
   GlobeHemisphereWest,
   ShieldCheck,
   SpinnerGap,
-  Info,
+  CaretDown,
+  DeviceMobile,
+  Desktop,
+  SlidersHorizontal,
+  MagnifyingGlass,
 } from "@phosphor-icons/react";
 import { toast } from "sonner";
 import type { Audit, AuditConfig } from "@/lib/types";
 import { maxCrawlPages, maxCrawlDepth, maxUrlImportBytes, parseScanUrlList } from "@/lib/crawl-scope";
 import {apiFetch} from "@/lib/api";
+import styles from "./new-audit.module.css";
 export function NewAudit({
   open,
   onOpenChange,
@@ -28,6 +33,7 @@ export function NewAudit({
 }) {
   const { t, language } = useUiLanguage();
   const ar = language === "ar";
+  const local = (en:string, arabic:string) => ar ? arabic : en;
   const [searchSetup, setSearchSetup] = useState<{ supported: boolean; connected: boolean; platform: boolean } | null>(null);
   useEffect(() => {
     if (!open) return;
@@ -44,6 +50,7 @@ export function NewAudit({
     return () => controller.abort();
   }, [open]);
   const urlList = useRef<HTMLTextAreaElement>(null);
+  const urlInput = useRef<HTMLInputElement>(null);
   const [pending, setPending] = useState(false),
     [error, setError] = useState("");
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -95,9 +102,7 @@ export function NewAudit({
         throw new Error(result.error ?? "Could not start scan.");
       onCreated(result.data);
       onOpenChange(false);
-      toast.success(
-        "Scan queued. Your report will update as pages are checked.",
-      );
+      toast.success(local("Scan queued. Your report will update as pages are checked.","انضاف الفحص لقائمة الانتظار. التقرير بيتحدّث مع فحص الصفحات."));
     } catch (e) {
       setError(
         e instanceof Error
@@ -109,35 +114,50 @@ export function NewAudit({
     }
   }
   return (
-    <Dialog.Root open={open} onOpenChange={onOpenChange}>
+    <Dialog.Root open={open} onOpenChange={value=>{if(!value)setError("");onOpenChange(value);}}>
       <Dialog.Portal>
         <Dialog.Overlay className="dialog-overlay" />
-        <Dialog.Content className="dialog-content scan-dialog">
-          <Dialog.Close className="icon-btn modal-close" aria-label="Close">
-            <X size={20} />
-          </Dialog.Close>
-          <div className="dialog-icon">
-            <GlobeHemisphereWest size={26} />
-          </div>
-          <Dialog.Title>
-            {initialConfig ? <UiText text={"Project scan settings"} /> : <UiText text={"See what search sees."} />}
-          </Dialog.Title>
-          <Dialog.Description>
-            <UiText text={"Start with your website. We’ll turn the evidence into a clear plan."} />
-          </Dialog.Description>
-          <form onSubmit={submit}>
-            <label>
-              <UiText text={"Website URL"} />
-              <input
-                name="url"
-                required
-                placeholder="https://your-website.com"
-                autoFocus
-                maxLength={2048}
-                defaultValue={initialConfig?.url ?? ""}
-                readOnly={!!initialConfig}
-              />
-            </label>
+        <Dialog.Content className={`dialog-content scan-dialog ${styles.dialog}`} lang={language} dir={ar?"rtl":"ltr"}
+          onOpenAutoFocus={event=>{
+            if(!initialConfig && urlInput.current && matchMedia("(pointer: fine) and (min-width: 481px)").matches){
+              event.preventDefault();urlInput.current.focus();
+            }
+          }}>
+          <header className={styles.header}>
+            <span className={styles.mark}><GlobeHemisphereWest size={24} weight="duotone" aria-hidden="true" /></span>
+            <div>
+              <span className={styles.eyebrow}>{local("SITERADAR AUDIT","فحص SITERADAR")}</span>
+              <Dialog.Title>{initialConfig ? <UiText text="Project scan settings" /> : local("Set up your website audit","جهّز فحص موقعك")}</Dialog.Title>
+              <Dialog.Description>{local("Choose the website and search context. You can fine-tune the scan below.","حدد الموقع وسياق البحث. باقي الإعدادات اختيارية.")}</Dialog.Description>
+            </div>
+            <Dialog.Close className={styles.close} aria-label={local("Close","إغلاق")}>
+              <X size={21} aria-hidden="true" />
+            </Dialog.Close>
+          </header>
+          <form className={styles.form} onSubmit={submit} onInvalidCapture={event=>{
+            let parent=event.target instanceof Element?event.target.parentElement:null;
+            while(parent && parent!==event.currentTarget) {
+              if(parent instanceof HTMLDetailsElement) parent.open=true;
+              parent=parent.parentElement;
+            }
+          }}>
+            <div className={styles.body}>
+              <label className={styles.field}>
+                <UiText text="Website URL" />
+                <input ref={urlInput} name="url" required inputMode="url" spellCheck={false} dir="ltr"
+                  placeholder="https://example.com" maxLength={2048}
+                  defaultValue={initialConfig?.url ?? ""} readOnly={!!initialConfig}/>
+              </label>
+              <fieldset className={styles.device}>
+                <legend><UiText text="Device context" /></legend>
+                <div className={styles.deviceOptions}>
+                  {([["Mobile",DeviceMobile],["Desktop",Desktop]] as const).map(([device,DeviceIcon])=>{
+                    return <label key={device}><input type="radio" name="device" value={device} defaultChecked={(initialConfig?.device??"Mobile")===device}/>
+                      <span><DeviceIcon size={19} aria-hidden="true"/><UiText text={device}/></span>
+                    </label>;
+                  })}
+                </div>
+              </fieldset>
             <div className="form-grid">
               <label>
                 <UiText text={"Target country"} />
@@ -166,79 +186,76 @@ export function NewAudit({
                 </select>
               </label>
             </div>
-            <label>
-              <UiText text="Search city (optional)" />
-              <input name="city" maxLength={100} defaultValue={initialConfig?.city ?? ""} />
-            </label>
-            <div className="form-grid">
-              <label>
-                <UiText text={"Device context"} />
-                <select
-                  name="device"
-                  defaultValue={initialConfig?.device ?? "Mobile"}
-                >
-                  <option value={"Mobile"}><UiText text={"Mobile"} /></option>
-                  <option value={"Desktop"}><UiText text={"Desktop"} /></option>
-                </select>
-              </label>
-              <label>
-                <UiText text={"Crawl limit"} />
-                <input name="maxPages" type="number" min={0} max={maxCrawlPages} step={1}
-                  required defaultValue={initialConfig?.maxPages ?? 5} />
-                <small><UiText text="0 uses the worker limit." /></small>
-              </label>
+            <div className={styles.options}>
+              <details className={styles.option} open={initialConfig?.includeUrls?.length ? true : undefined}>
+                <summary><SlidersHorizontal size={19} aria-hidden="true"/><span>
+                  <strong>{local("Crawl & performance","الزحف والأداء")}</strong>
+                  <small>{local("Page limit, specific URLs and Lighthouse","حد الصفحات، روابط محددة وLighthouse")}</small>
+                </span><CaretDown className={styles.caret} size={15} aria-hidden="true"/></summary>
+                <div className={styles.optionBody}>
+                  <div className="form-grid">
+                    <label><UiText text="Crawl limit" />
+                      <input name="maxPages" type="number" min={0} max={maxCrawlPages} step={1}
+                        required defaultValue={initialConfig?.maxPages ?? 5}/>
+                      <small><UiText text="0 uses the worker limit." /></small>
+                    </label>
+                    <label><UiText text="Maximum click depth" />
+                      <input type="number" name="maxDepth" min={0} max={maxCrawlDepth} step={1}
+                        defaultValue={initialConfig?.maxDepth} placeholder={t("Optional")} />
+                    </label>
+                  </div>
+                  <label className={styles.field}><UiText text="Lighthouse coverage"/>
+                    <select name="performancePages" defaultValue={initialConfig?.performancePages ?? 1}>
+                      <option value="1"><UiText text="First page"/></option>
+                      <option value="5"><UiText text="Up to 5 measured pages"/></option>
+                      <option value="10"><UiText text="Up to 10 measured pages"/></option>
+                      <option value="25"><UiText text="Up to 25 measured pages"/></option>
+                      <option value="0"><UiText text="All eligible pages within worker limits"/></option>
+                    </select>
+                  </label>
+                  <details className={styles.targeted} open={initialConfig?.includeUrls?.length ? true : undefined}>
+                    <summary><UiText text="Scan specific URLs"/></summary>
+                    <label className={styles.field}><UiText text="Paste URLs or import a TXT or CSV file"/>
+                      <textarea ref={urlList} name="includedUrls" dir="ltr" rows={3} defaultValue={initialConfig?.includeUrls?.join("\n")}/>
+                    </label>
+                    <input type="file" accept=".txt,.csv,text/plain,text/csv" aria-label={t("Import URL list")}
+                      onChange={async event=>{
+                        const file=event.currentTarget.files?.[0];
+                        event.currentTarget.value="";
+                        if(!file)return;
+                        if(file.size>maxUrlImportBytes){setError(local("URL import files must be 256 KiB or smaller.","حجم ملف الروابط لازم يكون 256 كيلوبايت أو أقل."));return;}
+                        const field=urlList.current;
+                        try{
+                          const content=await file.text();
+                          if(field&&field===urlList.current)field.value=content;
+                          setError("");
+                        }catch{setError(local("The URL list could not be read.","تعذّرت قراءة ملف الروابط."));}
+                      }}/>
+                    <small><UiText text="Up to 200 HTTPS URLs on this project. CSV uses the first column. A targeted scan follows the imported list."/></small>
+                  </details>
+                  <label className="check-label">
+                    <input type="checkbox" name="indexPublicBacklinks" defaultChecked={initialConfig?.indexPublicBacklinks??false}/>
+                    <span><UiText text="Contribute public outbound links to the SiteRadar backlink index."/></span>
+                  </label>
+                </div>
+              </details>
+              <details className={styles.option}>
+                <summary><MagnifyingGlass size={19} aria-hidden="true"/><span>
+                  <strong>{local("Keywords & city","الكلمات المفتاحية والمدينة")}</strong>
+                  <small>{local("Optional search settings","إعدادات بحث اختيارية")}</small>
+                </span><CaretDown className={styles.caret} size={15} aria-hidden="true"/></summary>
+                <div className={styles.optionBody}>
+                  <label className={styles.field}><UiText text="Search city (optional)"/>
+                    <input name="city" maxLength={100} defaultValue={initialConfig?.city??""}/>
+                  </label>
+                  <label className={styles.field}><UiText text="Keywords"/>
+                    <textarea name="keywords" rows={2} placeholder={local("Example: website audit, SEO tools","مثال: فحص المواقع، أدوات SEO")}
+                      defaultValue={initialConfig?.keywords.join("\n")??""}/>
+                    <small><UiText text="optional · suggested from your pages when empty"/></small>
+                  </label>
+                </div>
+              </details>
             </div>
-            <label>
-              <UiText text="Maximum click depth" />
-              <input type="number" name="maxDepth" min={0} max={maxCrawlDepth} step={1}
-                defaultValue={initialConfig?.maxDepth} placeholder={t("Optional")} />
-            </label>
-            <details open={initialConfig?.includeUrls?.length ? true : undefined}>
-              <summary><UiText text="Scan specific URLs" /></summary>
-              <label>
-                <UiText text="Paste URLs or import a TXT or CSV file" />
-                <textarea ref={urlList} name="includedUrls" rows={3}
-                  defaultValue={initialConfig?.includeUrls?.join("\n")} />
-              </label>
-              <input type="file" accept=".txt,.csv,text/plain,text/csv" aria-label={t("Import URL list")}
-                onChange={async event => {
-                  const file = event.currentTarget.files?.[0];
-                  event.currentTarget.value = "";
-                  if (!file) return;
-                  if (file.size > maxUrlImportBytes) { setError("URL import files must be 256 KiB or smaller."); return; }
-                  const field = urlList.current;
-                  try {
-                    const content = await file.text();
-                    if (field && field === urlList.current) field.value = content;
-                    setError("");
-                  } catch {
-                    setError("The URL list could not be read.");
-                  }
-                }} />
-              <small><UiText text="Up to 200 HTTPS URLs on this project. CSV uses the first column. A targeted scan follows the imported list." /></small>
-            </details>
-            <label>
-              <UiText text="Lighthouse coverage" />
-              <select name="performancePages" defaultValue={initialConfig?.performancePages ?? 1}>
-                <option value="1"><UiText text="First page" /></option>
-                <option value="5"><UiText text="Up to 5 measured pages" /></option>
-                <option value="10"><UiText text="Up to 10 measured pages" /></option>
-                <option value="25"><UiText text="Up to 25 measured pages" /></option>
-                <option value="0"><UiText text="All eligible pages within worker limits" /></option>
-              </select>
-            </label>
-            <label>
-              <UiText text={"Keywords"} />{" "}
-              <span className="optional">
-                <UiText text={"optional · suggested from your pages when empty"} />
-              </span>
-              <textarea
-                name="keywords"
-                rows={2}
-                placeholder={t("desk accessories, home office essentials")}
-                defaultValue={initialConfig?.keywords.join("\n") ?? ""}
-              />
-            </label>
             {showAiVisibility && searchSetup?.platform && <label className="check-label">
               <input type="checkbox" name="trackPlatformAi" defaultChecked={!!initialConfig?.trackPlatformAi} />
               <span>
@@ -257,29 +274,12 @@ export function NewAudit({
                   : ar ? "وصّل مفتاح SerpApi من صفحة التكاملات لتفعيل القياس." : "Connect your personal SerpApi key in Integrations to enable this check."}
               </span>
             </label>}
-            <div className="notice">
-              <Info size={18} />
-              <p>
-                Includes rendered-page checks, Lighthouse performance, and
-                automated accessibility. Check saved keywords directly on Google.
-                Automatic position checks are available when a search service is configured.
-                Crawl time
-                and resource safeguards still apply.
-              </p>
             </div>
-            <label className="check-label">
-              <input
-                type="checkbox"
-                name="authorized"
-                required
-                defaultChecked={initialConfig?.authorized ?? false}
-              />
-              <span><UiText text={"I own this website or have permission to audit it."} /></span>
-            </label>
-            <label className="check-label">
-              <input type="checkbox" name="indexPublicBacklinks" defaultChecked={initialConfig?.indexPublicBacklinks ?? false} />
-              <span><UiText text="Contribute public outbound links to the SiteRadar backlink index." /></span>
-            </label>
+            <footer className={styles.footer}>
+              <label className={styles.permission}>
+                <input type="checkbox" name="authorized" required defaultChecked={initialConfig?.authorized??false}/>
+                <span><UiText text="I own this website or have permission to audit it."/></span>
+              </label>
             {error && (
               <p role="alert" className="form-error">
                 {t(error)}
@@ -298,14 +298,15 @@ export function NewAudit({
               ) : (
                 <>
                   <UiText text={"Start website audit"} />
-                  <ArrowRight size={18} />
+                  <ArrowRight className={styles.arrow} size={18} aria-hidden="true" />
                 </>
               )}
             </button>
-            <p className="form-foot">
+            <p className={styles.note}>
               <ShieldCheck size={14} />
               <UiText text={"Public pages only. Respects robots.txt."} />
             </p>
+            </footer>
           </form>
         </Dialog.Content>
       </Dialog.Portal>

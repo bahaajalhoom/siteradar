@@ -49,7 +49,7 @@ const articles: Guide[] = [
       },
       {
         title: "Run your first audit",
-        body: "Choose New website, enter the canonical HTTPS URL, and set your country, language, device, and crawl scope. Add keywords or let SiteRadar suggest phrases from your actual page titles and headings. Confirm permission and start the audit.",
+        body: "Choose New website, enter the canonical HTTPS URL, and set your country, language, device, and crawl scope. Open Keywords & city for optional search inputs or Crawl & performance to set limits, selected URLs, and Lighthouse coverage. Those options stay collapsed until you need them, and approval and Start website audit stay visible below. Confirm permission and start the audit.",
       },
       {
         title: "Continue where you left off",
@@ -341,6 +341,11 @@ const articles: Guide[] = [
     title: "Changelog",
     description: "Product changes, measurement coverage, and the evidence behind them.",
     sections: [
+      {
+        title: "2026-12-07 · Simpler scan setup",
+        body: "The scan dialog now puts the website, device, country and language first. Crawl and search options expand separately, and the permission and Start controls stay visible while you scroll. The scan rules and default limits are unchanged.",
+        link: { href: "/docs/getting-started/", label: "Read the scan setup guide" },
+      },
       {
         title: "2026-12-07 · Arabic documentation",
         body: "Switch languages to read the guide text, navigation, search and changelog in Arabic, not just change the layout direction. Section links and release dates are unchanged.",
