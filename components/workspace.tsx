@@ -76,6 +76,7 @@ import { readPromptGoogleEvidence } from "@/lib/search-console-prompt";
 import { IntegrationsPanel } from "./integrations-panel";
 import { PerformancePanel } from "./performance-panel";
 import { LiveKeywords } from "./live-keywords";
+import { SiteCatalogCompetitors } from "./site-catalog-competitors";
 import { LiveCompetitors, observedCompetitors } from "./live-competitors";
 import { PublicBacklinkIndex } from "./public-backlink-index";
 import { BacklinkIntelligence } from "./backlink-intelligence";
@@ -1767,6 +1768,8 @@ export function Workspace({
           )}
           {view === "Keywords" && <SearchInsights audit={audit} kind="overlap" />}
           {view === "Keywords" && !demo && <KeywordResearch key={audit.projectId ?? audit.id} audit={audit} />}
+          {view === "Competitors" && !demo && !audit.synthetic && audit.status === "completed" &&
+            <SiteCatalogCompetitors key={audit.id} auditId={audit.id} />}
           {view === "Competitors" && (
             <section className="panel report-panel">
               <div className="section-heading">

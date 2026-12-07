@@ -55,11 +55,18 @@ try {
   const page=await browser.newPage({viewport:{width:360,height:800},reducedMotion:"reduce"});
   await page.route("https://api-siteradar.apps.taqat.academy/**", route=>{
     const path=new URL(route.request().url()).pathname;
-    const data=path==="/api/auth/session"?{id:"fixture",name:"UI Fixture",email:"fixture@example.test"}
+    const data=path.endsWith("/independent-competitors")? {source:"SiteRadar public catalog",status:"limited_coverage",querySource:"page_title",pages:3,domains:2,
+        results:[{domain:"catalog-rival.example",title:"Website audit documentation",url:"https://catalog-rival.example/audit",checkedAt:measuredAt,
+          signals:[{query:"website audit",terms:["website","audit"]}]}]}
+      : path==="/api/auth/session"?{id:"fixture",name:"UI Fixture",email:"fixture@example.test"}
       : path==="/api/audits"?[audit]:path.startsWith("/api/audits/")?audit:null;
     return route.fulfill({json:{data},headers:{"Access-Control-Allow-Origin":host,"Access-Control-Allow-Credentials":"true"}});
   });
   await page.goto(host+"/app/audits/"+audit.id+"/competitors/");
+  const catalog=page.getByRole("region",{name:"Potential competitors in the SiteRadar index"});
+  await catalog.getByRole("link",{name:"Website audit documentation",exact:true}).waitFor();
+  await catalog.getByText("Small catalog.",{exact:false}).waitFor();
+  await catalog.getByText("Matched terms:",{exact:false}).waitFor();
   const organic=page.getByRole("region",{name:"Organic search visibility rivals"});
   const ai=page.getByRole("region",{name:"AI-cited sources and gaps"});
   await organic.getByText("Configured queries with saved results: 1",{exact:true}).waitFor();

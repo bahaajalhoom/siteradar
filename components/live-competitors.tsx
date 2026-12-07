@@ -137,7 +137,7 @@ export function LiveCompetitors({ audit, history, onConnect }: {
       <p>{l(["No rival domains are shown in the saved organic results. Add search evidence to compare your visibility for the same queries.",
         "لا تظهر نطاقات منافسة في نتائج البحث العضوية المحفوظة. أضف أدلة بحث لمقارنة الظهور لنفس الاستعلامات."])}</p>
       <button className="btn" onClick={onConnect}>
-        {l(["Set up search results","إعداد نتائج البحث"])}
+        {l(["Set up optional Google ranking data","إعداد بيانات ترتيب Google الاختيارية"])}
         <ArrowRight size={17} />
       </button>
     </div>
