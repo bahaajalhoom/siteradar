@@ -44,6 +44,10 @@ The normal WordPress permissions apply. Preview expires after 15 minutes and is 
 
 Use the ID shown on draft import in **Tools → SiteRadar Editorial → Check publication status**. It reports the native WordPress state and scheduled UTC time. A passed schedule is not publication. Confirm scheduling for a new page in the WordPress editor, and verify a published permalink signed out. A working copy for an existing page is not a replacement for the original. The status check never writes a post or changes its schedule.
 
+## Approve a native WordPress schedule (1.4.0)
+
+**Tools → SiteRadar Editorial → Schedule a new SiteRadar page** previews an imported new-page draft at a UTC time between 5 minutes and 90 days away. Confirm the exact draft and time. WordPress queues publication; in its editor return the page to Draft before the scheduled time to cancel. Existing page copies are ineligible and edits require a fresh preview. No SiteRadar worker is involved.
+
 ## Scoped tests
 
 Run the standalone validation test from the repository root.

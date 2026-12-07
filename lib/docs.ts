@@ -291,7 +291,7 @@ const articles: Guide[] = [
     sections: [
       {
         title: "Check compatibility before installing",
-        body: "SiteRadar Repair 1.3.0 requires WordPress 6.2 or later, PHP 7.4 or later, and standard MySQL or MariaDB InnoDB tables with utf8mb4 text columns. It covers built-in posts and pages. Excerpts are available for posts only. Activate per site in multisite. Upload the ZIP under Plugins in WordPress.",
+        body: "SiteRadar Repair 1.4.0 requires WordPress 6.2 or later, PHP 7.4 or later, and standard MySQL or MariaDB InnoDB tables with utf8mb4 text columns. It covers built-in posts and pages. Excerpts are available for posts only. Activate per site in multisite. Upload the ZIP under Plugins in WordPress.",
         link: { href: "/downloads/siteradar-repair.zip", label: "Download SiteRadar Repair", download: true },
       },
       {
@@ -300,12 +300,17 @@ const articles: Guide[] = [
       },
       {
         title: "Bring an approved handoff into WordPress",
-        body: "Download the approved draft package in Content Editor. Update SiteRadar Repair to 1.3.0, then open Tools → SiteRadar Editorial and paste the JSON. For an update, enter the exact original post or page ID. Review the preview, then approve saving a separate draft. This never overwrites the original or publishes it. The SEO description shows as an editorial note, not a Yoast or Rank Math override. If you no longer need the draft, move it to Trash using WordPress.",
+        body: "Download the approved draft package in Content Editor. Update SiteRadar Repair to 1.4.0, then open Tools → SiteRadar Editorial and paste the JSON. For an update, enter the exact original post or page ID. Review the preview, then approve saving a separate draft. This never overwrites the original or publishes it. The SEO description shows as an editorial note, not a Yoast or Rank Math override. If you no longer need the draft, move it to Trash using WordPress.",
         link: { href: "/content-editor/", label: "Open Content Editor" },
       },
       {
+        title: "Approve a WordPress schedule for a new page",
+        body: "In Tools → SiteRadar Editorial → Schedule a new SiteRadar page, enter the imported draft ID and a UTC time 5 minutes to 90 days ahead. Review the draft and approve the proposed time separately. The plugin refuses stale previews and update copies of existing pages. WordPress queues publication; it is not published on approval. Before the scheduled time, you can return the page to Draft in WordPress. SiteRadar campaign pause does not cancel a WordPress schedule. This does not generate or schedule a whole campaign.",
+        link: { href: "https://wordpress.org/documentation/article/page-post-settings-sidebar/", label: "WordPress status and scheduling" },
+      },
+      {
         title: "Check scheduled and published drafts",
-        body: "Use the ID shown after import in Tools → SiteRadar Editorial → Check publication status. WordPress reports draft, scheduled (UTC), still unpublished after its scheduled time, or published. For a new page, confirm scheduling in the WordPress editor; for an existing URL, do not publish the separate working copy as a replacement. The status tool never changes a post or schedule. Open the published permalink signed out to verify public access. A checklist pause does not change a WordPress schedule.",
+        body: "Use the ID shown after import in Tools → SiteRadar Editorial → Check publication status. WordPress reports draft, scheduled (UTC), still unpublished after its scheduled time, or published. For an existing URL, do not publish the separate working copy as a replacement. The status tool never changes a post or schedule. Open the published permalink signed out to verify public access. A checklist pause does not change a WordPress schedule.",
         link: { href: "https://wordpress.org/documentation/article/page-post-settings-sidebar/", label: "WordPress scheduling guide" },
       },
       {
@@ -319,6 +324,11 @@ const articles: Guide[] = [
     title: "Changelog",
     description: "Product changes, measurement coverage, and the evidence behind them.",
     sections: [
+      {
+        title: "2026-12-07 · Approve WordPress publication schedules",
+        body: "SiteRadar Repair 1.4.0 can queue one newly imported page through WordPress after a fresh preview and explicit UTC approval. Existing page copies stay draft-only in the plugin. Return to Draft in WordPress before the event to cancel.",
+        link: { href: "/docs/wordpress-repairs/", label: "Read the WordPress scheduling guide" },
+      },
       {
         title: "2026-12-07 · WordPress publication status",
         body: "SiteRadar Repair 1.3.0 reads the WordPress state of an imported draft. Check schedules in UTC, see when a time passed without publication, and open a published permalink for manual verification. SiteRadar does not publish or set the schedule.",

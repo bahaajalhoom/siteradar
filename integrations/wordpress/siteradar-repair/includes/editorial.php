@@ -135,6 +135,7 @@ function editorial_submission(array $input, string $method)
     if ($method !== 'POST') { return editorial_error('method','Use the editorial admin form.'); }
     $input = wp_unslash($input);
     $op = $input['operation'] ?? '';
+    if ($op === 'schedule_preview' || $op === 'schedule_commit') { return editorial_schedule_request($input,$op); }
     if ($op === 'status') {
         if (!is_string($input['_wpnonce'] ?? null) || !wp_verify_nonce($input['_wpnonce'],'sr-editorial-status')) {
             return editorial_error('nonce','The status security check failed.');
@@ -230,6 +231,21 @@ function render_editorial_screen(): void
       <?php elseif (is_array($result) && $result['phase'] === 'saved') : ?>
         <div class="notice notice-success"><p><?php echo $result['existing'] ? 'This draft already exists.' : 'Saved as a draft.'; ?>
           <a href="<?php echo esc_url(get_edit_post_link($result['post_id'], 'raw')); ?>">Open draft #<?php echo esc_html((string) $result['post_id']); ?></a></p></div>
+      <?php elseif (is_array($result) && $result['phase'] === 'scheduled') : ?>
+        <div class="notice notice-success"><p>WordPress queued page #<?php echo esc_html((string)$result['post_id']); ?> for <?php echo esc_html(gmdate('Y-m-d H:i',$result['at'])); ?> UTC. It is not published yet. To cancel, return it to Draft in the WordPress editor before it runs.</p></div>
+      <?php elseif (is_array($result) && $result['phase'] === 'schedule_preview') : ?>
+        <h2>Review scheduled publication</h2>
+        <p>New page #<?php echo esc_html((string)$result['id']); ?> · <?php echo esc_html($result['title']); ?> · <?php echo esc_html(gmdate('Y-m-d H:i',$result['at'])); ?> UTC</p>
+        <pre style="max-height:240px;overflow:auto;white-space:pre-wrap"><?php echo esc_html($result['body']); ?></pre>
+        <p>Review the full page in WordPress before approving. The preview above is escaped source, not a rendered page.</p>
+        <p><a href="<?php echo esc_url(get_edit_post_link($result['id'],'raw')); ?>">Open draft in the WordPress editor</a></p>
+        <form method="post" action="<?php echo esc_url($url); ?>">
+          <input type="hidden" name="operation" value="schedule_commit">
+          <input type="hidden" name="ticket" value="<?php echo esc_attr($result['ticket']); ?>">
+          <?php wp_nonce_field('sr-editorial-schedule-commit:'.$result['ticket'],'_wpnonce',false); ?>
+          <p><label><input name="approve_schedule" type="checkbox" value="1" required> I approve WordPress publishing this new page at the stated UTC time.</label></p>
+          <p><button type="submit" class="button button-primary">Approve WordPress schedule</button></p>
+        </form>
       <?php elseif (is_array($result) && $result['phase'] === 'status') : ?>
         <div class="notice notice-info">
           <p><strong>#<?php echo esc_html((string) $result['post_id']); ?> <?php echo esc_html($result['title']); ?>:</strong>
@@ -255,6 +271,15 @@ function render_editorial_screen(): void
           <p><button type="submit" class="button button-primary">Approve and save draft</button></p>
         </form>
       <?php endif; ?>
+      <h2>Schedule a new SiteRadar page</h2>
+      <p>Only new pages imported as drafts can be queued here. An existing page's working copy is excluded. WordPress owns the schedule; a SiteRadar checklist pause does not cancel it.</p>
+      <form method="post" action="<?php echo esc_url($url); ?>">
+        <input type="hidden" name="operation" value="schedule_preview">
+        <?php wp_nonce_field('sr-editorial-schedule-preview','_wpnonce',false); ?>
+        <p><label>New SiteRadar draft ID <input name="draft_id" type="text" inputmode="numeric" required></label></p>
+        <p><label>Publish at (UTC) <input name="schedule_utc" type="datetime-local" required></label></p>
+        <button type="submit" class="button">Preview WordPress schedule</button>
+      </form>
       <h2>Check publication status</h2>
       <p>Enter the ID shown after import. This is a read-only check. To schedule a new page, review it and confirm the schedule in the WordPress editor. Changing a SiteRadar checklist does not cancel a WordPress schedule.</p>
       <form method="post" action="<?php echo esc_url($url); ?>">

@@ -105,14 +105,40 @@ try {
     wp_set_current_user($reader);
     editorial_expect('forbidden',editorial_result(editorial_submit($check)),'status is not exposed to subscribers');
     wp_set_current_user($admin);
-    $future=time()+3600;
-    wp_update_post(['ID'=>$new['post_id'], 'post_status'=>'future', 'edit_date'=>true,
-        'post_date'=>wp_date('Y-m-d H:i:s',$future,wp_timezone()), 'post_date_gmt'=>gmdate('Y-m-d H:i:s',$future)]);
+    $time=gmdate('Y-m-d\TH:i',time()+3600);
+    $future=strtotime($time.':00Z');
+    $schedule=['operation'=>'schedule_preview','draft_id'=>(string)$new['post_id'],
+        'schedule_utc'=>$time,'_wpnonce'=>wp_create_nonce('sr-editorial-schedule-preview')];
+    editorial_expect('schedule_time',editorial_result(editorial_submit(array_replace($schedule,['schedule_utc'=>'2026-02-31T17:00']))),'reject invalid schedule date');
+    editorial_expect('schedule_scope',editorial_result(editorial_submit(array_replace($schedule,['draft_id'=>(string)$saved['post_id']]))),'cannot schedule working copy of an existing page');
+    $offer=editorial_submit($schedule);
+    editorial_expect('schedule_preview',editorial_result($offer),'schedule preview');
+    $approve=['operation'=>'schedule_commit','ticket'=>$offer['ticket'],
+        '_wpnonce'=>wp_create_nonce('sr-editorial-schedule-commit:'.$offer['ticket'])];
+    editorial_expect('schedule_approval',editorial_result(editorial_submit($approve)),'requires approval checkbox');
+    editorial_expect('draft',get_post_status($new['post_id']),'preview and missing approval do not schedule');
+    wp_set_current_user($other_admin);
+    $foreign=array_replace($approve,['approve_schedule'=>'1','_wpnonce'=>wp_create_nonce('sr-editorial-schedule-commit:'.$offer['ticket'])]);
+    editorial_expect('schedule_preview',editorial_result(editorial_submit($foreign)),'schedule preview owner-bound');
+    wp_set_current_user($admin);
+    wp_update_post(['ID'=>$new['post_id'],'post_title'=>'Draft edited after schedule preview']);
+    $approve['approve_schedule']='1';
+    editorial_expect('schedule_conflict',editorial_result(editorial_submit($approve)),'stale draft needs approval again');
+    $offer=editorial_submit($schedule);
+    editorial_expect('schedule_preview',editorial_result($offer),'fresh preview');
+    $approve['ticket']=$offer['ticket'];
+    $approve['_wpnonce']=wp_create_nonce('sr-editorial-schedule-commit:'.$offer['ticket']);
+    editorial_expect('scheduled',editorial_result(editorial_submit($approve)),'queues native WordPress event');
+    editorial_expect($future,wp_next_scheduled('publish_future_post',[$new['post_id']]),'one native event at approved UTC');
+    editorial_expect('schedule_preview',editorial_result(editorial_submit($approve)),'approval not reusable');
     editorial_expect('Scheduled in WordPress',editorial_status($new['post_id'],$future-1)['state']??null,'native schedule recognized');
     editorial_expect(gmdate('Y-m-d H:i',$future),editorial_status($new['post_id'])['scheduled_utc']??null,'schedule shows UTC');
     editorial_expect(null,editorial_status($new['post_id'])['public_candidate']??null,'no link before publication');
     editorial_expect('Scheduled time passed; still unpublished',editorial_status($new['post_id'],$future)['state']??null,'overdue schedule remains unpublished');
     editorial_expect('future',get_post_status($new['post_id']),'status reader did not change schedule');
+    wp_update_post(['ID'=>$new['post_id'],'post_status'=>'draft']);
+    editorial_expect('draft',get_post_status($new['post_id']),'native editor can return to draft');
+    editorial_expect(false,wp_next_scheduled('publish_future_post',[$new['post_id']]),'returning to draft clears native event');
     wp_publish_post($new['post_id']);
     editorial_expect('Published in WordPress',editorial_status($new['post_id'])['state']??null,'native publication recognized');
     editorial_expect(get_permalink($new['post_id']),editorial_status($new['post_id'])['public_candidate']??null,'permalink is a verification candidate');
