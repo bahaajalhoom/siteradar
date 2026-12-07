@@ -11,3 +11,5 @@ The visitor runs the scan from SiteRadar and never needs a vendor account, API k
 5. Enable the user-facing setting only after the approved canary. Turn off the pilot with `SITERADAR_PLATFORM_AI_ENABLED=false` if needed; this does not disable SerpApi.
 
 A cited source is not necessarily a competing business. Search competitors still come from recorded organic results. An API response is not the consumer app's result, and the direct AI pilot does not measure exact Google organic rankings. Do not activate Google Search Grounding for Gemini visibility monitoring under its current terms.
+
+The public display is also independently gated at frontend build time by `NEXT_PUBLIC_SITERADAR_AI_VISIBILITY=true`. Leave it false until the canary passes. When false, the old tracker URL is not indexed and does not render the tracker. Page-readiness scores and saved data remain intact.

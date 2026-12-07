@@ -6,6 +6,7 @@ import { chromium } from "playwright";
 import { visibilityStorageKey } from "../lib/visibility-storage.ts";
 import { scoreAuditV2 } from "../lib/audit-v2.ts";
 
+const hidden = process.env.EXPECT_AI_VIS_HIDDEN === "1";
 const root = resolve(".firebase/export");
 const mime = { js: "text/javascript", css: "text/css", json: "application/json", html: "text/html", svg: "image/svg+xml", woff2: "font/woff2" };
 const server = createServer(async (req, res) => {
@@ -62,6 +63,10 @@ try {
   const base = host + "/app/audits/" + audit.id;
   await page.goto(base);
   await page.getByRole("heading", { name: "Overall audit score" }).waitFor();
+  if (hidden) {
+    assert.equal(await page.getByRole("region", { name: "Observed AI visibility" }).count(), 0);
+    assert.equal(await page.getByText("AI visibility query results", { exact:false }).count(), 0);
+  } else {
   const visibility = page.getByRole("region", { name: "Observed AI visibility" });
   await visibility.getByRole("heading",{name:"OpenAI API web search"}).waitFor();
   await visibility.getByText("The question named the domain. This is not unprompted discovery.").waitFor();
@@ -86,10 +91,11 @@ try {
   await row("ChatGPT").getByText("1/1", { exact: true }).first().waitFor();
   assert.equal(await row("ChatGPT").getByText("1/1", { exact: true }).count(), 2);
   assert.equal(await row("Gemini").getByText("Not measured", { exact: true }).count(), 2);
+  }
   await page.getByText("99.8 / 100", { exact: true }).waitFor();
   await page.getByText("100.0 / 100", { exact: true }).first().waitFor();
   await page.getByRole("heading", { name: "Website and SEO", exact: true }).waitFor();
-  await page.getByRole("heading", { name: "Answers and AI visibility readiness", exact: true }).waitFor();
+  await page.getByRole("heading", { name: hidden ? "Answer and content readiness" : "Answers and AI visibility readiness", exact: true }).waitFor();
   assert.equal(await page.getByText("Original audit", { exact: true }).count(), 0);
   assert.equal(await page.getByText("Audit v1 baseline", { exact: true }).count(), 0);
   await page.getByRole("heading", { name: "Biggest section deductions" }).waitFor();
@@ -144,6 +150,13 @@ try {
   await page.goto(base);
   await page.getByRole("button", { name: "Scan settings" }).click();
   const dialog = page.getByRole("dialog");
+  if (hidden) {
+    assert.equal(await dialog.getByRole("checkbox",{name:/Check Google AI Mode|Measure AI visibility/}).count(),0);
+    await dialog.getByRole("button", { name: "Start website audit" }).click();
+    await dialog.waitFor({state:"hidden"});
+    assert(!Object.hasOwn(postedAudits.at(-1),"trackPlatformAi"));
+    assert(!Object.hasOwn(postedAudits.at(-1),"trackGoogleAiMode"));
+  } else {
   const aiModeOptIn = dialog.getByRole("checkbox", { name: /Check Google AI Mode with this audit/ });
   await aiModeOptIn.waitFor();
   const directOptIn=dialog.getByRole("checkbox",{name:/Measure AI visibility through SiteRadar/});
@@ -160,6 +173,7 @@ try {
   assert.equal(postedAudits.at(-1).trackPlatformAi, true);
   assert.deepEqual(postedAudits.at(-1).keywords, ["website audit tools"]);
   assert.equal(postedAudits.at(-1).keywordSource, "provided");
+  }
   console.log("Report UI passed: desktop/mobile, one report, expandable evidence, all checks toggle, full repair brief.");
 } finally {
   await browser?.close();

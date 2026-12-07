@@ -1,12 +1,14 @@
+import { showAiVisibility } from "@/lib/release-flags";
 import { PublicHeader, PublicFooter } from '@/components/public-shell';
 import { VisibilityTracker } from '@/components/visibility-tracker';
 import { publicMetadata } from '@/lib/seo';
 
-export const metadata = publicMetadata('AI Visibility Tracker | SiteRadar',
+export const metadata = showAiVisibility ? publicMetadata('AI Visibility Tracker | SiteRadar',
   'Track captured answers, brand mentions, and citation gaps by AI engine. Analyze evidence instead of estimating visibility from a SEO score.',
-  '/ai-visibility');
+  '/ai-visibility') : { title: 'Page unavailable | SiteRadar', robots: { index:false, follow:false } };
 
 export default function AiVisibilityPage() {
+  if (!showAiVisibility) return <main className="public-container about-page"><h1>Page unavailable</h1><p><a href="/">Back to SiteRadar</a></p></main>;
   return (
     <div className="public-site">
       <PublicHeader />

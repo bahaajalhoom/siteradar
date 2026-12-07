@@ -1,3 +1,4 @@
+import { showAiVisibility } from "@/lib/release-flags";
 import Link from 'next/link';
 import { PublicHeader, PublicFooter } from '@/components/public-shell';
 import { JsonLd } from '@/components/json-ld';
@@ -26,7 +27,7 @@ export default function WebsiteAuditGuide() {
             <li><strong>Technical SEO:</strong> Crawl discovery, status codes, redirects, robots directives, sitemaps and canonicals. An audit finds signals that affect eligibility; it does not report Google’s indexing decision.</li>
             <li><strong>AEO (answer engine optimization):</strong> Whether pages give a clear, relevant answer near the question, rather than merely placing text under it.</li>
             <li><strong>GEO (generative engine optimization):</strong> Readiness signals such as clear entity descriptions and evidence that supports claims. Schema and crawler files alone do not prove AI citations.</li>
-            <li><strong>AI readiness (AIO):</strong> How easily a system can interpret and verify page content. Observed AI citations appear separately, only when measured with a supported source.</li>
+            <li><strong>AI readiness (AIO):</strong> How easily a system can interpret and verify page content.{showAiVisibility && " Observed AI citations appear separately, only when measured with a supported source."}</li>
             <li><strong>Performance and accessibility:</strong> Lighthouse lab measurements and automated accessibility checks. These are not a substitute for field data or manual accessibility testing.</li>
           </ul>
           <h2>Example: a page points its canonical at a redirect</h2>

@@ -1,4 +1,5 @@
 "use client";
+import { showAiVisibility } from "@/lib/release-flags";
 import { UiText, useUiLanguage } from '@/components/ui-language';
 import Link from "next/link";
 import { useEffect, useState, type FormEvent } from "react";
@@ -132,13 +133,13 @@ export function IntegrationsPanel({ demo = false }: { demo?: boolean }) {
           </span>
         </div>
       </div>
-      <section className="panel report-panel">
+      {showAiVisibility && <section className="panel report-panel">
         <h3>{ar ? "قياس AI من SiteRadar" : "SiteRadar-managed AI visibility"}</h3>
         <p>{ar ? "من إعدادات الفحص، بدون حساب خارجي أو مفتاح منك. ما بغيّر اتصال SerpApi اختياريًا." : "Runs from scan settings without your own API key. Does not replace your optional SerpApi connection."}</p>
         <p className="muted">{!loaded ? (ar ? "جارٍ التحقق" : "Checking availability") :
           platform ? (ar ? "متاح في إعدادات الفحص" : "Available in scan settings") :
           (ar ? "لم يُفعّل على هذا الخادم" : "Not enabled on this server")}</p>
-      </section>
+      </section>}
       {error && (
         <p className="form-error">
           {error}

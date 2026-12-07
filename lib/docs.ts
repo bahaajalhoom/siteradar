@@ -1,3 +1,4 @@
+import { showAiVisibility } from "@/lib/release-flags";
 export const docs = [
   {
     slug: "audit-v2",
@@ -5,17 +6,17 @@ export const docs = [
     description: "Read the score, audit coverage, evidence and limits of a versioned SiteRadar scan.",
     sections: [
       { title: "Open a versioned report", body: "For new scans on a deployment with Audit v2 enabled in visible mode, open Overview or Issues. Overview and Issues show one report. The repair brief includes all observed issues and review items, including notices, with available evidence. Older saved scans are not recalculated." },
-      { title: "How scores are calculated", body: "Technical SEO and Content and Intent each carry 25%. On-page SEO and Performance and UX each carry 15%. AEO and GEO each carry 10%. Available sections are reweighted. Below 50% available weight, the overall score is withheld. AIO citation quality and external visibility are reported independently. Per-rule issues are deduplicated and weighted by severity, confidence and the share of eligible pages affected. A site-level issue is counted once." },
+      { title: "How scores are calculated", body: "Technical SEO and Content and Intent each carry 25%. On-page SEO and Performance and UX each carry 15%. AEO and GEO each carry 10%. Available sections are reweighted. Below 50% available weight, the overall score is withheld. AIO citation quality is scored independently. Per-rule issues are deduplicated and weighted by severity, confidence and the share of eligible pages affected. A site-level issue is counted once." },
       { title: "Coverage and evidence", body: "The crawl inventory describes discovered URLs. It cannot establish the total size of a site. Review skipped URLs, scan limits, source, confidence and unknown rules before comparing results. Provisional scores describe the available sample. Use Issues to filter by category, severity, status, scope, confidence, affected URL or rule ID." },
-      { title: "Content, answers and citations", body: "HTML evidence and model-assisted suggestions carry distinct evidence states. Review model suggestions against their excerpt and check cited sources before editing. A heading, JSON-LD type, nearby text or a discovery file cannot establish content quality or AI visibility. llms.txt and llms-full.txt are optional." },
-      { title: "Performance and visibility", body: "Lighthouse reports are lab observations for the selected device. When configured, the Chrome UX Report adds origin-level LCP, INP and CLS percentiles for the selected device and collection window. Missing browser or field data stay unmeasured. Organic and AI visibility depend on saved observations and available source metadata. Use Google Search Console for property data and Keywords for saved organic rankings. A citation from a search snapshot applies to that query and time." },
+      { title: "Content, answers and citations", body: "HTML evidence and model-assisted suggestions carry distinct evidence states. Review model suggestions against their excerpt and check cited sources before editing. A heading, JSON-LD type, nearby text or a discovery file does not establish content quality. llms.txt and llms-full.txt are optional." },
+      { title: "Performance and organic search", body: "Lighthouse reports are lab observations for the selected device. When configured, the Chrome UX Report adds origin-level LCP, INP and CLS percentiles for the selected device and collection window. Missing browser or field data stay unmeasured. Use Google Search Console for property data and Keywords for saved organic rankings." },
       { title: "Local rollout", body: "Set AUDIT_V2_MODE to shadow to save v2 results alongside v1, or visible to display the current report. Leave the option unset to create v1-only scans. Each new run records its audit and rule versions. Optional bounded model review requires AUDIT_V2_SEMANTIC=1 and a configured Ollama endpoint and model. An optional AUDIT_V2_CRUX_API_KEY enables field data requests. Inspect comparable snapshots before changing the rollout setting." },
     ],
   },
   {
     slug: "aeo-aio",
     title: "AEO & AIO",
-    description: "Review answer readiness and distinguish it from observed search citations.",
+    description: "Review answer readiness, quotation attribution and snippet eligibility.",
     sections: [
       {
         title: "Open the checks",
@@ -27,12 +28,12 @@ export const docs = [
       },
       {
         title: "AIO: sources and snippet eligibility",
-        body: "SiteRadar reviews detectable quotation attribution and flags Google snippet opt-outs such as nosnippet and max-snippet:0. Verify the source and preserve intentional opt-outs. A clean audit is not a guarantee of a citation or an AI Overview.",
+        body: "SiteRadar reviews detectable quotation attribution and flags Google snippet opt-outs such as nosnippet and max-snippet:0. Verify the source and preserve intentional opt-outs. These checks do not guarantee inclusion in search features.",
       },
-      {
+      ...(showAiVisibility ? [{
         title: "Observed Google answer sources",
         body: "If a search snapshot includes Google Answer Box or AI Overview sources, Issues shows the matched site links with the query, time, market, language and device. This is separate from the page audit and requires a configured search integration that returns answer sources. Not measured, no sources returned, and no site match in returned sources are different states. The page checks work without a provider.",
-      },
+      }] : []),
     ],
   },
   {
@@ -119,8 +120,8 @@ export const docs = [
         body: "The chart uses real completed audit snapshots for the same website and device. One scan is shown as one observed point. Repeated scans build a timeline. Changing device or measurement coverage can affect comparability.",
       },
       {
-        title: "Content readiness versus AI visibility",
-        body: "GEO readiness checks content organization and structured entities. In Issues, AEO looks for nearby answer-shaped text after question headings. AIO checks quotation attribution and Google snippet opt-outs in HTML and response headers. Review whether an opt-out is intentional before changing it. These checks do not verify answer relevance, source accuracy, or placement. Optional SerpApi tracking also shows separate Google answer box and AI Overview observations with query, time, market and device. Missing sources or search features are not proof of absence. Deferred AI Overview requests are off by default; operators can enable SERPAPI_AI_OVERVIEW_FOLLOWUP=true to allow up to two extra requests per tracking run, using only the connected personal key. These requests can consume provider credits. Run a fresh audit to collect new evidence.",
+        title: "Content readiness",
+        body: "GEO readiness checks content organization and structured entities. In Issues, AEO looks for nearby answer-shaped text after question headings. AIO checks quotation attribution and Google snippet opt-outs in HTML and response headers. Review whether an opt-out is intentional before changing it. These checks do not verify answer relevance, source accuracy, or placement.",
       },
     ],
   },

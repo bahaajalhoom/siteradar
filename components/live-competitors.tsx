@@ -1,3 +1,4 @@
+import { showAiVisibility } from "@/lib/release-flags";
 import { aiCitationSourceEvidence, organicCompetitorEvidence } from "@/lib/competitor-evidence";
 import styles from "./competitor-evidence.module.css";
 import { compareSearchCompetitors, configuredKeywordSnapshots } from '@/lib/search-insights';
@@ -142,6 +143,6 @@ export function LiveCompetitors({ audit, history, onConnect }: {
     </div>
     )}
     </section>
-    <EvidenceRows audit={audit} />
+    {showAiVisibility && <EvidenceRows audit={audit} />}
   </>;
 }

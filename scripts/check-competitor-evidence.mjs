@@ -5,6 +5,7 @@ import { resolve } from "node:path";
 import { chromium } from "playwright";
 import { scoreAuditV2 } from "../lib/audit-v2.ts";
 
+const hidden=process.env.EXPECT_AI_VIS_HIDDEN==="1";
 const root = resolve(".firebase/export");
 const mime = { js: "text/javascript", css: "text/css", json: "application/json", html: "text/html", svg: "image/svg+xml", woff2: "font/woff2" };
 const server = createServer(async (req, res) => {
@@ -66,6 +67,7 @@ try {
   await organic.getByRole("link",{name:"Open result",exact:true}).waitFor();
   assert.equal(await organic.getByRole("link",{name:"Open result",exact:true}).getAttribute("href"),"https://rival.example/results");
   assert.equal(await organic.getByText("publisher.example",{exact:true}).count(),0);
+  if (hidden) { assert.equal(await ai.count(),0); } else {
   const publisher=ai.locator('details').filter({has:page.getByText("publisher.example",{exact:true})});
   await publisher.locator("summary").click();
   await publisher.getByText("Cited source; your site was not cited in this answer",{exact:false}).waitFor();
@@ -79,11 +81,12 @@ try {
   await apiPublisher.getByText("Claude API web search",{exact:true}).waitFor();
   await apiPublisher.getByText("Gemini API web search",{exact:true}).waitFor();
   await apiPublisher.getByText("excluded from gaps",{exact:false}).waitFor();
+  }
   assert(await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth+1),"Competitors view overflows the viewport");
   await page.evaluate(()=>localStorage.setItem("siteradar-ui-language","ar"));
   await page.reload();
   await page.getByRole("region",{name:"نطاقات تنافسك في نتائج البحث العضوية"}).waitFor();
-  await page.getByRole("region",{name:"المصادر التي استشهد بها الذكاء الاصطناعي والفجوات"}).waitFor();
+  if (!hidden) await page.getByRole("region",{name:"المصادر التي استشهد بها الذكاء الاصطناعي والفجوات"}).waitFor();
   assert.equal(await page.locator("html").getAttribute("dir"),"rtl");
   console.log("Competitor evidence browser test passed: separated sources and gaps, safe links, Arabic, mobile.");
 } finally { await browser?.close(); server.close(); }

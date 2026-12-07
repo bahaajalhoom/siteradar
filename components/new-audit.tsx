@@ -1,4 +1,5 @@
 "use client";
+import { showAiVisibility } from "@/lib/release-flags";
 import { UiText, useUiLanguage } from '@/components/ui-language';
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
@@ -60,7 +61,7 @@ export function NewAudit({
       const extractedUnchanged = initialConfig?.keywordSource === "extracted"
         && keywords.length === initialConfig.keywords.length
         && keywords.every((keyword, index) => keyword === initialConfig.keywords[index]);
-      const trackGoogleAiMode = searchSetup?.supported && searchSetup?.connected && fd.get("trackGoogleAiMode") === "on";
+      const trackGoogleAiMode = showAiVisibility && searchSetup?.supported && searchSetup?.connected && fd.get("trackGoogleAiMode") === "on";
       if (trackGoogleAiMode && (!keywords.length || extractedUnchanged)) {
         throw new Error(ar ? "أدخل أو عدّل عبارة بحث بنفسك لتفعيل Google AI Mode." : "Enter or edit at least one search phrase yourself to enable Google AI Mode.");
       }
@@ -80,10 +81,10 @@ export function NewAudit({
           indexPublicBacklinks: fd.get("indexPublicBacklinks") === "on",
           keywords,
           ...(searchSetup?.supported ? {
-            trackGoogleAiMode: !!trackGoogleAiMode,
+            trackGoogleAiMode: showAiVisibility ? !!trackGoogleAiMode : initialConfig?.trackGoogleAiMode,
             keywordSource: extractedUnchanged ? "extracted" : keywords.length ? "provided" : undefined,
           } : {}),
-          ...(searchSetup?.platform ? { trackPlatformAi: fd.get("trackPlatformAi") === "on",
+          ...(searchSetup?.platform ? { trackPlatformAi: showAiVisibility ? fd.get("trackPlatformAi") === "on" : initialConfig?.trackPlatformAi,
             keywordSource: extractedUnchanged ? "extracted" : keywords.length ? "provided" : undefined,
           } : {}),
           authorized: fd.get("authorized") === "on",
@@ -238,14 +239,14 @@ export function NewAudit({
                 defaultValue={initialConfig?.keywords.join("\n") ?? ""}
               />
             </label>
-            {searchSetup?.platform && <label className="check-label">
+            {showAiVisibility && searchSetup?.platform && <label className="check-label">
               <input type="checkbox" name="trackPlatformAi" defaultChecked={!!initialConfig?.trackPlatformAi} />
               <span>
                 <strong>{ar ? "قياس ظهور AI عبر SiteRadar" : "Measure AI visibility through SiteRadar"}</strong><br />
                 {ar ? "بدون مفتاح منك. بنرسل عبارة بحث عامة أو نطاقك لمحركات الـAPI المفعّلة على SiteRadar. النتيجة من الـAPI، مش من تطبيقات الدردشة." : "No key needed from you. SiteRadar sends a public query or your domain to its enabled AI APIs. Samples are API results, not consumer chat results."}
               </span>
             </label>}
-            {searchSetup?.supported && <label className="check-label">
+            {showAiVisibility && searchSetup?.supported && <label className="check-label">
               <input type="checkbox" name="trackGoogleAiMode" disabled={!searchSetup.connected}
                 defaultChecked={!!initialConfig?.trackGoogleAiMode && searchSetup.connected} />
               <span>

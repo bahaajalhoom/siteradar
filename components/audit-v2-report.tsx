@@ -1,4 +1,5 @@
 "use client";
+import { showAiVisibility } from "@/lib/release-flags";
 
 import { useId, useMemo, useState, type ReactNode } from 'react';
 import { ArrowUpRight, ChartBar, Code, Crosshair, Gauge, Globe, ListChecks, MagnifyingGlass, TextAa } from '@phosphor-icons/react';
@@ -445,7 +446,7 @@ function Overview({ report, previous, issuesHref, format, visibilityUrl }: { rep
   const comparison = previous && compareAuditV2Scores(report, previous);
   const breakdown = [
     { key: 'web', title: l(['Website and SEO', 'الموقع وتحسين البحث']), items: report.categories.filter(entry => !aiCategories.has(entry.category)) },
-    { key: 'ai', title: l(['Answers and AI visibility readiness', 'الجاهزية للإجابات والظهور في الذكاء الاصطناعي']), items: report.categories.filter(entry => aiCategories.has(entry.category)) },
+    { key: 'ai', title: l(showAiVisibility ? ['Answers and AI visibility readiness', 'الجاهزية للإجابات والظهور في الذكاء الاصطناعي'] : ['Answer and content readiness', 'جاهزية المحتوى والإجابات']), items: report.categories.filter(entry => aiCategories.has(entry.category)) },
   ];
   const deductions = useMemo(() => explainAuditV2Score(report), [report]);
   const deductionsFor = (category: AuditV2Category) => deductions?.filter(item => item.check.category === category) ?? null;
@@ -506,7 +507,7 @@ function Overview({ report, previous, issuesHref, format, visibilityUrl }: { rep
           </a>
         </section>
       </div>
-      {visibilityUrl && <AuditAiVisibility url={visibilityUrl} report={report} />}
+      {showAiVisibility && visibilityUrl && <AuditAiVisibility url={visibilityUrl} report={report} />}
       {previous && comparison && <section className={`panel ${styles.card}`}>
         <h3>{l(['Comparison with previous scan', 'مقارنة مع الفحص السابق'])}</h3>
         <dl className={styles.facts}>
@@ -572,9 +573,9 @@ function Overview({ report, previous, issuesHref, format, visibilityUrl }: { rep
         ])}</p>
         <div className={styles.grid}>
           <VisibilityCard title={l(['Organic search visibility', 'الظهور في البحث العضوي'])} metric={report.visibility.organic} l={l} number={number} date={date} />
-          <VisibilityCard title={l(['AI citation visibility', 'الظهور في استشهادات الذكاء الاصطناعي'])} metric={report.visibility.ai} l={l} number={number} date={date} />
+          {showAiVisibility && <VisibilityCard title={l(['AI citation visibility', 'الظهور في استشهادات الذكاء الاصطناعي'])} metric={report.visibility.ai} l={l} number={number} date={date} />}
         </div>
-        {report.visibility.citationRates && <section className={`panel ${styles.card}`}>
+        {showAiVisibility && report.visibility.citationRates && <section className={`panel ${styles.card}`}>
           <h4>{l(["Citation rates in observed query results","نسب الاستشهاد في نتائج الاستعلامات المرصودة"])}</h4>
           <dl className={styles.facts}>
             <Fact label={l(["Queries citing the site domain","استعلامات تستشهد بنطاق الموقع"])}>{percent(report.visibility.citationRates.citedDomain / report.visibility.citationRates.tested)}</Fact>
@@ -583,7 +584,7 @@ function Overview({ report, previous, issuesHref, format, visibilityUrl }: { rep
               ? percent(report.visibility.citationRates.siteCitations / report.visibility.citationRates.citations) : l(unavailable)}</Fact>
           </dl>
         </section>}
-        {!!report.visibility.aiQueries?.length && <QueryDetails queries={report.visibility.aiQueries} format={format} />}
+        {showAiVisibility && !!report.visibility.aiQueries?.length && <QueryDetails queries={report.visibility.aiQueries} format={format} />}
       </section>
       <Methodology report={report} format={format} />
     </>

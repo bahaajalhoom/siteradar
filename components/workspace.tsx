@@ -1,4 +1,5 @@
 "use client";
+import { showAiVisibility } from "@/lib/release-flags";
 import { LanguageSwitch, UiText, useUiLanguage } from '@/components/ui-language';
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
@@ -324,9 +325,9 @@ export function Workspace({
   const v2Prompt = v2Report;
   const promptItems = v2Prompt ? auditV2PromptItems(v2Prompt) : audit.findings;
   const includedV2Items = v2Prompt ? auditV2PromptItems(v2Prompt) : [];
-  const prompt = [v2Prompt ? auditV2RepairPrompt(audit.url,v2Prompt,includedV2Items) : repairPrompt(audit, selected),
-    v2Prompt ? answerSearchContext(audit) : "", googlePrompt].filter(Boolean).join("\n\n");
-  const hasPromptEvidence = promptItems.length > 0 || Boolean(googlePrompt || answerSearchContext(audit));
+  const prompt = [v2Prompt ? auditV2RepairPrompt(audit.url,v2Prompt,includedV2Items) : repairPrompt(audit, selected, showAiVisibility),
+    v2Prompt && showAiVisibility ? answerSearchContext(audit) : "", googlePrompt].filter(Boolean).join("\n\n");
+  const hasPromptEvidence = promptItems.length > 0 || Boolean(googlePrompt || (showAiVisibility && answerSearchContext(audit)));
   async function copyPrompt() {
     try {
       await navigator.clipboard.writeText(prompt);
@@ -1510,7 +1511,7 @@ export function Workspace({
               {(category === "AEO" || category === "AIO") && (
                 <>
                   <p className="field-help"><UiText text={category === "AEO" ? "AEO reviews nearby answer text under questions, including expandable FAQs." : "AIO reviews quotation attribution in the page content."} />{" "}<UiText text="These checks do not measure live answer visibility." /></p>
-                  <SearchAnswerObservations audit={audit} category={category} />
+                  {(showAiVisibility || category === "AEO") && <SearchAnswerObservations audit={audit} category={category} />}
                 </>
               )}
               {category !== "All categories" && !audit.findings.some(f => f.category === category) &&
@@ -2104,7 +2105,7 @@ export function Workspace({
                 scores. Lighthouse measures performance and automated
                 accessibility on the first eligible page when the browser check succeeds.
               </p>
-              <h3>Content readiness isn’t AI visibility</h3>
+              <h3>What content readiness measures</h3>
               <p>
                 GEO readiness checks structure and entity signals. It does not
                 measure whether an AI engine mentions or cites your brand.
