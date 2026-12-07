@@ -39,3 +39,8 @@ The P0 slice must not announce unused provider features, add new data storage, r
 - P4 remains partial. Competitor CSV review can record user-supplied source, date and coverage and show observed URL pairs. This is not a live backlink index check; paid AI observations stay hidden. Provider, freshness and coverage acceptance tests are required before publishing new live claims.
 - P5 production release requires isolated tenancy tests, durable storage, quotas, and independently verified recovery. A frontend deploy does not meet that gate.
 - The v5 source specification defines P0–P5 only. Treat P6–P10 as unscoped until a follow-on roadmap identifies their outcomes and dependencies. Do not count checklist progress or mock/test results as completed production phases.
+
+## Subsequent P3/P4 slices
+
+- SiteRadar Repair 1.4.0 schedules new imported WordPress pages one at a time with explicit approval, UTC time and stale-content guard. It confirms a native WordPress scheduled event; cancel through WordPress. This does not enable a SiteRadar campaign worker, budgeting or autonomous publication across CMSes.
+- Organic competitor movement uses source-matched saved samples with confirmation of provider, market, device, language and observed positions. Legacy data with incomplete provenance does not qualify. Live AI measurements remain disabled.

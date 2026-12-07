@@ -182,6 +182,10 @@ const articles: Guide[] = [
         body: "Connect a Search Console property in Integrations. Compare finalized Google clicks, impressions and CTR. Use the decline diagnosis to compare the two time periods against saved page changes and ranking evidence from the same site. The report shows which signals are available and which explanations still need investigation. Pages losing clicks highlights declines of at least 30% among rows present in both periods. The report also shows average-position declines, pages with at least 100 impressions and CTR under 2%, and matching queries in positions 5–20. This threshold is a review cue. Use the optional device or country breakdown to compare the same finalized periods for those groups. GA4 metrics are reported separately from a selected property.",
       },
       {
+        title: "Compare organic competitor snapshots",
+        body: "In Competitors → Organic search visibility rivals, expand a domain to see the saved query, result URL, provider, UTC capture time, market and number of returned results. Competitor changes only pairs saved snapshots from the same project with matching query, recorded provider, reported market, language, device and returned positions. Expand Matched snapshot evidence to see paired captures. Partial or unknown context can still show individual observations but does not produce a change comparison.",
+      },
+      {
         title: "Compare backlink exports",
         body: "In Competitors, import CSVs with source and target URL columns for your project, a previous snapshot, or a competitor. New and lost entries reflect the supplied snapshots. CSV comparisons use the rows in your exports. Record the source, capture date, and coverage under Record provenance if known; these are user-entered, not verified. Competitor gaps show up to three source and target pairs from that file per referring domain. Missing rows do not prove a link was removed. The SiteRadar backlink index appears separately.",
       },
@@ -324,6 +328,11 @@ const articles: Guide[] = [
     title: "Changelog",
     description: "Product changes, measurement coverage, and the evidence behind them.",
     sections: [
+      {
+        title: "2026-12-07 · Compare organic competitor snapshots",
+        body: "See the capture time, search source, confirmed market and result depth behind a competitor result. Changes require comparably measured saved snapshots; unknown sources do not count.",
+        link: { href: "/docs/search-rankings/", label: "Read the search rankings guide" },
+      },
       {
         title: "2026-12-07 · Approve WordPress publication schedules",
         body: "SiteRadar Repair 1.4.0 can queue one newly imported page through WordPress after a fresh preview and explicit UTC approval. Existing page copies stay draft-only in the plugin. Return to Draft in WordPress before the event to cancel.",
