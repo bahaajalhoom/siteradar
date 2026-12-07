@@ -5,25 +5,52 @@ function instant(input:string) {
   const n=Date.parse(input+"T00:00:00Z");
   return /^\d{4}-\d{2}-\d{2}$/.test(input)&&Number.isFinite(n)&&new Date(n).toISOString().slice(0,10)===input?n:NaN;
 }
+function cells(line:string):string[] {
+  const fields:string[]=[];
+  let i=0;
+  while(fields.length<3) {
+    while(i<line.length&&(line[i]===" "||line[i]==="\t")) i++;
+    let value="";
+    if(line[i]==='"') {
+      const parts:string[]=[];
+      i++;
+      let start=i, closed=false;
+      while(i<line.length) {
+        if(line[i++]!=='"') continue;
+        parts.push(line.slice(start,i-1));
+        if(line[i]!=='"') {closed=true;break;}
+        parts.push('"');
+        start=++i;
+      }
+      if(!closed) return [];
+      value=parts.join("");
+      while(i<line.length&&(line[i]===" "||line[i]==="\t")) i++;
+      if(i<line.length&&line[i]!==",") return [];
+    } else {
+      const start=i;
+      while(i<line.length&&line[i]!==",") {if(line[i]==='"') return [];i++;}
+      value=line.slice(start,i);
+    }
+    fields.push(value.trim());
+    if(i===line.length) return fields;
+    i++;
+  }
+  return [];
+}
 function parseRows(csv:string, targets:Set<string>) {
   const known=new Map<string,Counts|null>();
   let outside=0,invalid=0,duplicates=0;
   if(csv.length>outcomeInputLimit) return null;
   const rows=csv.replace(/^\uFEFF/,"").trim().split(/\r?\n/);
-  const header=rows.shift()?.split(",").map(v=>v.trim().replace(/^"|"$/g,"").toLowerCase());
+  const header=cells(rows.shift()??"").map(v=>v.toLowerCase());
   if(!header||header.length!==3||new Set(header).size!==3) return null;
   const urlIndex=header.findIndex(v=>v==="url"||v==="page"||v==="top pages");
   const clickIndex=header.indexOf("clicks"), impressionIndex=header.indexOf("impressions");
   if(urlIndex<0||clickIndex<0||impressionIndex<0) return null;
   for(const line of rows) {
     if(!line.trim()) continue;
-    const fields=line.match(/(?:^|,)\s*(?:"(?:[^"]|"")*"|[^,"]*)/g)?.map((s,i)=>{
-      const field=(i?s.slice(1):s).trim();
-      return field.startsWith('"')?field.slice(1,-1).replaceAll('""','"'):field;
-    });
-    // Rejoin with the matched prefixes to reject malformed quoting, not just malformed values.
-    const strict=/^\s*(?:"(?:[^"]|"")*"\s*|[^,"]*)\s*,\s*(?:"(?:[^"]|"")*"\s*|[^,"]*)\s*,\s*(?:"(?:[^"]|"")*"\s*|[^,"]*)\s*$/;
-    if(!fields||fields.length!==3||!strict.test(line)||!URL.canParse(fields[urlIndex])) {invalid++;continue;}
+    const fields=cells(line);
+    if(fields.length!==3||!URL.canParse(fields[urlIndex])) {invalid++;continue;}
     const url=new URL(fields[urlIndex]);
     if(!targets.has(url.href)) {outside++;continue;}
     if(known.has(url.href)) {known.set(url.href,null);duplicates++;continue;}
