@@ -48,6 +48,7 @@ export function KeywordTargetMap({audit,history}:{audit:Audit;history:Audit[]}) 
           </label></>}
       </details>)}</div>}
     {selected.length>0 && <div><button type="button" className="btn primary" onClick={save}>{l(["Download target map","نزّل خريطة الكلمات"])} ({fmt.format(selected.length)})</button></div>}
+    <p><a className="text-link" href="/content-editor/">{l(["Plan a content update in the editor","خطّط لتحديث المحتوى بالمحرر"])}</a> <small className="muted">{l(["Copy the relevant details yourself; nothing is transferred.","انسخ التفاصيل اللازمة بنفسك؛ ما بننقل البيانات."])}</small></p>
     <p className="muted">{l(["Selections are drafts in this open report. Download a copy to keep them.","الاختيارات مسودة بالتقرير المفتوح. نزّل نسخة حتى تحتفظ فيها."])}</p>
   </section>;
 }

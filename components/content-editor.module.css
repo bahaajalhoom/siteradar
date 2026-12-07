@@ -33,3 +33,14 @@
 .disclosure li + li { margin-block-start: .5rem; }
 .disclosure small { display: block; color: #486257; }
 @media (max-width: 850px) { .grid { grid-template-columns: minmax(0, 1fr); } }
+
+.briefFields { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px 18px; margin-block:16px; }
+.briefFields label { display:grid; align-content:start; gap:5px; min-width:0; }
+.briefFields :is(input,select,textarea) { width:100%; min-width:0; font:inherit; }
+.briefFields select { color:inherit; background:#fff; border:1px solid #cbd9bf; border-radius:8px; padding:.65rem; }
+.workflowNav { display:flex; gap:10px; flex-wrap:wrap; margin-block:14px; }
+.confirmations { display:grid; gap:8px; margin-block:14px; }
+.confirmations label { display:flex; align-items:flex-start; gap:8px; }
+.confirmations label input { flex:0 0 16px; width:16px; height:16px; margin-top:3px; }
+.blockers { padding-inline-start:20px; margin-block:10px; }
+@media(max-width:640px){ .briefFields { grid-template-columns:1fr; } }

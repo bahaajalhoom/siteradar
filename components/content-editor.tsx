@@ -3,6 +3,8 @@
 import { useMemo, useState } from "react";
 import { useUiLanguage } from "@/components/ui-language";
 import { draftLimits, reviewContentDraft, type SeoDraft } from "@/lib/content-editor";
+import { blankBrief, unchecked, type ContentBrief } from "@/lib/content-handoff";
+import { ContentBriefPanel, ContentHandoffPanel } from "./content-handoff";
 import styles from "./content-editor.module.css";
 
 const empty: SeoDraft = {title:"", description:"", topic:"", body:""};
@@ -13,12 +15,19 @@ export function ContentEditor() {
   const ar = language === "ar";
   const translate = (en: string, arabic: string) => ar ? arabic : en;
   const [draft, setDraft] = useState<SeoDraft>(empty);
+  const [brief, setBrief] = useState(blankBrief);
+  const [checks, setChecks] = useState(unchecked);
+  function updateBrief<K extends keyof ContentBrief>(key:K, value:ContentBrief[K]) {
+    setBrief(previous=>({...previous,[key]:value}));
+    setChecks(unchecked);
+  }
   const [copyMessage, setCopyMessage] = useState("");
   const result = useMemo(() => reviewContentDraft(draft), [draft]);
   const count = new Intl.NumberFormat(language);
   const hasDraft = !!Object.values(draft).some(value => value.trim());
   const hasBody = !!draft.body.trim();
   const update = (key: keyof SeoDraft, value: string) => {
+    setChecks(unchecked);
     setDraft(saved => ({...saved,[key]:value.slice(0,draftLimits[key])}));
     if (copyMessage) setCopyMessage("");
   };
@@ -55,12 +64,19 @@ export function ContentEditor() {
           "اكتب عنوان البحث والوصف، وافحص العناوين وطول الجمل وإنت بتكتب.")}</p>
         <span className={styles.privacy}>{translate("Private by default. Your draft stays in this tab.", "خاص تلقائيًا. مسودتك بتضل في هاي الصفحة.")}</span>
       </header>
+      <nav className={styles.workflowNav} aria-label={translate("Content workflow", "خطوات المحتوى")}>
+        <a className="btn outline" href="#content-brief">{translate("1. Brief","١. الخطة")}</a>
+        <a className="btn outline" href="#draft-heading">{translate("2. Draft and preview","٢. المسودة والمعاينة")}</a>
+        <a className="btn outline" href="#editorial-review">{translate("3. Review and hand off","٣. المراجعة والتسليم")}</a>
+      </nav>
+      <ContentBriefPanel brief={brief} change={updateBrief}/>
       <div className={styles.grid}>
         <section className={styles.panel} aria-labelledby="draft-heading">
           <div className={styles.sectionHeader}>
             <h2 id="draft-heading">{translate("Your draft","مسودتك")}</h2>
             <button type="button" className={styles.secondary} disabled={!hasDraft} onClick={() => {
               setDraft(empty);
+              setChecks(unchecked);
               setCopyMessage(translate("Draft cleared.", "تم مسح المسودة."));
             }}>{translate("Clear","مسح")}</button>
           </div>
@@ -148,6 +164,7 @@ export function ContentEditor() {
           </section>}
         </aside>
       </div>
+      <ContentHandoffPanel draft={draft} brief={brief} checks={checks} confirm={(key,value)=>setChecks(saved=>({...saved,[key]:value}))}/>
     </main>
   );
 }

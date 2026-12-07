@@ -4,7 +4,7 @@ import { publicMetadata } from '@/lib/seo';
 
 export const metadata = publicMetadata(
   'SEO Content Editor | SiteRadar',
-  'Review draft titles, descriptions, headings and sentence length privately in your browser. No account required.',
+  'Plan page updates, review draft metadata, and prepare a manually approved handoff in your browser. No account required.',
   '/content-editor',
 );
 

@@ -310,6 +310,11 @@ const articles: Guide[] = [
     description: "Product changes, measurement coverage, and the evidence behind them.",
     sections: [
       {
+        title: "2026-12-07 · Content brief and manual approval",
+        body: "Content Editor now lets you decide whether to update, create, or hold a page, record audience and search intent, then review and download an approved draft. Any edit clears approval. The draft stays in the open tab and nothing is published.",
+        link: { href: "/docs/content-and-topics/", label: "Read the editorial workflow" },
+      },
+      {
         title: "2026-12-07 · Map search keywords to pages",
         body: "Keywords now shows which URLs were observed for a phrase and lets you choose and download an existing target for review. A matching Search Console browser connection can load query-page opportunities; GA4 identifies its property and keeps analytics metrics separate from search metrics.",
         link: { href: "/docs/search-rankings/", label: "Read search measurement guides" },
@@ -398,6 +403,7 @@ const articles: Guide[] = [
     "title": "Content editor, topic coverage & content gaps",
     "description": "Review a draft and map the topics your pages actually cover.",
     "sections": [
+      { "title": "Plan the change before drafting", "body": "Open Content Editor and set your page decision, target, audience, goal and search intent. For an existing page, use a same-site HTTPS address. Before creating a page, document why an existing page cannot meet the need. Source links are references for the reviewer; SiteRadar does not fetch them." },
       {
         "title": "Edit a draft",
         "body": "Paste your draft and set its proposed title and description. Review the search snippet preview, heading order and sentence-length hints. The editor analyzes the draft in this browser; it does not publish or predict the snippet Google will choose.",
@@ -406,6 +412,7 @@ const articles: Guide[] = [
           "label": "Open Content Editor"
         }
       },
+      { "title": "Review and hand off", "body": "Use the outline, repeated paragraph cues and snippet preview as review aids. Confirm scope, fact checking and editorial review to download the draft package. Any edit to the brief or draft clears your confirmations. This is a manual handoff, not a CMS import, automatic repair, or publication." },
       {
         "title": "Check your coverage",
         "body": "Supply the topics you want to cover and the pages or notes that support them. Review topics with missing evidence before planning a new page.",
