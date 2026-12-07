@@ -1,11 +1,10 @@
-import { UiText } from '@/components/ui-language';
 import { PublicHeader, PublicFooter } from "@/components/public-shell";
 import { DocsBrowser } from "@/components/docs-browser";
 import {publicMetadata, siteEntities} from '@/lib/seo';
 import {absoluteUrl} from '@/lib/site';
 import {JsonLd} from '@/components/json-ld';
 import {docs} from '@/lib/docs';
-export const metadata = publicMetadata('Documentation | SiteRadar','Learn how to audit websites, understand Lighthouse metrics, track keywords, manage projects and turn findings into repair prompts.','/docs');
+export const metadata = publicMetadata('Documentation | SiteRadar','Learn to run and understand SiteRadar audits, compare search results, use content and testing tools, and connect MCP or the Report API.','/docs');
 export default function Docs() {
   const entities=siteEntities();
   return (
@@ -36,13 +35,6 @@ export default function Docs() {
         ],
       }} />
       <main className="public-container docs-home">
-        <div className="public-page-title">
-          <span className="public-eyebrow">THE SITERADAR FIELD GUIDE</span>
-          <h1><UiText text={"A little guidance."} /><br /><UiText text={"A clearer way forward."} /></h1>
-          <p>
-            <UiText text={"Set up your projects, understand the measurements, and turn findings into fixes."} />
-          </p>
-        </div>
         <DocsBrowser />
       </main>
       <PublicFooter />

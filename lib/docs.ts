@@ -1,16 +1,18 @@
-import { showAiVisibility } from "@/lib/release-flags";
-export const docs = [
+export type GuideSection = { title: string; body: string; link?: { href: string; label: string; download?: boolean } };
+export type Guide = { slug: string; title: string; description: string; sections: GuideSection[] };
+const articles: Guide[] = [
   {
     slug: "audit-v2",
     title: "Audit v2 methodology",
     description: "Read the score, audit coverage, evidence and limits of a versioned SiteRadar scan.",
     sections: [
-      { title: "Open a versioned report", body: "For new scans on a deployment with Audit v2 enabled in visible mode, open Overview or Issues. Overview and Issues show one report. The repair brief includes all observed issues and review items, including notices, with available evidence. Older saved scans are not recalculated." },
-      { title: "How scores are calculated", body: "Technical SEO and Content and Intent each carry 25%. On-page SEO and Performance and UX each carry 15%. AEO and GEO each carry 10%. Available sections are reweighted. Below 50% available weight, the overall score is withheld. AIO citation quality is scored independently. Per-rule issues are deduplicated and weighted by severity, confidence and the share of eligible pages affected. A site-level issue is counted once." },
+      { title: "Open a versioned report", body: "After a scan, open Overview for the scores and Issues for evidence. Fix prompt turns observed issues and review items, including low-priority notices, into one repair brief. Older saved scans are not recalculated." },
+      { title: "How scores are calculated", body: "Technical SEO and Content and Intent each carry 25%. On-page SEO and Performance and UX each carry 15%. AEO and GEO each carry 10%. Scores are averaged using the weights of available categories; below 50% available weight, no overall score is shown. AIO is separate and does not change the overall score." },
+      { title: "What deducts points", body: "A category starts at 100 when there is enough evidence. A finding deducts severity points × confidence × share of eligible pages affected (site-level findings use a share of 1). Severity points: critical 20, high 10, medium 5, low 2 and notice 0. For example, a high-confidence high issue affecting 2 of 10 eligible pages deducts 2 points when confidence is 1. Related findings can share one root cause; only its largest penalty is counted. Unknown and inapplicable checks are not failures." },
       { title: "Coverage and evidence", body: "The crawl inventory describes discovered URLs. It cannot establish the total size of a site. Review skipped URLs, scan limits, source, confidence and unknown rules before comparing results. Provisional scores describe the available sample. Use Issues to filter by category, severity, status, scope, confidence, affected URL or rule ID." },
       { title: "Content, answers and citations", body: "HTML evidence and model-assisted suggestions carry distinct evidence states. Review model suggestions against their excerpt and check cited sources before editing. A heading, JSON-LD type, nearby text or a discovery file does not establish content quality. llms.txt and llms-full.txt are optional." },
       { title: "Performance and organic search", body: "Lighthouse reports are lab observations for the selected device. When configured, the Chrome UX Report adds origin-level LCP, INP and CLS percentiles for the selected device and collection window. Missing browser or field data stay unmeasured. Use Google Search Console for property data and Keywords for saved organic rankings." },
-      { title: "Local rollout", body: "Set AUDIT_V2_MODE to shadow to save v2 results alongside v1, or visible to display the current report. Leave the option unset to create v1-only scans. Each new run records its audit and rule versions. Optional bounded model review requires AUDIT_V2_SEMANTIC=1 and a configured Ollama endpoint and model. An optional AUDIT_V2_CRUX_API_KEY enables field data requests. Inspect comparable snapshots before changing the rollout setting." },
+      { title: "Compare like for like", body: "Compare scans with the same site, target device, crawl scope and rule version. If those inputs changed, use the coverage and per-page evidence before treating a score change as a regression." },
     ],
   },
   {
@@ -30,10 +32,6 @@ export const docs = [
         title: "AIO: sources and snippet eligibility",
         body: "SiteRadar reviews detectable quotation attribution and flags Google snippet opt-outs such as nosnippet and max-snippet:0. Verify the source and preserve intentional opt-outs. These checks do not guarantee inclusion in search features.",
       },
-      ...(showAiVisibility ? [{
-        title: "Observed Google answer sources",
-        body: "If a search snapshot includes Google Answer Box or AI Overview sources, Issues shows the matched site links with the query, time, market, language and device. This is separate from the page audit and requires a configured search integration that returns answer sources. Not measured, no sources returned, and no site match in returned sources are different states. The page checks work without a provider.",
-      }] : []),
     ],
   },
   {
@@ -105,7 +103,7 @@ export const docs = [
     sections: [
       {
         title: "Audit score",
-        body: "The audit score is the mean of available category scores. SEO and technical checks use the fetched or rendered pages; content readiness uses structural rules. New Performance and Accessibility scores use the arithmetic mean of successful Lighthouse page measurements. Performance also shows the median, the lowest ten page scores, and URL-based groups for home, products, articles, categories, and other pages. Existing saved scores keep their original calculation. Missing sources are excluded and disclosed. For rule-based categories, finding weights are 25 for Critical, 14 for High, 7 for Medium and 3 for Low. Penalties are normalized against the number of pages checked. Some site-wide rules apply to the entire crawl. The resulting score measures audit checks rather than search rank.",
+        body: "Use the Audit v2 methodology for the weighted overall score and deductions. The Performance card uses successful Lighthouse lab measurements from the selected device; the report shows the sample, median, lowest pages and URL groups. Accessibility averages successful Lighthouse accessibility measurements. Saved results keep the methodology used when they were run.",
       },
       {
         title: "Real lab performance",
@@ -148,7 +146,7 @@ export const docs = [
       },
       {
         title: "Provider costs and limits",
-        body: "Automatic checks can request up to three pages per keyword and record up to 30 organic positions. Shared service checks cover up to four saved keywords per audit. Your optional SerpApi integration uses your provider credits. When results require all three requests, that can consume up to three searches per keyword. Review your provider’s current prices. Partial checks show their actual depth.",
+        body: "SiteRadar’s page audit does not need a search provider. Automatic Google positions require a configured provider. An optional personal SerpApi key uses your own credits. Each checked keyword can request up to three result pages and report up to 30 organic positions; partial checks show their actual depth.",
       },
       {
         title: "Keyword research and imported metrics",
@@ -172,7 +170,7 @@ export const docs = [
       },
       {
         title: "Common Crawl backlink history",
-        body: "Competitors also shows backlink captures from imported Common Crawl WAT files. It lists historical referring hosts, links and capture dates, and can compare your project with up to three domains from saved search results. Its coverage depends on the supplied archive files. Operators can run node scripts/import-archive-backlinks.ts --target example.com /path/to/segment.warc.wat.gz from the API repository with Node 24 and the API's DATA_DIR. Repeat --target for rival domains. Importing the same segment again preserves the original counts.",
+        body: "When matching archive data has been imported, Competitors can show historic referring domains and captures. No archive entries means there was no matching evidence in the supplied files, not that the site has no links.",
         link: { label: "Common Crawl archive format", href: "https://www.commoncrawl.org/get-started#wat" },
       },
       {
@@ -204,7 +202,7 @@ export const docs = [
       },
       {
         title: "Build a repair prompt",
-        body: "Select findings and open Fix prompt. Fix prompt shows a brief when there are findings and links back to scan progress while a scan is running. Open AI drafts for metadata suggestions or Branded report for client exports. Overview holds scan controls and progress. The Markdown brief includes those specific findings, URLs, evidence, and verification instructions. Leave all unchecked to include the full report. No source files are invented; your coding agent is asked to inspect the repository first.",
+        body: "Open Fix prompt after the audit. The current Audit v2 brief includes all observed issues and review items, including low-priority notices, with matching URLs, available evidence and verification steps. Copy it to your coding assistant, check the proposed changes and rerun the same audit after applying them.",
       },
       {
         title: "Export a report",
@@ -219,19 +217,15 @@ export const docs = [
   {
     slug: "account-and-security",
     title: "Account & security",
-    description: "How account access and local data are protected.",
+    description: "Understand project access, safe scanning and credential handling.",
     sections: [
-      {
-        title: "Administration access",
-        body: "When email verification is configured, sign in with the designated owner mailbox, open the admin directory, and enter the code delivered to that mailbox. The verification grants admin access to the current sign-in session for up to 12 hours. A previously approved account for that same mailbox can also be authorized by the deployment owner. When a limited-time owner activation code is issued, sign in first, then enter that code on the admin page. The code can be used once.",
-      },
       {
         title: "Account isolation",
         body: "Each account can read and manage only its own projects and audit reports. Sessions use random tokens stored as hashes on the server. Session cookies are HttpOnly and SameSite; HTTPS deployments also use Secure cookies.",
       },
       {
         title: "Passwords and integrations",
-        body: "Passwords are salted and hashed with scrypt. Search-provider keys use AES-256-GCM encryption with a server-side key stored outside tracked source files. Password reset and email verification are not available in this local edition.",
+        body: "Keep your SiteRadar password, report keys and integration credentials private. Only connect properties and accounts you are permitted to use. Revoke report keys when you no longer need them.",
       },
       {
         title: "Public destinations only",
@@ -239,26 +233,7 @@ export const docs = [
       },
       {
         title: "Storage and deployment",
-        body: "Accounts, sessions, projects, and reports are stored in the local SQLite database. Keep this local installation bound to loopback. Public production hosting needs HTTPS, backups, operational monitoring, and a deployment security review.",
-      },
-    ],
-  },
-  {
-    slug: "operations-backups",
-    title: "Backups & restore checks",
-    description: "Keep a recoverable copy of production data and its encryption key.",
-    sections: [
-      {
-        title: "Use persistent storage",
-        body: "Mount a persistent volume for DATA_DIR before a production redeploy. Back up both the SQLite database and its local secrets key when present. Keep backups private and store a copy outside the container.",
-      },
-      {
-        title: "Backup and verification commands",
-        body: "From the API repository, run node scripts/sqlite-backup.mjs backup <data-dir> <new-backup-dir>. Then run node scripts/sqlite-backup.mjs verify <backup-dir>. The tool reads a consistent database snapshot and verifies checksums, core tables and SQLite integrity using a temporary restored copy.",
-      },
-      {
-        title: "Rehearse recovery",
-        body: "Practice a cutover with a disposable copy first. Check account authentication and integration decryption on the restored environment before switching live traffic. A passing archive check confirms database integrity and does not replace a service-level recovery run.",
+        body: "Project history belongs to the signed-in account. Export a copy before sharing a report or relying on one saved snapshot as your only copy.",
       },
     ],
   },
@@ -269,7 +244,7 @@ export const docs = [
     sections: [
       {
         title: "A scan is queued",
-        body: "The separate Node worker must be running. Start the app with npm run dev or npm start; both start the web server and worker. Queued runs survive a restart.",
+        body: "Open Overview to check progress. A queued audit waits for a worker; avoid repeatedly starting the same project. If it remains queued or fails, keep the audit URL, time and visible status for support.",
       },
       {
         title: "A score is unavailable",
@@ -301,7 +276,7 @@ export const docs = [
       {
         title: "Check compatibility before installing",
         body: "SiteRadar Repair 1.1.0 requires WordPress 6.2 or later, PHP 7.4 or later, and standard MySQL or MariaDB InnoDB tables with utf8mb4 text columns. It covers built-in posts and pages. Excerpts are available for posts only. Activate per site in multisite. Upload the ZIP under Plugins in WordPress.",
-        link: { href: "/downloads/siteradar-repair.zip", label: "Download SiteRadar Repair" },
+        link: { href: "/downloads/siteradar-repair.zip", label: "Download SiteRadar Repair", download: true },
       },
       {
         title: "Preview and apply",
@@ -320,7 +295,7 @@ export const docs = [
     sections: [
       {
         title: "2026-11-29 · Coverage, performance samples, and operational checks",
-        body: "Targeted URL imports, crawl depth and coverage diagnostics show what was checked. Lighthouse aggregates the measured sample. Keyword Research supports metric imports and seasonality, and Competitors includes independent Common Crawl captures. Search Console combines decline signals with saved audit evidence. GEO readiness and WCAG guidance are visible in reports. WordPress Repair adds Yoast SEO and Rank Math overrides. The operational docs cover backup and restore checks.",
+        body: "Targeted URL imports, crawl depth and coverage diagnostics show what was checked. Lighthouse aggregates the measured sample. Keyword Research supports metric imports and seasonality, and Competitors includes independent Common Crawl captures. Search Console combines decline signals with saved audit evidence. GEO readiness and WCAG guidance are visible in reports. WordPress Repair adds Yoast SEO and Rank Math overrides. ",
       },
       {
         title: "2026-11-29 · Internal link and Search Console diagnostics",
@@ -344,4 +319,285 @@ export const docs = [
       },
     ],
   },
+  {
+    "slug": "content-and-topics",
+    "title": "Content editor, topic coverage & content gaps",
+    "description": "Review a draft and map the topics your pages actually cover.",
+    "sections": [
+      {
+        "title": "Edit a draft",
+        "body": "Paste your draft and set its proposed title and description. Review the search snippet preview, heading order and sentence-length hints. The editor analyzes the draft in this browser; it does not publish or predict the snippet Google will choose.",
+        "link": {
+          "href": "/content-editor/",
+          "label": "Open Content Editor"
+        }
+      },
+      {
+        "title": "Check your coverage",
+        "body": "Supply the topics you want to cover and the pages or notes that support them. Review topics with missing evidence before planning a new page.",
+        "link": {
+          "href": "/topic-coverage/",
+          "label": "Open Topic Coverage"
+        }
+      },
+      {
+        "title": "Compare with competitors",
+        "body": "Enter your topic list and up to three competitor lists. Use the missing topics as a research shortlist. The tool compares supplied lists, not competitor traffic or the whole market.",
+        "link": {
+          "href": "/content-gap/",
+          "label": "Open Content Gap"
+        }
+      }
+    ]
+  },
+  {
+    "slug": "local-search",
+    "title": "Local listings & GeoGrid",
+    "description": "Review listing consistency and map the ranks you measured.",
+    "sections": [
+      {
+        "title": "Review your listings",
+        "body": "Enter the business’s authoritative name, address and phone, then add listing observations. Resolve mismatches against the actual record. The tool does not fetch or edit Google Business Profiles.",
+        "link": {
+          "href": "/local-seo/",
+          "label": "Open Local SEO"
+        }
+      },
+      {
+        "title": "Read a local rank grid",
+        "body": "Paste GeoGrid observations in CSV or TSV using the format shown in the tool. Compare points from the same keyword, source, market and time. A missing point was not measured; ‘not found’ refers only to the recorded search depth.",
+        "link": {
+          "href": "/local-rank-grid/",
+          "label": "Open GeoGrid"
+        }
+      }
+    ]
+  },
+  {
+    "slug": "technical-review-tools",
+    "title": "Technical review tools",
+    "description": "Use crawl logs, response headers and your own rules to investigate a finding.",
+    "sections": [
+      {
+        "title": "Review crawler logs",
+        "body": "Paste or import your own web-server logs. Group requests, redirects and failures by path. A bot name in a user-agent string alone does not authenticate a crawler.",
+        "link": {
+          "href": "/log-analyzer/",
+          "label": "Open Log Analyzer"
+        }
+      },
+      {
+        "title": "Review HTTP headers",
+        "body": "Paste an existing HTTP response header block. Review configured controls such as HSTS, CSP and cookie flags. This passive review neither contacts a site nor tests vulnerabilities.",
+        "link": {
+          "href": "/security-check/",
+          "label": "Open Header Review"
+        }
+      },
+      {
+        "title": "Apply custom HTML rules",
+        "body": "Paste HTML and define tag or attribute count rules with minimum and maximum thresholds. Import or export rule definitions as JSON. Pasted HTML is analyzed as data, not executed.",
+        "link": {
+          "href": "/custom-audit-rules/",
+          "label": "Open Custom Audit Rules"
+        }
+      }
+    ]
+  },
+  {
+    "slug": "ecommerce-markup",
+    "title": "Product & offer markup",
+    "description": "Review the product details you actually expose in JSON-LD.",
+    "sections": [
+      {
+        "title": "Check product and offer data",
+        "body": "Paste your Product, Offer or AggregateOffer JSON-LD. Check the displayed price, currency and availability messages against your page. Missing values are distinct from a valid zero price.",
+        "link": {
+          "href": "/ecommerce-seo/",
+          "label": "Open Product Markup Review"
+        }
+      },
+      {
+        "title": "Verify on the live page",
+        "body": "After editing the source, check the output on the exact product URL. A valid JSON-LD sample is not a promise of eligibility for Google rich results."
+      }
+    ]
+  },
+  {
+    "slug": "experiments-and-forecast",
+    "title": "SEO experiments, forecasts & visual comparison",
+    "description": "Measure an observed change without inventing traffic or causality.",
+    "sections": [
+      {
+        "title": "Compare test and control CTR",
+        "body": "Provide clicks and impressions for test and control pages in comparable before and after windows. Read the change in percentage points. The tool does not split traffic or prove causation.",
+        "link": {
+          "href": "/seo-experiment/",
+          "label": "Open Experiment Analyzer"
+        }
+      },
+      {
+        "title": "Forecast from your own data",
+        "body": "Import Search Console Dates CSV with Date and Clicks columns and complete periods. Review rolling historical error and the uncertainty range when enough history is available. The forecast is not a guarantee.",
+        "link": {
+          "href": "/traffic-forecast/",
+          "label": "Open Traffic Forecast"
+        }
+      },
+      {
+        "title": "Compare screenshots",
+        "body": "Supply two image captures to review changed pixels. Capture with the same page dimensions and scroll position where possible. This is an on-demand local comparison, not scheduled monitoring.",
+        "link": {
+          "href": "/visual-compare/",
+          "label": "Open Visual Comparison"
+        }
+      }
+    ]
+  },
+  {
+    "slug": "html-and-chrome",
+    "title": "HTML repair preview & Chrome page check",
+    "description": "Preview metadata edits and inspect the active page without a full crawl.",
+    "sections": [
+      {
+        "title": "Preview a metadata patch",
+        "body": "Paste a complete HTML document, enter the intended title and description, and review the before and after output. Download the result and apply it to your source yourself. The preview does not edit a live site.",
+        "link": {
+          "href": "/html-seo-repair/",
+          "label": "Open HTML Repair"
+        }
+      },
+      {
+        "title": "Inspect the active Chrome tab",
+        "body": "Download and unzip the extension. In Chrome, open chrome://extensions, enable Developer mode, and choose Load unpacked. Request a page check to inspect title, description, H1, canonical, robots and language. This is an unpacked preview, not a Chrome Web Store install or an index check.",
+        "link": {
+          "href": "/browser-extension/",
+          "label": "Open Extension Guide"
+        }
+      }
+    ]
+  },
+  {
+    "slug": "developer-integrations",
+    "title": "Remote MCP & Report API",
+    "description": "Choose the connection that matches what you want to do.",
+    "sections": [
+      {
+        "title": "Use Remote MCP with OAuth",
+        "body": "Copy the server URL from the connection guide into an OAuth-capable client. Sign in to SiteRadar in the browser. Start with “List my SiteRadar projects.” Then create a project or queue a scan only for a website you are authorized to audit. MCP cannot edit a live site or publish changes.",
+        "link": {
+          "href": "/mcp/",
+          "label": "Open MCP Setup"
+        }
+      },
+      {
+        "title": "Use a scoped read-only report key",
+        "body": "In Project settings, create a key under Client report access. The API returns recent completed audit summaries for that project. Keep the bearer key out of source control and revoke it if exposed. Use the example and OpenAPI file in the API reference.",
+        "link": {
+          "href": "/report-api/",
+          "label": "Open Report API"
+        }
+      },
+      {
+        "title": "Share without an MCP client",
+        "body": "Use the client report page with a project report key, or send an exported copy. Treat the key like a password: anyone holding it can read its scoped summaries until it expires or is revoked.",
+        "link": {
+          "href": "/client-report/",
+          "label": "Open Client Report"
+        }
+      }
+    ]
+  },
+  {
+    "slug": "google-integrations",
+    "title": "Search Console & Google Analytics",
+    "description": "Understand organic search activity and analytics from your own connected properties.",
+    "sections": [
+      {
+        "title": "Connect a property",
+        "body": "Open Integrations in your workspace. If Google connection is available, authorize the account that can access the property and choose the correct website property. These measurements are separate from the SiteRadar crawl.",
+        "link": {
+          "href": "/app/",
+          "label": "Open Workspace"
+        }
+      },
+      {
+        "title": "Read Search Console evidence",
+        "body": "Compare finalized clicks, impressions and CTR across equivalent periods. Review decline candidates alongside saved crawl evidence. Compare the same property, period length, device and country before interpreting changes."
+      },
+      {
+        "title": "Read GA4 separately",
+        "body": "Use the selected Analytics property for site activity. GA4 metrics are not Google rankings, and totals need not equal Search Console clicks. If no property is connected, treat that data as unavailable."
+      }
+    ]
+  },
 ];
+
+export const docsGroups = [
+  {
+    "id": "start",
+    "title": "Start here",
+    "ar": "ابدأ من هون",
+    "description": "Set up your first audit and find your way around the workspace.",
+    "slugs": [
+      "getting-started",
+      "projects-and-audits",
+      "troubleshooting"
+    ]
+  },
+  {
+    "id": "reports",
+    "title": "Audits & reports",
+    "ar": "الفحص والتقارير",
+    "description": "Understand the score, verify an issue, and turn evidence into a fix.",
+    "slugs": [
+      "audit-v2",
+      "measurements",
+      "aeo-aio",
+      "reports-and-prompts",
+      "technical-review-tools"
+    ]
+  },
+  {
+    "id": "search",
+    "title": "Search & competitors",
+    "ar": "البحث والمنافسين",
+    "description": "Work with saved search results, backlink evidence, and your connected Google properties.",
+    "slugs": [
+      "search-rankings",
+      "google-integrations",
+      "local-search"
+    ]
+  },
+  {
+    "id": "tools",
+    "title": "Content & testing tools",
+    "ar": "أدوات المحتوى والاختبار",
+    "description": "Review actual inputs before publishing a change.",
+    "slugs": [
+      "content-and-topics",
+      "ecommerce-markup",
+      "experiments-and-forecast",
+      "html-and-chrome",
+      "wordpress-repairs"
+    ]
+  },
+  {
+    "id": "integrations",
+    "title": "Connections & account",
+    "ar": "الربط والحساب",
+    "description": "Connect a coding assistant, share a report, or review account access.",
+    "slugs": [
+      "developer-integrations",
+      "account-and-security",
+      "changelog"
+    ]
+  }
+];
+
+const guidesBySlug = new Map(articles.map(guide => [guide.slug, guide]));
+export const docs = docsGroups.flatMap(group => group.slugs.map(slug => {
+  const guide = guidesBySlug.get(slug);
+  if (!guide) throw new Error(`Unknown docs guide: ${slug}`);
+  return guide;
+}));
