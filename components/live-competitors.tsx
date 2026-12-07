@@ -14,6 +14,13 @@ function EvidenceRows({ audit }: { audit:Audit }) {
   const l=(value:Copy)=>value[language==="ar"?1:0];
   const f=(n:number)=>n.toLocaleString(language);
   const ai=aiCitationSourceEvidence(audit);
+  const reasons = {
+    named_domain: ["Cited source in a prompt that named your domain; excluded from gaps","مصدر مستشهد به في استعلام يذكر نطاقك؛ لا يدخل في الفجوات"],
+    incomplete: ["Cited source; no gap established (incomplete evidence)","مصدر مستشهد به؛ لم تثبت فجوة (الأدلة غير مكتملة)"],
+    unknown_scope: ["Cited source; no gap established (query or locale not verified)","مصدر مستشهد به؛ لم تثبت فجوة (سياق الاستعلام غير موثّق)"],
+    own_cited: ["Cited source; your site was also cited","استُشهد بالمصدر وبموقعك أيضاً"],
+    gap: ["Cited source; your site was not cited in this answer","استُشهد بالمصدر دون موقعك في هذه الإجابة"],
+  } satisfies Record<string,Copy>;
   return <section className={styles.evidence} aria-labelledby="ai-cited-sources">
     <h3 id="ai-cited-sources">{l(["AI-cited sources and gaps","المصادر التي استشهد بها الذكاء الاصطناعي والفجوات"])}</h3>
     <p>{l(["These domains were cited by an AI answer. A citation does not make a domain a business competitor.",
@@ -25,14 +32,14 @@ function EvidenceRows({ audit }: { audit:Audit }) {
       <details key={row.domain} className={styles.sourceRow}>
         <summary><bdi>{row.domain}</bdi> · {l(["Cited answers","إجابات تستشهد به"])}: {f(row.answers)} · {l(["Gap answers","إجابات بفجوة"])}: {f(row.gapAnswers)}</summary>
         <ul>{row.evidence.map((item,index)=><li key={index}>
-          <bdi>{item.phrase}</bdi> · <bdi>{item.engine}</bdi>{item.market && <> · <bdi>{item.market}</bdi></>}{item.provider && <> · <bdi>{item.provider}</bdi></>} · {item.gap
-            ? l(["Cited source; your site was not cited in this answer","استُشهد بالمصدر دون موقعك في هذه الإجابة"])
-            : l(["Cited source; no gap established","مصدر مستشهد به؛ لم تثبت فجوة"])} · <a href={item.url} target="_blank" rel="noopener noreferrer">{l(["Open cited page","فتح الصفحة المستشهد بها"])}</a>
+          <bdi>{item.phrase}</bdi> · <bdi>{item.engine}</bdi>
+          {item.market && <> · <bdi>{item.market}</bdi></>}{item.language && <> · <bdi>{item.language}</bdi></>}{item.device && <> · <bdi>{item.device}</bdi></>}
+          {item.provider && <> · <bdi>{item.provider}</bdi></>} · {l(reasons[item.reason])} · <a href={item.url} target="_blank" rel="noopener noreferrer">{l(["Open cited page","فتح الصفحة المستشهد بها"])}</a>
         </li>)}</ul>
       </details>)}</div> : <p className="muted">{l(["No other cited domains are available in the saved source evidence. This is not a measured absence.",
       "لا توجد نطاقات أخرى متاحة في أدلة المصادر المحفوظة. هذا لا يثبت أنها غابت عن الإجابات."])}</p>}
-    <p className="muted">{l(["A gap counts only when the complete saved citation list includes this source but excludes your domain.",
-      "تُحسب الفجوة فقط عندما تضم قائمة الاستشهادات المحفوظة الكاملة هذا المصدر دون نطاقك."])}</p>
+    <p className="muted">{l(["A gap counts only when a complete citation list for a known query context includes this source but excludes your domain. Prompts naming your domain are excluded. API answers are not consumer-chat results.",
+      "تُحسب الفجوة فقط عندما تضم قائمة استشهادات كاملة بسياق معروف هذا المصدر دون نطاقك. الاستعلامات التي تذكر نطاقك مستبعدة. إجابات API ليست نتائج تطبيقات المحادثة."])}</p>
   </section>;
 }
 

@@ -15,9 +15,14 @@ function evidenceUrl(value:unknown) {
 const isOwn = (host:string, site:string) => host===site || host.endsWith("." + site);
 type OrganicAppearance = {phrase:string; position:number; url:string; provider:"SerpApi"|"DataForSEO"|"Saved search result"; market?:string};
 type OrganicRival = {domain:string; appearances:number; positions:number[]; evidence:OrganicAppearance[]};
-type AiAppearance = {phrase:string; engine:string; provider:string; market:string; url:string; gap:boolean};
+type AiAppearance = {phrase:string; engine:string; provider:string; market:string; language:string; device:string;
+  url:string; gap:boolean; reason:"named_domain"|"incomplete"|"unknown_scope"|"own_cited"|"gap"};
 type AiSource = {domain:string; answers:number; gapAnswers:number; evidence:AiAppearance[]};
-type Query = NonNullable<AuditV2Report["visibility"]["aiQueries"]>[number] & {sourceLinks?:string[]};
+type Query = NonNullable<AuditV2Report["visibility"]["aiQueries"]>[number];
+const googleEngines = new Set(["Google AI Overview","Google AI Mode"]);
+const directEngines = new Set(["OpenAI API web search","Claude API web search","Gemini API web search"]);
+const namesDomain = (phrase:string,host:string) =>
+  queryKey(phrase).split(/[^a-z0-9.-]+/gu).some(part=>isOwn(part.replace(/\.+$/u,""),host));
 
 export function organicCompetitorEvidence(audit:Audit) {
   const host=evidenceUrl(audit.url)?.domain;
@@ -60,7 +65,7 @@ export function aiCitationSourceEvidence(audit:Audit) {
   if (!host || audit.synthetic || audit.status!=="completed") return {withSourceLinks,comparableAnswers,sources:[]};
   const queries=new Map<string,Query>();
   for (const row of (audit.auditV2?.visibility.aiQueries ?? []) as Query[]) {
-    if (!["Google AI Overview","Google AI Mode"].includes(row.engine) || !row.phrase?.trim() ||
+    if ((!googleEngines.has(row.engine) && !directEngines.has(row.engine)) || !row.phrase?.trim() ||
         !Number.isFinite(Date.parse(row.checkedAt))) continue;
     const key=JSON.stringify([queryKey(row.phrase),row.engine,row.market,row.language,row.device]);
     const saved=queries.get(key);
@@ -80,8 +85,14 @@ export function aiCitationSourceEvidence(audit:Audit) {
     const complete=["citations_observed","cited","not_cited_in_this_answer"].includes(row.state) &&
       links.size===row.citations && links.size===row.sourceLinks.length &&
       Number.isInteger(row.siteCitations) && ownLinks===row.siteCitations;
-    if (complete) comparableAnswers++;
-    const gap=complete && ownLinks===0;
+    const namedDomain=row.queryKind==="named_domain" || namesDomain(row.phrase,host);
+    const knownScope=!namedDomain && [row.market,row.language,row.device].every(value=>typeof value==="string" && !!value.trim()) &&
+      (googleEngines.has(row.engine) || row.queryKind==="user_topic");
+    const comparable=complete && knownScope;
+    if (comparable) comparableAnswers++;
+    const gap=comparable && ownLinks===0;
+    const reason:AiAppearance["reason"] = namedDomain ? "named_domain" : !complete ? "incomplete" :
+      !knownScope ? "unknown_scope" : gap ? "gap" : "own_cited";
     const domains=new Set<string>();
     for (const {domain,url} of links.values()) {
       if (isOwn(domain,host) || domains.has(domain)) continue;
@@ -89,7 +100,8 @@ export function aiCitationSourceEvidence(audit:Audit) {
       const source=sources.get(domain) ?? {domain,answers:0,gapAnswers:0,evidence:[]};
       source.answers++;
       if (gap) source.gapAnswers++;
-      if (source.evidence.length<4) source.evidence.push({phrase:row.phrase,engine:row.engine,provider:row.provider,market:row.market,url,gap});
+      if (source.evidence.length<4) source.evidence.push({phrase:row.phrase,engine:row.engine,provider:row.provider,market:row.market,
+        language:row.language,device:row.device,url,gap,reason});
       sources.set(domain,source);
     }
   }

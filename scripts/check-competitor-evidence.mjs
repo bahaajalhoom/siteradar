@@ -32,7 +32,16 @@ try {
         sourceLinks:["https://publisher.example/guide","https://another.example/page"]},
       {engine:"Google AI Mode",provider:"SerpApi",phrase:"SEO checks",checkedAt:measuredAt,language:"en",
         device:"Desktop",market:"US",state:"data_incomplete",citations:5,siteCitations:0,
-        sourceLinks:["https://publisher.example/other","http://127.0.0.1/sensitive"]}]},
+        sourceLinks:["https://publisher.example/other","http://127.0.0.1/sensitive"]},
+      {engine:"OpenAI API web search",provider:"OpenAI",phrase:"website audit",checkedAt:measuredAt,language:"en",
+        device:"API",market:"US",queryKind:"user_topic",state:"citations_observed",citations:1,siteCitations:0,
+        sourceLinks:["https://api-publisher.example/openai"]},
+      {engine:"Claude API web search",provider:"Anthropic",phrase:"About example.test",checkedAt:measuredAt,language:"en",
+        device:"API",market:"US",queryKind:"named_domain",state:"citations_observed",citations:1,siteCitations:0,
+        sourceLinks:["https://api-publisher.example/claude"]},
+      {engine:"Gemini API web search",provider:"Google",phrase:"website audit",checkedAt:measuredAt,language:"en",
+        device:"API",market:"US",queryKind:"user_topic",state:"data_incomplete",citations:5,siteCitations:0,
+        sourceLinks:["https://api-publisher.example/gemini"]}]},
     baseline:{score:72,scores:[]},
   };
   const audit={ id:"evidence-audit-fixture", projectId:"fixture", name:"Example",url,status:"completed",createdAt:measuredAt,
@@ -57,12 +66,19 @@ try {
   await organic.getByRole("link",{name:"Open result",exact:true}).waitFor();
   assert.equal(await organic.getByRole("link",{name:"Open result",exact:true}).getAttribute("href"),"https://rival.example/results");
   assert.equal(await organic.getByText("publisher.example",{exact:true}).count(),0);
-  const publisher=ai.locator('details').filter({hasText:"publisher.example"});
+  const publisher=ai.locator('details').filter({has:page.getByText("publisher.example",{exact:true})});
   await publisher.locator("summary").click();
   await publisher.getByText("Cited source; your site was not cited in this answer",{exact:false}).waitFor();
   await publisher.getByText("Cited source; no gap established",{exact:false}).waitFor();
   assert.equal(await publisher.getByRole("link",{name:"Open cited page"}).count(),2);
   assert.equal(await ai.locator('a[href*="127.0.0.1/sensitive"]').count(),0);
+  const apiPublisher=ai.locator("details").filter({has:page.getByText("api-publisher.example",{exact:true})});
+  await apiPublisher.getByText("Gap answers: 1",{exact:false}).first().waitFor();
+  await apiPublisher.locator("summary").click();
+  await apiPublisher.getByText("OpenAI API web search",{exact:true}).waitFor();
+  await apiPublisher.getByText("Claude API web search",{exact:true}).waitFor();
+  await apiPublisher.getByText("Gemini API web search",{exact:true}).waitFor();
+  await apiPublisher.getByText("excluded from gaps",{exact:false}).waitFor();
   assert(await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth+1),"Competitors view overflows the viewport");
   await page.evaluate(()=>localStorage.setItem("siteradar-ui-language","ar"));
   await page.reload();

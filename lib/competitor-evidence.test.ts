@@ -62,4 +62,34 @@ describe("competitor evidence",()=>{
     expect(evidence).toMatchObject({withSourceLinks:3,comparableAnswers:1});
     expect(evidence.sources).toMatchObject([{domain:"latest.example.de",answers:1,gapAnswers:1},{domain:"latest.example",answers:2,gapAnswers:0}]);
   });
+
+  it("counts official API topic gaps per exact engine and locale, not named-domain or legacy unknown-scope results",()=>{
+    const topic={queryKind:"user_topic",citations:1,sourceLinks:["https://publisher.example/topic"]};
+    const observed=aiCitationSourceEvidence(aiAudit([
+      row("site audit",{...topic,engine:"OpenAI API web search"}),
+      row("site  audit",{...topic,engine:"OpenAI API web search",checkedAt:"2026-12-07T14:00:00Z"}),
+      row("site audit",{...topic,engine:"Gemini API web search"}),
+      row("site audit",{...topic,engine:"Gemini API web search",market:"DE",language:"de"}),
+      row("site audit",{...topic,engine:"Claude API web search",state:"data_incomplete",citations:7}),
+      row("site audit",{...topic,engine:"Claude API web search",market:"FR",language:"fr"}),
+      row("Explain Example.test",{...topic,engine:"Claude API web search",queryKind:"named_domain"}),
+      row("Explain https://example.test/about",{...topic,engine:"Google AI Mode"}),
+      row("older direct sample",{...topic,engine:"OpenAI API web search",queryKind:undefined}),
+      row("unverified engine",{...topic,engine:"ChatGPT consumer search"}),
+    ]));
+    expect(observed).toMatchObject({withSourceLinks:8,comparableAnswers:4});
+    expect(observed.sources[0]).toMatchObject({domain:"publisher.example",answers:8,gapAnswers:4});
+    expect(observed.sources[0].evidence.map(item=>item.engine)).toContain("Claude API web search");
+    expect(observed.sources[0].evidence.map(item=>item.reason)).toContain("incomplete");
+  });
+
+  it("keeps named-domain and unknown-context API evidence as sources, never negative measurements",()=>{
+    const observed=aiCitationSourceEvidence(aiAudit([
+      row("About the company",{engine:"OpenAI API web search",queryKind:"named_domain",citations:1,sourceLinks:["https://named.example/"]}),
+      row("A public query",{engine:"Claude API web search",queryKind:undefined,citations:1,sourceLinks:["https://unknown.example/"]}),
+      row("A public query",{engine:"Gemini API web search",queryKind:"user_topic",language:"",citations:1,sourceLinks:["https://unlocalized.example/"]}),
+    ]));
+    expect(observed.comparableAnswers).toBe(0);
+    expect(observed.sources.flatMap(source=>source.evidence.map(item=>item.reason))).toEqual(["named_domain","unknown_scope","unknown_scope"]);
+  });
 });
