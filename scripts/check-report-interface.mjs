@@ -53,8 +53,17 @@ try {
     pages: [{url, title:"Saved page"}] };
   const page = await browser.newPage({ viewport: { width: 1440, height: 1000 }, reducedMotion: "reduce" });
   const postedAudits = [];
+  let googleAttempts=0;
   await page.route("https://api-siteradar.apps.taqat.academy/**", async route => {
     const path = new URL(route.request().url()).pathname;
+    if (path === "/api/pro/google/status") {
+      googleAttempts++;
+      return route.fulfill({status:googleAttempts===1?503:200,
+        headers:{"Access-Control-Allow-Origin":host,"Access-Control-Allow-Credentials":"true"},
+        json:googleAttempts===1?{error:"Google is temporarily unavailable."}:{data:{
+          configured:true,connected:false,searchConsole:{granted:false,propertyId:null},analytics:{granted:false,propertyId:null},
+        }}});
+    }
     if (path === "/api/audits" && route.request().method() === "POST") postedAudits.push(route.request().postDataJSON());
     const response = path === "/api/integrations" ? { data: { serpapi: true, personalSerpapi: true, googleAiMode: true, platformAi: true } }
       : path === "/api/audits" && route.request().method() === "POST" ? { data: audit }
@@ -67,6 +76,11 @@ try {
   await page.goto(base);
   await page.getByRole("heading", { name: "Overall audit score" }).waitFor();
   await page.getByText("The crawl can report coverage of discovered URLs",{exact:false}).waitFor();
+  await page.getByRole("button",{name:/Google Search Console/}).click();
+  await page.getByText("Google is temporarily unavailable.",{exact:true}).waitFor();
+  await page.getByRole("button",{name:"Retry Google reporting",exact:true}).click();
+  await page.getByText("Connect Search Console in Integrations to load its data.",{exact:true}).waitFor();
+  assert.equal(googleAttempts,2);
   if (hidden) {
     assert.equal(await page.getByRole("region", { name: "Observed AI visibility" }).count(), 0);
     assert.equal(await page.getByText("AI visibility query results", { exact:false }).count(), 0);

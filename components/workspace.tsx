@@ -83,7 +83,7 @@ import { BacklinkIntelligence } from "./backlink-intelligence";
 import { KeywordResearch } from "./keyword-research";
 import { SearchInsights } from "./search-insights";
 import { AuditV2ReportPanel } from "./audit-v2-report";
-import { savedAuditState } from "@/lib/audit-job-display";
+import { savedAuditState, keepLatestJob, mergeJobHistory } from "@/lib/audit-job-display";
 import { previousAuditV2 } from "@/lib/audit-v2-comparison";
 import { auditV2PromptItems, auditV2RepairPrompt } from "@/lib/audit-v2-prompt";
 import { DiscoveryFiles, PositiveSignals } from "./audit-evidence";
@@ -189,6 +189,7 @@ export function Workspace({
     [history, setHistory] = useState<Audit[]>(initialAudits),
     [scanConfig, setScanConfig] = useState<AuditConfig | undefined>(),
     [rerunning, setRerunning] = useState(false),
+    [cancelling, setCancelling] = useState(false),
     [newOpen, setNewOpen] = useState(false),
     [mobileOpen, setMobileOpen] = useState(false),
     [projectOpen, setProjectOpen] = useState(false),
@@ -210,13 +211,13 @@ export function Workspace({
   const refreshHistory = useCallback(async () => {
     if (demo) return;
     try {
-      const r = await apiFetch("/api/audits");
+      const r = await apiFetch("/api/audits", {cache:"no-store"});
       if (!r.ok) throw new Error("Could not load saved scans.");
       const json: {data:Audit[]} = await r.json();
-      setHistory(json.data);
+      setHistory(previous=>mergeJobHistory(previous,json.data));
       onHistoryUpdate?.(json.data);
       const resolved = auditForWorkspaceRoute(json.data,{scope:routeScope,resourceId:requestedResourceId});
-      if (routeScope!=="workspace") setAudit(resolved ?? emptyAudit);
+      if (routeScope!=="workspace") setAudit(previous=>resolved ? keepLatestJob(previous,resolved) : emptyAudit);
       else if (resolved) setAudit(current => current.id === "empty" ? resolved : current);
       setHistoryError("");
     } catch (e) {
@@ -237,7 +238,7 @@ export function Workspace({
       /* Browser storage is optional. */
     }
   }, [refreshHistory]);
-  useEffect(()=>{if(initialAudit)setAudit(initialAudit);setHistory(initialAudits);},[initialAudit,initialAudits]);
+  useEffect(()=>{if(initialAudit)setAudit(previous=>keepLatestJob(previous,initialAudit));setHistory(previous=>mergeJobHistory(previous,initialAudits));},[initialAudit,initialAudits]);
   useEffect(()=>{if(view==='Fix prompt')setSelected(initialSelected);setSearch(initialFilters?.search??'');setCategory(initialFilters?.category??'All categories');setSeverity('All severities');},[view,initialSelected,initialFilters]);
   useEffect(() => {
     setMobileOpen(false);
@@ -256,7 +257,7 @@ export function Workspace({
         if (!r.ok) throw new Error();
         const json = await r.json();
         if (!disposed) {
-          setAudit(json.data);
+          setAudit(previous=>previous.id === json.data.id ? keepLatestJob(previous,json.data) : previous);
           onAuditUpdate?.(json.data);
           if (!["queued", "running"].includes(json.data.status)) {
             void refreshHistory();
@@ -388,15 +389,19 @@ export function Workspace({
     );
   }
   async function cancel() {
+    if (cancelling) return;
+    setCancelling(true);
     try {
       const r = await apiFetch(`/api/audits/${audit.id}`, { method: "PATCH" });
       const json = await r.json();
       if (!r.ok) throw new Error();
-      setAudit(json.data);
+      setAudit(previous=>previous.id === json.data.id ? keepLatestJob(previous,json.data) : previous);
       onAuditUpdate?.(json.data);
       void refreshHistory();
     } catch {
-      toast.error("Could not cancel. Try again.");
+      toast.error(t("Could not cancel. Try again."));
+    } finally {
+      setCancelling(false);
     }
   }
   function toggleFinding(id: string) {
@@ -980,8 +985,8 @@ export function Workspace({
                   )}
                 </h2>
                 {active ? (
-                  <button className="btn" onClick={cancel}>
-                    <UiText text={"Cancel scan"} />
+                  <button className="btn" onClick={cancel} disabled={cancelling}>
+                    <UiText text={cancelling ? "Cancelling…" : "Cancel scan"} />
                   </button>
                 ) : (
                   <button

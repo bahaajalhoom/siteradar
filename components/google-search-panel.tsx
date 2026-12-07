@@ -318,28 +318,35 @@ function SearchResults({ report, projectUrl, history }: { report: SearchReport; 
 
 export function SearchConsoleOverview({ audit }: { audit: Audit }) {
   const projectUrl = audit.url;
-  const status = useGoogleResource<Status>("/status", 0);
+  const [retry, setRetry] = useState(0);
+  const status = useGoogleResource<Status>("/status", retry);
   const connection = status?.data;
   const property = connection?.searchConsole.propertyId;
   const matches = Boolean(property && matchingSearchProperty([{ id: property, label: property }], projectUrl));
-  const response = useGoogleResource<SearchReport>(connection?.configured && connection.searchConsole.granted && matches ? "/search/report?days=28" : null, 0, property);
+  const response = useGoogleResource<SearchReport>(connection?.configured && connection.searchConsole.granted && matches ? "/search/report?days=28" : null, retry, property);
   const report = response?.data;
   const { current, previous } = report?.periods ?? {};
   useEffect(() => {
+    if (status?.error || response?.error || (connection?.configured && (!connection.searchConsole.granted || !matches || (report && report.propertyId !== property)))) {
+      storePromptGoogleEvidence(audit.id, {metrics:null, declines:null, indexing:null});
+      return;
+    }
     if (!report || !matches || report.propertyId !== property || !current || !previous) return;
     storePromptGoogleEvidence(audit.id, {
       metrics: report.totals.current ? `## Google Search Console — property-wide metrics\n${JSON.stringify({ property, periods: report.periods, totals: report.totals })}\nThese totals are context, not proof of a problem on any one page.` : null,
       declines: searchConsolePrompt(report.pages, projectUrl, `${current.startDate} – ${current.endDate}`, `${previous.startDate} – ${previous.endDate}`),
     });
-  }, [audit.id, report, matches, property, projectUrl, current, previous]);
+  }, [audit.id, status?.error, response?.error, connection, report, matches, property, projectUrl, current, previous]);
   return <ReportDisclosure title="Google Search Console" caption="Search traffic and page-level repair suggestions">
     {connection?.configured && <Link className="btn mb-3" href="/app/settings/integrations">Manage connection</Link>}
     {!status && <p role="status">Checking Google connection…</p>}
     {status?.error && <p role="alert">{status.error}</p>}
     {connection && !connection.configured && <BrowserSearchConsole key={audit.id} projectUrl={projectUrl} audit={audit} />}
-    {connection?.configured && !matches && <p>Choose the matching Google property in Integrations to show this project’s report.</p>}
+    {connection?.configured && !connection.searchConsole.granted && <p><UiText text="Connect Search Console in Integrations to load its data." /></p>}
+    {connection?.configured && connection.searchConsole.granted && !matches && <p><UiText text="Choose the matching Google property in Integrations to show this project’s report." /></p>}
     {matches && connection?.configured && connection.searchConsole.granted && !response && <p role="status">Loading Google search data…</p>}
     {response?.error && <p role="alert">{response.error}</p>}
+    {(status?.error || response?.error) && <button className="btn" type="button" onClick={()=>setRetry(value=>value+1)}><UiText text="Retry Google reporting" /></button>}
     {report && matches && report.propertyId === property && current && previous && <div className="grid gap-3">
       <p>{current.startDate} – {current.endDate} compared with {previous.startDate} – {previous.endDate} · finalized property-wide Google totals</p>
       <MetricsTable name="Google Search Console totals" metrics={searchMetrics} {...report.totals} />

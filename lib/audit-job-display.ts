@@ -17,3 +17,19 @@ export function savedAuditState(audit: SavedJob) {
   return { pagesSaved, banner, startedAt: validDate(audit.startedAt),
     finishedAt: active ? null : validDate(audit.finishedAt) ?? (audit.status === "completed" ? validDate(audit.completedAt) : null) };
 }
+
+
+const activeStatus = (status: Audit["status"]) => status === "queued" || status === "running";
+
+// A delayed list/poll response must not resurrect a stopped or finished job.
+export function keepLatestJob<T extends Pick<Audit,"id"|"status">>(current: T | undefined, incoming: T): T {
+  if (!current || current.id !== incoming.id) return incoming;
+  if (!activeStatus(current.status) && activeStatus(incoming.status)) return current;
+  if (current.status === "running" && incoming.status === "queued") return current;
+  return incoming;
+}
+
+export function mergeJobHistory<T extends Pick<Audit,"id"|"status">>(current: readonly T[], incoming: T[]) {
+  const byId = new Map(current.map(job => [job.id,job]));
+  return incoming.map(job => keepLatestJob(byId.get(job.id),job));
+}

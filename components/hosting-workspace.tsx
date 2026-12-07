@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Workspace } from './workspace';
 import { apiFetch } from '@/lib/api';
 import { auditForWorkspaceRoute, parseWorkspaceRoute, safeReturnPath } from '@/lib/workspace-routes';
+import { keepLatestJob, mergeJobHistory } from "@/lib/audit-job-display";
 import type { Audit, User } from '@/lib/types';
 
 export function HostingWorkspace() {
@@ -40,9 +41,10 @@ export function HostingWorkspace() {
     return () => controller.abort();
   }, []);
   const rememberAudit = useCallback((audit: Audit) => {
-    setAudits(current => [audit, ...current.filter(item => item.id !== audit.id)]
+    setAudits(current => [keepLatestJob(current.find(item=>item.id===audit.id),audit), ...current.filter(item => item.id !== audit.id)]
       .sort((a, b) => b.createdAt.localeCompare(a.createdAt)));
   }, []);
+  const rememberHistory = useCallback((history: Audit[]) => setAudits(current=>mergeJobHistory(current,history)), []);
   const { route, selected, filters, promptTool } = useMemo(() => {
     const url = new URL(location || '/app', 'https://siteradar.site');
     const tool = url.searchParams.get('tool');
@@ -59,5 +61,5 @@ export function HostingWorkspace() {
   if (!route) return <main className="public-container public-page-title"><h1><UiText text={"Page not found."} /></h1><a href="/app"><UiText text={"Back to your workspace"} /></a></main>;
   const audit = route.scope === 'workspace' ? undefined : auditForWorkspaceRoute(audits, route);
   if (route.resourceId && !audit) return <main className="public-container public-page-title"><h1><UiText text={"Report not found."} /></h1><a href="/app"><UiText text={"Back to your workspace"} /></a></main>;
-  return <Workspace key={audit?.id ?? 'workspace'} user={user!} initialAudits={audits} initialAudit={audit} route={route} initialSelected={selected} initialFilters={filters} promptTool={promptTool} onAuditUpdate={rememberAudit} onHistoryUpdate={setAudits} />;
+  return <Workspace key={audit?.id ?? 'workspace'} user={user!} initialAudits={audits} initialAudit={audit} route={route} initialSelected={selected} initialFilters={filters} promptTool={promptTool} onAuditUpdate={rememberAudit} onHistoryUpdate={rememberHistory} />;
 }
