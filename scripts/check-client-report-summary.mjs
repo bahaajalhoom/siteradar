@@ -40,7 +40,7 @@ try {
   });
   await page.goto(host+"/app/audits/"+audit.id+"/fix-prompt/");
   await page.getByRole("link",{name:"Branded report",exact:true}).click();
-  await page.getByLabel("Report format",{exact:true}).selectOption("summary");
+  await page.getByRole("combobox",{name:/Report format/}).selectOption("summary");
   const preview=page.locator("details").filter({has:page.getByText("Preview client report",{exact:true})});
   await preview.getByRole("heading",{name:"Client audit summary",exact:true}).waitFor();
   assert.doesNotMatch(await preview.textContent(),/PRIVATE-REPORT-MARKER|private-report\.example|2026-12-06/);
@@ -52,7 +52,7 @@ try {
   assert.match(summary,/SEO · 80\/100/);
   assert.match(summary,/High · Observed: 1 · Needs review: 0/);
   assert.doesNotMatch(summary,/PRIVATE-REPORT-MARKER|private-report\.example|2026-12-06/);
-  await page.getByLabel("Report format",{exact:true}).selectOption("detailed");
+  await page.getByRole("combobox",{name:/Report format/}).selectOption("detailed");
   downloading=page.waitForEvent("download");
   await page.getByRole("button",{name:"Download report",exact:true}).click();
   const detailed=await readFile(await (await downloading).path(),"utf8");
