@@ -1,4 +1,5 @@
 "use client";
+import { ToolInputGuide } from "@/components/tool-input-guide";
 
 import { useState, type FormEvent } from 'react';
 import { useUiLanguage } from '@/components/ui-language';
@@ -129,6 +130,7 @@ export function EcommerceSeo() {
           </ul>
         </article>)}
       </section>}
+  <ToolInputGuide tool="product" />
     </main>
   );
 }

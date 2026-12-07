@@ -141,7 +141,7 @@ const articles: Guide[] = [
         body: "Every query records its phrase, country, language, device, provider, timestamp, returned organic results, and matching domain. Average position uses only successful matching observations. “Not in returned results” only refers to the actual observed result depth.",
       },
       {
-        title: "When no provider is connected",
+        title: "Using saved keywords without a provider",
         body: "Saved keywords stay visible with direct Google search links. Browser results depend on your search settings and location. A score of 100 in the SEO audit is possible even when the site is absent from the first 30 results for a keyword.",
       },
       {
@@ -345,6 +345,11 @@ const articles: Guide[] = [
     title: "Changelog",
     description: "Product changes, measurement coverage, and the evidence behind them.",
     sections: [
+      {
+        title: "2026-12-07 · Clearer answers and tool guidance",
+        body: "Clarified three homepage answers and how saved keywords work without a provider. Five browser tools now include practical guidance for choosing input and interpreting results, without adding uploads or changing their outputs.",
+        link: { href: "/docs/", label: "Read the SiteRadar guides" },
+      },
       {
         title: "2026-12-07 · Clear repair actions",
         body: "Each repair priority has a visible View fix button. It immediately reveals the recommendation and affected pages without adding height to the closed list. Open Manage repair plan or Compare with an earlier scan for those workflows.",

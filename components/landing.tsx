@@ -142,17 +142,17 @@ export async function Landing() {
               {
                 icon: GlobeHemisphereWest,
                 title: "Can search understand your pages?",
-                text: "Metadata, headings, canonical URLs, index directives, structured data, and the content your browser renders.",
+                text: "See what search engines can understand about your pages: metadata, headings, canonical URLs, index directives, structured data and rendered content.",
               },
               {
                 icon: ChartLineUp,
                 title: "Does the experience hold up?",
-                text: "Lighthouse lab scores and timing metrics for your chosen device, plus automated accessibility checks.",
+                text: "Evaluate the page experience on your chosen device with Lighthouse lab scores, loading metrics and automated accessibility checks.",
               },
               {
                 icon: Code,
                 title: "Can you turn findings into fixes?",
-                text: "A specific repair brief with observed evidence, affected URLs, and instructions to verify the result.",
+                text: "Turn findings into fixes with a repair brief that lists the evidence, affected URLs and steps to verify each fix.",
               },
             ].map((c) => (
               <article key={c.title}>

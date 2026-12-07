@@ -1,4 +1,5 @@
 "use client";
+import { ToolInputGuide } from "@/components/tool-input-guide";
 
 import { useRef, useState } from 'react';
 import { useUiLanguage } from '@/components/ui-language';
@@ -162,6 +163,7 @@ export function CustomAuditRules() {
           </li>)}</ul>
         </section>}
       </form>
+  <ToolInputGuide tool="custom" />
     </main>
   );
 }

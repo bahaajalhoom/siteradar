@@ -1,4 +1,5 @@
 "use client";
+import { ToolInputGuide } from "@/components/tool-input-guide";
 
 import { useState, type FormEvent } from 'react';
 import { useUiLanguage } from '@/components/ui-language';
@@ -93,5 +94,6 @@ export function HtmlSeoRepair() {
       <p className={styles.hint}>{t('The download keeps the original page code, including any scripts. Review it before opening or deploying elsewhere.',
         'الملف بيحافظ على كود الصفحة الأصلي، بما فيه أي سكربتات. راجعه قبل ما تفتحه أو تنشره في مكان ثاني.')}</p>
     </section>}
+  <ToolInputGuide tool="html" />
   </main>;
 }
