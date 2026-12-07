@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import type { Audit } from "@/lib/types";
 import { apiFetch } from "@/lib/api";
 import { UiText, useUiLanguage } from "./ui-language";
+import { ProjectUptime } from "./project-uptime";
 
 type Schedule = { days: number; nextAt: string | null };
 
@@ -90,6 +91,7 @@ export function ProjectMonitoring({ projectId }: { projectId: string }) {
   }
 
   return (
+    <>
     <section className="panel report-panel">
       <div className="section-heading">
         <div>
@@ -112,5 +114,7 @@ export function ProjectMonitoring({ projectId }: { projectId: string }) {
       <p className="muted"><UiText text="Scheduled keyword checks use your connected SerpApi key and provider credits." /></p>
       {error && <p role="alert">{t(error)}</p>}
     </section>
+    <ProjectUptime key={projectId} projectId={projectId} />
+    </>
   );
 }
