@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { useUiLanguage } from "@/components/ui-language";
 import { draftLimits, reviewContentDraft, type SeoDraft } from "@/lib/content-editor";
 import { blankBrief, unchecked, type ContentBrief } from "@/lib/content-handoff";
+import { ContentBatchPlan } from "./content-batch-plan";
 import { ContentBriefPanel, ContentHandoffPanel } from "./content-handoff";
 import styles from "./content-editor.module.css";
 
@@ -164,6 +165,7 @@ export function ContentEditor() {
           </section>}
         </aside>
       </div>
+      <ContentBatchPlan website={brief.website}/>
       <ContentHandoffPanel draft={draft} brief={brief} checks={checks} confirm={(key,value)=>setChecks(saved=>({...saved,[key]:value}))}/>
     </main>
   );

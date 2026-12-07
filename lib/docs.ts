@@ -291,12 +291,17 @@ const articles: Guide[] = [
     sections: [
       {
         title: "Check compatibility before installing",
-        body: "SiteRadar Repair 1.1.0 requires WordPress 6.2 or later, PHP 7.4 or later, and standard MySQL or MariaDB InnoDB tables with utf8mb4 text columns. It covers built-in posts and pages. Excerpts are available for posts only. Activate per site in multisite. Upload the ZIP under Plugins in WordPress.",
+        body: "SiteRadar Repair 1.2.0 requires WordPress 6.2 or later, PHP 7.4 or later, and standard MySQL or MariaDB InnoDB tables with utf8mb4 text columns. It covers built-in posts and pages. Excerpts are available for posts only. Activate per site in multisite. Upload the ZIP under Plugins in WordPress.",
         link: { href: "/downloads/siteradar-repair.zip", label: "Download SiteRadar Repair", download: true },
       },
       {
         title: "Preview and apply",
         body: "In WordPress, open Tools → SiteRadar Repair. Enter the exact post or page ID and select a supported field. Yoast SEO and Rank Math support individual SEO title and meta description overrides with one active provider and exactly one existing value for the chosen field. For an inherited value, create an override in the provider first. Preview the before and after values, then apply. Use your WordPress editor or SEO plugin to change H1, image alt text, canonical URLs, schema, internal links, template fields, and custom post types.",
+      },
+      {
+        title: "Bring an approved handoff into WordPress",
+        body: "Download the approved draft package in Content Editor. Update SiteRadar Repair to 1.2.0, then open Tools → SiteRadar Editorial and paste the JSON. For an update, enter the exact original post or page ID. Review the preview, then approve saving a separate draft. This never overwrites the original or publishes it. The SEO description shows as an editorial note, not a Yoast or Rank Math override. If you no longer need the draft, move it to Trash using WordPress.",
+        link: { href: "/content-editor/", label: "Open Content Editor" },
       },
       {
         title: "Verify and roll back",
@@ -309,6 +314,11 @@ const articles: Guide[] = [
     title: "Changelog",
     description: "Product changes, measurement coverage, and the evidence behind them.",
     sections: [
+      {
+        title: "2026-12-07 · WordPress draft import and content batch planning",
+        body: "SiteRadar Repair 1.2.0 can preview an approved editorial handoff and save a separate WordPress draft, without editing the original. Content Editor can prepare a dated, capped checklist for existing pages; it does not run automatically.",
+        link: { href: "/docs/wordpress-repairs/", label: "Read the WordPress guide" },
+      },
       {
         title: "2026-12-07 · Content brief and manual approval",
         body: "Content Editor now lets you decide whether to update, create, or hold a page, record audience and search intent, then review and download an approved draft. Any edit clears approval. The draft stays in the open tab and nothing is published.",
@@ -413,6 +423,7 @@ const articles: Guide[] = [
         }
       },
       { "title": "Review and hand off", "body": "Use the outline, repeated paragraph cues and snippet preview as review aids. Confirm scope, fact checking and editorial review to download the draft package. Any edit to the brief or draft clears your confirmations. This is a manual handoff, not a CMS import, automatic repair, or publication." },
+      { "title": "Plan a batch of page updates", "body": "Expand Plan a batch of page updates in Content Editor. Enter existing HTTPS URLs from your site, a start date, pages per week and maximum pages. SiteRadar previews a dated checklist that you can download. It will not schedule jobs, spend credits or change any page." },
       {
         "title": "Check your coverage",
         "body": "Supply the topics you want to cover and the pages or notes that support them. Review topics with missing evidence before planning a new page.",

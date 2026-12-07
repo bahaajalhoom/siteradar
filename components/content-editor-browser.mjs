@@ -44,6 +44,11 @@ try {
   assert(await download.isDisabled());
   await page.getByLabel("Website address",{exact:true}).fill("https://example.test/");
   await page.getByLabel("Target page address",{exact:true}).fill("https://example.test/guide");
+  await page.getByText("Plan a batch of page updates",{exact:true}).click();
+  await page.getByLabel("Existing page URLs",{exact:true}).fill("https://example.test/guide\nhttps://example.test/about");
+  await page.getByLabel("First review date",{exact:true}).fill("2026-12-07");
+  await page.getByRole("button",{name:"Preview dated plan",exact:true}).click();
+  await page.getByText("2 pages planned;",{exact:false}).waitFor();
   await page.getByLabel("Audience",{exact:true}).fill("New developers");
   await page.getByLabel("Page goal",{exact:true}).fill("Help developers get started");
   await page.getByLabel("Search intent",{exact:true}).fill("Informational");
