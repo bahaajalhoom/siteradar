@@ -81,6 +81,7 @@ import { LiveCompetitors, observedCompetitors } from "./live-competitors";
 import { PublicBacklinkIndex } from "./public-backlink-index";
 import { BacklinkIntelligence } from "./backlink-intelligence";
 import { KeywordResearch } from "./keyword-research";
+import { KeywordTargetMap } from "./search-opportunity-map";
 import { SearchInsights } from "./search-insights";
 import { AuditV2ReportPanel } from "./audit-v2-report";
 import { savedAuditState, keepLatestJob, mergeJobHistory } from "@/lib/audit-job-display";
@@ -1779,7 +1780,7 @@ export function Workspace({
               )}
             </section>
           )}
-          {view === "Keywords" && <SearchInsights audit={audit} kind="overlap" />}
+          {view === "Keywords" && (demo ? <SearchInsights audit={audit} kind="overlap" /> : <KeywordTargetMap key={audit.id} audit={audit} history={history} />)}
           {view === "Keywords" && !demo && <KeywordResearch key={audit.projectId ?? audit.id} audit={audit} />}
           {view === "Competitors" && !demo && !audit.synthetic && audit.status === "completed" &&
             <SiteCatalogCompetitors key={audit.id} auditId={audit.id} />}

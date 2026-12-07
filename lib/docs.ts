@@ -157,6 +157,10 @@ const articles: Guide[] = [
         body: "Competitors are grouped from the domains returned for the same queries. The comparison shows shared-query appearances and average observed result position. It does not invent competitor SEO scores or claim to know why Google ranked a page.",
       },
       {
+        title: "Map keywords to existing pages",
+        body: "In Keywords, open Keyword-to-page map. It lists pages observed on the same project origin, plus the source, market, device, timestamp and saved result depth when known. A partial or absent sample is not a ranking verdict. Choose an existing target to review and download a JSON draft. Several observed pages, or a switch in the leading page across comparable checks, are review signals, not proof of harmful cannibalization.",
+      },
+      {
         title: "Compare search snapshots",
         body: "Keywords shows position changes from the previous comparable audit and lists distinct pages from your site that appeared for the same query. Competitors shows keyword gaps from saved organic observations and groups rival URLs that outranked your site for multiple queries in a matching search context. Review those pages for content and intent opportunities. Coverage reflects your configured queries and returned results. Traffic and search volume are not inferred.",
       },
@@ -305,6 +309,11 @@ const articles: Guide[] = [
     title: "Changelog",
     description: "Product changes, measurement coverage, and the evidence behind them.",
     sections: [
+      {
+        title: "2026-12-07 · Map search keywords to pages",
+        body: "Keywords now shows which URLs were observed for a phrase and lets you choose and download an existing target for review. A matching Search Console browser connection can load query-page opportunities; GA4 identifies its property and keeps analytics metrics separate from search metrics.",
+        link: { href: "/docs/search-rankings/", label: "Read search measurement guides" },
+      },
       {
         title: "2026-12-07 · Verify a repair plan against a newer audit",
         body: "Open a plan from a prior audit in the same project and see which tasks explicitly passed, still show the original problem, or need more evidence. The plan stays in the browser and does not start any new scan.",
@@ -590,6 +599,7 @@ const articles: Guide[] = [
         "title": "Read Search Console evidence",
         "body": "Compare finalized clicks, impressions and CTR across equivalent periods. Review decline candidates alongside saved crawl evidence. Compare the same property, period length, device and country before interpreting changes."
       },
+      { "title": "Find query and page opportunities", "body": "In the Google Search Console section of an audit, choose Load query and page opportunities when a matching property is connected and the button is available. This reads the returned query-page pairs for two finalized, equal-size web search periods. The browser connection can load data directly from Google. Filter by your own brand terms and review overlapping pages or pairs that lost clicks. Missing pairs are not zero, and the report does not infer a cause or estimate search volume." },
       {
         "title": "Read GA4 separately",
         "body": "Use the selected Analytics property for site activity. GA4 metrics are not Google rankings, and totals need not equal Search Console clicks. If no property is connected, treat that data as unavailable."

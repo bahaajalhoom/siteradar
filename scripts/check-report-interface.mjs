@@ -48,7 +48,10 @@ try {
   const audit = { id: "ui-audit-fixture", projectId: "fixture", name: "Example", url, status: "completed", createdAt: auditV2.measuredAt,
     config: { url, country: "United States", language: "English", device: "Desktop", maxPages: 100, keywords: [], authorized: true },
     pages: [{url,status:200,title:"Current fixture title",description:"",canonical:url,indexable:true,rendered:false,h1:[],schema:[]}],
-    findings: [], score: 84, scores: [], events: [], auditV2 };
+    findings: [], score: 84, scores: [], events: [], auditV2,
+    rankings:[{phrase:"website audit",provider:"dataforseo",position:3,url,checkedAt:auditV2.measuredAt,searched:3,
+      results:[{url,position:3,title:"Main",domain:"example.test"},{url:url+"guide",position:4,title:"Guide",domain:"example.test"}]}] };
+  audit.config.keywords=["website audit"];
   const previousJob = {...audit,id:"reference-audit",createdAt:"2026-12-05T14:00:00Z",
     pages:[{...audit.pages[0],title:"Previous fixture title"}],
     auditV2:{...auditV2,measuredAt:"2026-12-05T14:00:00Z"}};
@@ -57,16 +60,29 @@ try {
     pages: [{url, title:"Saved page"}] };
   const page = await browser.newPage({ viewport: { width: 1440, height: 1000 }, reducedMotion: "reduce" });
   const postedAudits = [];
-  let googleAttempts=0;
+  let googleAttempts=0, pairedRequests=0, supplyPairs=false;
   await page.route("https://api-siteradar.apps.taqat.academy/**", async route => {
-    const path = new URL(route.request().url()).pathname;
+    const requestUrl=new URL(route.request().url());
+    const path=requestUrl.pathname;
     if (path === "/api/pro/google/status") {
       googleAttempts++;
+      if (supplyPairs) return route.fulfill({json:{data:{configured:true,connected:true,queryPagePairs:true,
+        searchConsole:{granted:true,propertyId:"sc-domain:example.test"},analytics:{granted:false,propertyId:null}}},
+        headers:{"Access-Control-Allow-Origin":host,"Access-Control-Allow-Credentials":"true"}});
       return route.fulfill({status:googleAttempts===1?503:200,
         headers:{"Access-Control-Allow-Origin":host,"Access-Control-Allow-Credentials":"true"},
         json:googleAttempts===1?{error:"Google is temporarily unavailable."}:{data:{
           configured:true,connected:false,searchConsole:{granted:false,propertyId:null},analytics:{granted:false,propertyId:null},
         }}});
+    }
+    if (path === "/api/pro/google/search/report" && requestUrl.searchParams.get("view")==="query-page") {
+      pairedRequests++;
+      return route.fulfill({json:{data:{property:"sc-domain:example.test",checkedAt:auditV2.measuredAt,rowLimit:250,
+        days:{previous:{startDate:"2026-11-21",endDate:"2026-11-27"},current:{startDate:"2026-11-28",endDate:"2026-12-04"}},
+        current:[{keys:["website audit",url],clicks:4,impressions:60,position:7},
+          {keys:["website audit",url+"guide"],clicks:2,impressions:25,position:6}],
+        previous:[{keys:["website audit",url],clicks:12,impressions:90,position:3}]}},
+        headers:{"Access-Control-Allow-Origin":host,"Access-Control-Allow-Credentials":"true"}});
     }
     if (path === "/api/audits" && route.request().method() === "POST") postedAudits.push(route.request().postDataJSON());
     const response = path === "/api/integrations" ? { data: { serpapi: true, personalSerpapi: true, googleAiMode: true, platformAi: true } }
@@ -239,6 +255,27 @@ try {
   await page.getByRole("button",{name:"التبديل إلى العربية"}).click();
   await page.getByText("فشل الفحص · تم حفظ نتائج جزئية",{exact:true}).waitFor();
   assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),"Interrupted RTL audit overflows");
+  await page.evaluate(()=>localStorage.setItem("siteradar-ui-language","en"));
+  await page.goto(base+"/keywords/");
+  const targets=page.getByRole("region",{name:"Keyword-to-page map",exact:true});
+  await targets.getByText("Partial result set",{exact:false}).click();
+  await targets.getByRole("combobox",{name:/Preferred page to review/}).selectOption(url+"guide");
+  const targetDownload=page.waitForEvent("download");
+  await targets.getByRole("button",{name:/Download target map/}).click();
+  const mapFile=JSON.parse(await readFile(await (await targetDownload).path(),"utf8"));
+  assert.equal(mapFile.targets[0].target,url+"guide");
+  assert.equal(mapFile.targets[0].provider,"DataForSEO");
+  supplyPairs=true;
+  await page.goto(base);
+  await page.getByRole("button",{name:/Google Search Console/}).click();
+  const pairButton=page.getByRole("button",{name:"Load query and page opportunities",exact:true});
+  await pairButton.waitFor();
+  assert.equal(pairedRequests,0);
+  await pairButton.click();
+  const pairPanel=page.getByRole("region",{name:"Search Console: query and page opportunities",exact:true});
+  await pairPanel.getByText("Review overlap",{exact:false}).last().waitFor();
+  await pairPanel.getByText("8 clicks lost",{exact:false}).waitFor();
+  assert.equal(pairedRequests,1);
   console.log("Report UI passed: desktop/mobile, one report, expandable evidence, all checks toggle, full repair brief.");
 } finally {
   await browser?.close();

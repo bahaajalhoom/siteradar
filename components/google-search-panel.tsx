@@ -1,5 +1,6 @@
 "use client";
 
+import { LoadSearchConsoleOpportunities, type PairedInput } from "./search-opportunity-map";
 import { ContentDecayPanel } from "./content-decay-panel";
 import { BrowserSearchConsole } from "./browser-search-console";
 import { ReportDisclosure } from "./report-disclosure";
@@ -26,7 +27,7 @@ const outcomes = {
 
 type Service = "search" | "analytics";
 type Connection = { granted: boolean; propertyId: string | null };
-type Status = { configured: boolean; connected: boolean; searchConsole: Connection; analytics: Connection };
+type Status = { queryPagePairs?: boolean; configured: boolean; connected: boolean; searchConsole: Connection; analytics: Connection };
 type Properties = { properties: { id: string; label: string }[]; truncated?: boolean };
 type Comparison<T> = { current: T | null; previous: T | null };
 type Breakdown = "device" | "country";
@@ -299,6 +300,18 @@ function DeclineDiagnosis({ diagnosis }: { diagnosis: Diagnosis }) {
   );
 }
 
+function ConnectedSearchPairs({projectUrl,property,days}:{projectUrl:string;property:string;days:number}) {
+  async function load():Promise<PairedInput> {
+    const pairs=await googleRequest<Omit<PairedInput["context"],"origin"|"projectUrl"> & Pick<PairedInput,"current"|"previous">>(
+      `/search/report?days=${days}&view=query-page`);
+    if(pairs.property!==property || !Array.isArray(pairs.current)||!Array.isArray(pairs.previous)||!pairs.days)
+      throw new Error("Paired data is unavailable for this property.");
+    const {current,previous,...context}=pairs;
+    return {context:{...context,origin:new URL(projectUrl).origin,projectUrl},current,previous};
+  }
+  return <LoadSearchConsoleOpportunities key={JSON.stringify([projectUrl,property,days])} load={load}/>;
+}
+
 function SearchResults({ report, projectUrl, history }: { report: SearchReport; projectUrl?: string; history?: readonly Audit[] }) {
   const { current, previous } = report.periods;
   return (
@@ -344,6 +357,8 @@ export function SearchConsoleOverview({ audit }: { audit: Audit }) {
     {connection && !connection.configured && <BrowserSearchConsole key={audit.id} projectUrl={projectUrl} audit={audit} />}
     {connection?.configured && !connection.searchConsole.granted && <p><UiText text="Connect Search Console in Integrations to load its data." /></p>}
     {connection?.configured && connection.searchConsole.granted && !matches && <p><UiText text="Choose the matching Google property in Integrations to show this project’s report." /></p>}
+    {property && matches && connection?.configured && connection.queryPagePairs && connection.searchConsole.granted &&
+      <ConnectedSearchPairs projectUrl={projectUrl} property={property} days={28} />}
     {matches && connection?.configured && connection.searchConsole.granted && !response && <p role="status">Loading Google search data…</p>}
     {response?.error && <p role="alert">{response.error}</p>}
     {(status?.error || response?.error) && <button className="btn" type="button" onClick={()=>setRetry(value=>value+1)}><UiText text="Retry Google reporting" /></button>}
@@ -358,7 +373,8 @@ export function SearchConsoleOverview({ audit }: { audit: Audit }) {
 function AnalyticsResults({ report, days }: { report: AnalyticsReport; days: number }) {
   return (
     <div className="grid gap-3">
-      <p>Latest {days} days through yesterday · Previous {days} days{report.timeZone ? <> · <bdi>{report.timeZone}</bdi></> : null}</p>
+      <p><strong>Google Analytics 4</strong> · <bdi>{report.propertyId}</bdi> · Latest {days} days through yesterday · Previous {days} days{report.timeZone ? <> · <bdi>{report.timeZone}</bdi></> : null}</p>
+      <p className="muted">GA4 sessions and events are separate from Search Console clicks and impressions.</p>
       {!report.current && !report.previous && <p><UiText text="Google returned no Analytics metrics for either period." /></p>}
       {report.thresholded && <p><UiText text="Google may withhold some data under privacy thresholds." /></p>}
       {report.sampled && <p><UiText text="This report includes sampled data." /></p>}

@@ -3,6 +3,8 @@
 import Script from "next/script";
 import { useCallback, useEffect, useState } from "react";
 import { ContentDecayPanel, type ContentDecayData } from "./content-decay-panel";
+import { LoadSearchConsoleOpportunities } from "./search-opportunity-map";
+import type { PairedRow } from "@/lib/search-opportunity-map";
 import { ReportDisclosure } from "./report-disclosure";
 import { searchConsolePrompt, storePromptGoogleEvidence } from "@/lib/search-console-prompt";
 import type { SearchRow } from "@/lib/diagnosis/decline";
@@ -227,6 +229,22 @@ export function BrowserSearchConsole({ projectUrl, audit }: { projectUrl?: strin
     return () => { controller.abort(); window.clearInterval(poll); window.clearTimeout(end); };
   }, [token, site, expires, report]);
 
+  async function loadPairs() {
+    if (!projectUrl || !token || Date.now() >= expires || !inProperty(projectUrl)) throw new Error("Connect a matching property.");
+    const pacificToday = new Intl.DateTimeFormat("sv-SE",{timeZone:"America/Los_Angeles",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
+    const midnight = Date.parse(pacificToday+"T00:00:00Z");
+    const d=(offset:number)=>new Date(midnight-offset*day).toISOString().slice(0,10);
+    const days={current:{startDate:d(30),endDate:d(3)},previous:{startDate:d(58),endDate:d(31)}};
+    const rowLimit=250;
+    const endpoint=`${api}/${encodeURIComponent(site)}/searchAnalytics/query`;
+    const read=(range:typeof days.current)=>readGoogle<{rows?:PairedRow[]}>(endpoint,token,{
+      ...range,dimensions:["query","page"],type:"web",dataState:"final",rowLimit,
+    });
+    const [current,previous]=await Promise.all([read(days.current),read(days.previous)]);
+    return {context:{property:site,origin:new URL(projectUrl).origin,projectUrl,days,rowLimit,checkedAt:new Date().toISOString()},
+      current:current.rows??[],previous:previous.rows??[]};
+  }
+
   return <section className="grid gap-3">
     <Script src="https://accounts.google.com/gsi/client" onReady={() => setReady(true)} onError={() => setError("Could not load Google authorization.")} />
     <div className="flex flex-wrap items-center justify-between gap-2">
@@ -258,6 +276,7 @@ export function BrowserSearchConsole({ projectUrl, audit }: { projectUrl?: strin
       <DailySearchChart snapshot={result} />
     </div>}
     {decay && decay.propertyId === site && <ContentDecayPanel report={decay} projectUrl={projectUrl} />}
+    {projectUrl && token && site && inProperty(projectUrl) && <LoadSearchConsoleOpportunities key={site+projectUrl} load={loadPairs} />}
     {audit && token && eligible.length > 0 && <div><button className="btn" type="button" disabled={inspecting} onClick={() => void inspectPages()}>
       {inspecting ? "Inspecting Google index…" : `Check indexing · ${Math.min(10, eligible.length)} pages`}
     </button></div>}
