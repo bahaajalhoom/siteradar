@@ -210,11 +210,11 @@ export async function Landing() {
           <div className={styles.questions}>
             {[
               ['What is SiteRadar?', 'SiteRadar is a free website audit tool for site owners and developers. It checks technical SEO, Lighthouse performance, automated accessibility, and how easy it is to extract and verify answers from your public pages.'],
-              ['Can SiteRadar guarantee a ranking or an AI citation?', 'No. Audit v2 reports measured checks and coverage. AEO, GEO, and AI-readiness findings describe your pages; actual search results and AI citations need separate observations.'],
+              ['Can SiteRadar guarantee a ranking or an AI citation?', 'No. SiteRadar does not guarantee a search ranking or an AI citation. Audit v2 reports measured checks and coverage; search rankings and AI citations require separate observations.'],
               ['What does SiteRadar check?', 'SiteRadar checks technical SEO, page content, performance and accessibility. Each report connects findings to affected pages and includes practical recommendations.'],
-              ['Is SiteRadar free?', 'Yes. The Free plan includes unlimited projects and audits. Crawl time and resource safeguards apply to keep the service available.'],
-              ['Do I need to install anything on my website?', 'No. Add your public HTTPS website and choose your audit settings. You must own the website or have permission to audit it.'],
-              ['Does a good score guarantee better search rankings?', 'No. A score describes the website checks in your audit. Search position is a separate observation for a keyword, market and device.'],
+              ['Is SiteRadar free?', 'Yes, SiteRadar is free. The Free plan includes unlimited projects and audits, with time and resource limits per scan.'],
+              ['Do I need to install anything on my website?', 'No, you do not need to install anything on your website. Add its public HTTPS address and choose your audit settings. You must own the site or have permission to audit it.'],
+              ['Does a good score guarantee better search rankings?', 'No. A good audit score does not guarantee better search rankings. It describes the measured checks. Search position is a separate observation for a keyword, market and device.'],
             ].map(([question, answer]) => <details key={question}><summary><UiText text={question}/><CaretDown size={18} aria-hidden="true" /></summary><p><UiText text={answer}/></p></details>)}
             <Link className="text-link" href="/website-audit/">Read the SiteRadar website audit guide <ArrowRight size={17} /></Link>
           </div>

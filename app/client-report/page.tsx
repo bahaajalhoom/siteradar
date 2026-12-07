@@ -5,6 +5,7 @@ import { LanguageSwitch } from "@/components/ui-language";
 
 export const metadata: Metadata = {
   title: "Client report | SiteRadar",
+  alternates: { canonical: null },
   robots: { index: false, follow: false },
 };
 

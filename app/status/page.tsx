@@ -8,6 +8,7 @@ import styles from "./status.module.css";
 
 export const metadata:Metadata={
   ...publicMetadata("SiteRadar Service Status","Check whether the SiteRadar API responds from your browser right now.","/status"),
+  alternates:{canonical:null},
   robots:{index:false,follow:true},
 };
 

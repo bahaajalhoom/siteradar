@@ -23,6 +23,7 @@ export default function WebsiteAuditGuide() {
         </header>
         <article className="founder-bio">
           <h2>What does Audit v2 actually measure?</h2>
+          <p>Audit v2 measures technical SEO, answer and content readiness, performance and accessibility in the pages it sampled. It does not measure whether a search engine indexed or ranked those pages.</p>
           <ul>
             <li><strong>Technical SEO:</strong> Crawl discovery, status codes, redirects, robots directives, sitemaps and canonicals. An audit finds signals that affect eligibility; it does not report Google’s indexing decision.</li>
             <li><strong>AEO (answer engine optimization):</strong> Whether pages give a clear, relevant answer near the question, rather than merely placing text under it.</li>
@@ -33,7 +34,7 @@ export default function WebsiteAuditGuide() {
           <h2>Example: a page points its canonical at a redirect</h2>
           <p>Open the finding and compare the audited URL, its declared canonical, and the final destination. If the redirect is intentional, point the canonical, internal links and sitemap at the same final URL. Re-run the audit with the same scope and confirm the finding is gone; check indexing separately in Search Console.</p>
           <h2>How do I know the site improved?</h2>
-          <p>Start with a website you own or are allowed to test. Save the settings and fix one verified issue. Repeat the scan and compare the affected pages and evidence, not just the score. Audit v2 shows a score change only when the two measurements are comparable.</p>
+          <p>You can tell whether the site improved by repeating the same scan after fixing a verified issue and checking the affected pages for new evidence. Compare the evidence, not just the score. Audit v2 shows a score change only when the two measurements are comparable.</p>
           <p><Link href="/docs/audit-v2/">Read the scoring methodology</Link> · <Link href="/docs/getting-started/">Run your first audit</Link> · <Link href="/about/ahmadjalhoom/">About the founder</Link></p>
           <section id="arabic" lang="ar" dir="rtl" aria-labelledby="arabic-title">
             <h2 id="arabic-title">ما هو SiteRadar وكيف تفحص موقعك؟</h2>

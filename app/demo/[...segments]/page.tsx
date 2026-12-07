@@ -9,7 +9,7 @@ const routes = new Map(
     .map(([view, slug]) => [view === 'Integrations' ? 'settings/integrations' : slug, view as WorkspaceView]),
 );
 
-export const metadata = { title: 'Example report | SiteRadar', robots: { index: false, follow: false } };
+export const metadata = { title: 'Example report | SiteRadar', alternates: { canonical: null }, robots: { index: false, follow: false } };
 export const dynamicParams = false;
 
 export function generateStaticParams() {

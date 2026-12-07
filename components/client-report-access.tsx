@@ -119,7 +119,7 @@ export function ClientReportReader() {
 
   return (
     <section className="panel report-panel">
-      <div className="section-heading"><h2><UiText text="Open a client report" /></h2></div>
+      <div className="section-heading"><h1 className="client-report-title"><UiText text="Open a client report" /></h1></div>
       <form className="filters" onSubmit={open}>
         <label><UiText text="Report key" />{" "}
           <input type="password" value={key} required maxLength={64} autoComplete="off" onChange={event => setKey(event.target.value)} />
@@ -128,7 +128,7 @@ export function ClientReportReader() {
       </form>
       {error && <p role="alert">{t("This report key is invalid, expired, or revoked.")}</p>}
       {report && <>
-        <h3><bdi>{report.name}</bdi></h3>
+        <h2><bdi>{report.name}</bdi></h2>
         <p><bdi>{report.origin}</bdi></p>
         <div className="table-scroll"><table>
           <thead><tr><th><UiText text="Completed" /></th><th><UiText text="Score" /></th><th><UiText text="Pages" /></th><th><UiText text="Findings" /></th></tr></thead>

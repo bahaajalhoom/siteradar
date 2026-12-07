@@ -1498,7 +1498,7 @@ td strong {
   padding: 28px;
   color: #66715b;
 }
-.empty-state h3 {
+.empty-state :is(h2,h3) {
   font-weight: 500;
   font-size: 14px;
   color: #55694a;

@@ -362,7 +362,7 @@ td strong {
 .empty-state p {
   font-size: 14px;
 }
-.empty-state h3 {
+.empty-state :is(h2,h3) {
   font-size: 17px;
 }
 .notice p {
@@ -2612,3 +2612,5 @@ form textarea {
   .founder-project { grid-template-columns: auto 1fr; padding: 20px; }
   .founder-project .btn { grid-column: 1 / -1; width: 100%; justify-content: center; }
 }
+
+.client-report-title {font-size:20px;font-weight:650;margin:0;}

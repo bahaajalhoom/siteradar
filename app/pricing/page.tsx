@@ -6,6 +6,7 @@ import {absoluteUrl} from '@/lib/site';
 import {JsonLd} from '@/components/json-ld';
 import {currentUser} from '@/server/auth';
 import { PricingPlans } from '@/components/billing';
+const pricingHeading = "SiteRadar pricing";
 export const metadata = publicMetadata('Pricing | SiteRadar','SiteRadar is free with unlimited projects, scans, saved keywords and reports. No subscription or credit card required.','/pricing');
 export default async function Pricing() {
   const user=await currentUser();
@@ -20,7 +21,7 @@ export default async function Pricing() {
           {
             '@type': 'WebPage',
             '@id': absoluteUrl('/pricing/#webpage'),
-            name: 'Pricing | SiteRadar',
+            name: pricingHeading,
             url: absoluteUrl('/pricing/'),
             isPartOf: {'@id': absoluteUrl('/#website')},
             about: {'@id': absoluteUrl('/#application')},
@@ -30,8 +31,7 @@ export default async function Pricing() {
       }} />
       <main className="public-container pricing-page">
         <div className="public-page-title">
-          <span className="public-eyebrow"><UiText text="SITERADAR PRICING" /></span>
-          <h1><UiText text="Free. Unlimited projects and audits." /></h1>
+          <h1><UiText text={pricingHeading} /></h1>
           <p><UiText text="Free. Unlimited projects and audits. No credit card." /></p>
         </div>
         <PricingPlans initialSignedIn={Boolean(user)} />

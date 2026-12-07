@@ -1056,6 +1056,7 @@ export function Workspace({
                 <section className="panel report-panel">
                   <Empty
                     icon={Monitor}
+                    heading="h2"
                     text={
                       active
                         ? "Measuring selected pages…"
@@ -2217,15 +2218,17 @@ function Empty({
   text,
   detail,
   icon: Icon = FileText,
+  heading: Heading = "h3",
 }: {
   text: string;
+  heading?: "h2" | "h3";
   detail?: string;
   icon?: Icon;
 }) {
   return (
     <div className="empty-state">
       <Icon size={34} />
-      <h3><UiText text={text} /></h3>
+      <Heading><UiText text={text} /></Heading>
       {detail && <p><UiText text={detail} /></p>}
     </div>
   );

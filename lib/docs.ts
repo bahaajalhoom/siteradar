@@ -284,6 +284,10 @@ const articles: Guide[] = [
         body: "Open the report’s measurement notice. A browser or Lighthouse failure reports its actual error. The remaining collected findings are preserved. Run again to retry; a missing measurement is never presented as a zero score.",
       },
       {
+        title: "A page is intentionally excluded from search",
+        body: "Do not remove noindex from a login screen, key-gated report, example report, or status utility just to clear a finding. SiteRadar reports the observed directive; it does not know the page owner's intent. Change it only if the public page is meant to appear in search, then verify its served directives and use Search Console to check indexing separately.",
+      },
+      {
         title: "A URL redirects outside scope",
         body: "Use the final canonical origin, including the correct www or non-www version. Off-origin navigation is blocked so an audit cannot silently expand its authorized scope.",
       },
@@ -341,6 +345,11 @@ const articles: Guide[] = [
     title: "Changelog",
     description: "Product changes, measurement coverage, and the evidence behind them.",
     sections: [
+      {
+        title: "2026-12-07 · SiteRadar page audit fixes",
+        body: "Fixed the heading structure on the client report and example performance pages, aligned pricing markup with the visible heading, and clarified answers on the homepage and website audit guide. Utility and sample pages remain excluded from search.",
+        link: { href: "/docs/troubleshooting/", label: "Read indexing troubleshooting" },
+      },
       {
         title: "2026-12-07 · Compact repair priorities",
         body: "Overview shows three compact priorities at a time. Expand one item for recommendations, affected URLs and draft controls. Repair plans and comparisons remain available in separate expandable sections.",
