@@ -101,12 +101,18 @@ describe("backlink snapshot comparisons", () => {
     const competitor = snapshot(header
       + "https://shared.test/other,https://rival.test/\n"
       + "https://gap.test/one,https://rival.test/one\n"
-      + "https://gap.test/two,https://rival.test/two\n", "rival.test");
+      + "https://gap.test/two,https://rival.test/two\n"
+      + "https://www.gap.test/three,https://rival.test/three\n"
+      + "https://gap.test/four,https://rival.test/four\n", "rival.test");
 
     expect(compareBacklinkCompetitor(current, competitor)).toEqual({
       sharedDomains: 1,
       projectOnlyDomains: 1,
-      competitorOnlyDomains: [{ domain: "gap.test", links: 2, flags: [] }],
+      competitorOnlyDomains: [{ domain: "gap.test", links: 4, flags: [], examples: [
+        {sourceUrl:"https://gap.test/one",targetUrl:"https://rival.test/one"},
+        {sourceUrl:"https://gap.test/two",targetUrl:"https://rival.test/two"},
+        {sourceUrl:"https://www.gap.test/three",targetUrl:"https://rival.test/three"},
+      ] }],
     });
   });
 

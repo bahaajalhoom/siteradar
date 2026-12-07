@@ -135,6 +135,13 @@ function editorial_submission(array $input, string $method)
     if ($method !== 'POST') { return editorial_error('method','Use the editorial admin form.'); }
     $input = wp_unslash($input);
     $op = $input['operation'] ?? '';
+    if ($op === 'status') {
+        if (!is_string($input['_wpnonce'] ?? null) || !wp_verify_nonce($input['_wpnonce'],'sr-editorial-status')) {
+            return editorial_error('nonce','The status security check failed.');
+        }
+        $id = parse_post_id($input['draft_id'] ?? null);
+        return $id ? editorial_status($id) : editorial_error('status','Enter a valid SiteRadar draft ID.');
+    }
     if ($op === 'preview') {
         if (!is_string($input['_wpnonce'] ?? null) || !wp_verify_nonce($input['_wpnonce'],'sr-editorial-preview')) {
             return editorial_error('nonce','The preview security check failed.');
@@ -222,7 +229,17 @@ function render_editorial_screen(): void
         <div class="notice notice-error"><p><?php echo esc_html($result->get_error_message()); ?></p></div>
       <?php elseif (is_array($result) && $result['phase'] === 'saved') : ?>
         <div class="notice notice-success"><p><?php echo $result['existing'] ? 'This draft already exists.' : 'Saved as a draft.'; ?>
-          <a href="<?php echo esc_url(get_edit_post_link($result['post_id'], 'raw')); ?>">Open draft</a></p></div>
+          <a href="<?php echo esc_url(get_edit_post_link($result['post_id'], 'raw')); ?>">Open draft #<?php echo esc_html((string) $result['post_id']); ?></a></p></div>
+      <?php elseif (is_array($result) && $result['phase'] === 'status') : ?>
+        <div class="notice notice-info">
+          <p><strong>#<?php echo esc_html((string) $result['post_id']); ?> <?php echo esc_html($result['title']); ?>:</strong>
+            <?php echo esc_html($result['state']); ?><?php if ($result['scheduled_utc']) { echo ' · ' . esc_html($result['scheduled_utc']) . ' UTC'; } ?></p>
+          <?php if ($result['separate_copy']) : ?><p>This is a separate copy for updating an existing page. Publishing this copy will not update the original URL.</p><?php endif; ?>
+          <?php if ($result['public_candidate']) : ?>
+            <p><a href="<?php echo esc_url($result['public_candidate']); ?>">Open permalink</a>. Check the URL while signed out; WordPress status does not prove public access or indexing.</p>
+          <?php endif; ?>
+          <?php if ($edit_link = get_edit_post_link($result['post_id'],'raw')) : ?><p><a href="<?php echo esc_url($edit_link); ?>">Open in WordPress editor</a></p><?php endif; ?>
+        </div>
       <?php elseif (is_array($result) && $result['phase'] === 'preview') : ?>
         <h2>Preview draft</h2>
         <p>This will save a separate <?php echo esc_html($result['type']); ?> draft. Original ID: <?php echo esc_html((string) $result['origin_id']); ?> (0 means new).</p>
@@ -238,6 +255,15 @@ function render_editorial_screen(): void
           <p><button type="submit" class="button button-primary">Approve and save draft</button></p>
         </form>
       <?php endif; ?>
+      <h2>Check publication status</h2>
+      <p>Enter the ID shown after import. This is a read-only check. To schedule a new page, review it and confirm the schedule in the WordPress editor. Changing a SiteRadar checklist does not cancel a WordPress schedule.</p>
+      <form method="post" action="<?php echo esc_url($url); ?>">
+        <input type="hidden" name="operation" value="status">
+        <?php wp_nonce_field('sr-editorial-status','_wpnonce',false); ?>
+        <label for="sr-editorial-status-id">SiteRadar draft ID</label>
+        <input id="sr-editorial-status-id" type="text" inputmode="numeric" name="draft_id" required>
+        <button type="submit" class="button">Check WordPress status</button>
+      </form>
       <h2>Import a handoff</h2>
       <form method="post" action="<?php echo esc_url($url); ?>">
         <input type="hidden" name="operation" value="preview">
@@ -270,4 +296,42 @@ function render_editorial_notes(\WP_Post $post): void
     if ($original && current_user_can('edit_post', $original)) {
         echo '<p><a href="' . esc_url(get_edit_post_link($original, 'raw')) . '">Open the original record</a></p>';
     }
+}
+
+/**
+ * Read WordPress's own state for one SiteRadar draft without contacting its URL
+ * or mutating the draft, the original, or any scheduled event.
+ */
+function editorial_status(int $id, ?int $now = null)
+{
+    if (!can_manage_repairs() || !current_user_can('edit_post', $id)) { return forbidden(); }
+    $post = get_post($id);
+    if (!$post || !in_array($post->post_type, ['post','page'], true) ||
+        !metadata_exists('post', $id, '_siteradar_editorial_original') ||
+        !metadata_exists('post', $id, '_siteradar_meta_description')) {
+        return editorial_error('status','Choose a draft created through SiteRadar Editorial.');
+    }
+    $gmt = get_post_datetime($post, 'date', 'gmt');
+    $at = $gmt ? $gmt->getTimestamp() : null;
+    if ($post->post_status === 'future') {
+        if ($at === null) {
+            $state = 'Schedule time unavailable';
+        } else {
+            $state = $at <= ($now ?? time()) ? 'Scheduled time passed; still unpublished' : 'Scheduled in WordPress';
+        }
+    } else {
+        $labels = [
+            'draft'=>'Draft', 'pending'=>'Pending review', 'publish'=>'Published in WordPress',
+            'private'=>'Private', 'trash'=>'In Trash',
+        ];
+        $state = $labels[$post->post_status] ?? 'Other WordPress status';
+    }
+    $original = (int) get_post_meta($id, '_siteradar_editorial_original', true);
+    return [
+        'phase'=>'status', 'post_id'=>$id, 'title'=>$post->post_title, 'state'=>$state,
+        'separate_copy'=>$original > 0,
+        'scheduled_utc'=>$post->post_status === 'future' && $gmt ? $gmt->setTimezone(new \DateTimeZone('UTC'))->format('Y-m-d H:i') : null,
+        'public_candidate'=>$post->post_status==='publish' && $post->post_password==='' && is_post_publicly_viewable($post)
+            ? get_permalink($post) : null,
+    ];
 }

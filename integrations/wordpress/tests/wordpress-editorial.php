@@ -9,6 +9,7 @@ require_once $plugin;
 require_once ABSPATH . 'wp-admin/includes/user.php';
 
 use function SiteRadar\WordPress\editorial_submission;
+use function SiteRadar\WordPress\editorial_status;
 
 function editorial_expect($expected,$actual,string $name):void
 {
@@ -26,6 +27,8 @@ function editorial_submit(array $fields, string $method = 'POST')
 global $wpdb;
 $previous_user=get_current_user_id();
 $previous_home=get_option('home');
+$previous_zone=get_option('timezone_string');
+$passed=false;
 $admin=wp_insert_user(['user_login'=>'sr-admin-' . wp_generate_uuid4(),'user_pass'=>wp_generate_password(),'role'=>'administrator']);
 $reader=wp_insert_user(['user_login'=>'sr-read-' . wp_generate_uuid4(),'user_pass'=>wp_generate_password(),'role'=>'subscriber']);
 $other_admin=wp_insert_user(['user_login'=>'sr-other-' . wp_generate_uuid4(),'user_pass'=>wp_generate_password(),'role'=>'administrator']);
@@ -33,6 +36,7 @@ $posts=[];
 $options=[];
 try {
     update_option('home','https://example.test');
+    update_option('timezone_string','Asia/Gaza');
     wp_set_current_user($admin);
     $original=wp_insert_post(['post_type'=>'page','post_title'=>'Original','post_content'=>'Original body',
         'post_status'=>'publish','post_author'=>$admin],true);
@@ -93,7 +97,31 @@ try {
     $posts[]=$new['post_id'];
     $options[]='sr_editorial_draft_'.$create['data']['hash'];
     editorial_expect('page',get_post_type($new['post_id']),'new draft uses page type');
-    echo "WordPress editorial integration passed: capability, nonce, scope, stale preview, draft-only, read-back and duplicate protection.\n";
+    $check=['operation'=>'status','draft_id'=>(string)$new['post_id'],'_wpnonce'=>wp_create_nonce('sr-editorial-status')];
+    editorial_expect('nonce',editorial_result(editorial_submit(array_replace($check,['_wpnonce'=>'wrong']))),'status needs nonce');
+    editorial_expect('status',editorial_result(editorial_submit(array_replace($check,['draft_id'=>(string)$original]))),'untracked post rejected');
+    editorial_expect('Draft',editorial_submit($check)['state']??null,'check reports draft');
+    editorial_expect(true,editorial_status($saved['post_id'])['separate_copy']??null,'update copy distinct from original');
+    wp_set_current_user($reader);
+    editorial_expect('forbidden',editorial_result(editorial_submit($check)),'status is not exposed to subscribers');
+    wp_set_current_user($admin);
+    $future=time()+3600;
+    wp_update_post(['ID'=>$new['post_id'], 'post_status'=>'future', 'edit_date'=>true,
+        'post_date'=>wp_date('Y-m-d H:i:s',$future,wp_timezone()), 'post_date_gmt'=>gmdate('Y-m-d H:i:s',$future)]);
+    editorial_expect('Scheduled in WordPress',editorial_status($new['post_id'],$future-1)['state']??null,'native schedule recognized');
+    editorial_expect(gmdate('Y-m-d H:i',$future),editorial_status($new['post_id'])['scheduled_utc']??null,'schedule shows UTC');
+    editorial_expect(null,editorial_status($new['post_id'])['public_candidate']??null,'no link before publication');
+    editorial_expect('Scheduled time passed; still unpublished',editorial_status($new['post_id'],$future)['state']??null,'overdue schedule remains unpublished');
+    editorial_expect('future',get_post_status($new['post_id']),'status reader did not change schedule');
+    wp_publish_post($new['post_id']);
+    editorial_expect('Published in WordPress',editorial_status($new['post_id'])['state']??null,'native publication recognized');
+    editorial_expect(get_permalink($new['post_id']),editorial_status($new['post_id'])['public_candidate']??null,'permalink is a verification candidate');
+    wp_update_post(['ID'=>$new['post_id'],'post_password'=>'fixture-only']);
+    editorial_expect(null,editorial_status($new['post_id'])['public_candidate']??null,'no public link for password-protected item');
+    echo "WordPress editorial integration passed: capability, nonce, scope, stale preview, draft-only, read-back, duplicates and publication status.\n";
+    $passed=true;
+} catch (Throwable $error) {
+    file_put_contents("php://stderr", $error . PHP_EOL);
 } finally {
     wp_set_current_user($admin);
     foreach ($posts as $post) { wp_delete_post($post,true); }
@@ -102,6 +130,9 @@ try {
         delete_option($option.'_post');
     }
     update_option('home',$previous_home);
+    update_option('timezone_string',$previous_zone);
     foreach ([$admin,$reader,$other_admin] as $user) { if(!is_wp_error($user)) {wp_delete_user($user);} }
     wp_set_current_user($previous_user);
 }
+
+exit($passed ? 0 : 1);

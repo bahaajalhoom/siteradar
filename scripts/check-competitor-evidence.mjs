@@ -89,6 +89,22 @@ try {
   await apiPublisher.getByText("Gemini API web search",{exact:true}).waitFor();
   await apiPublisher.getByText("excluded from gaps",{exact:false}).waitFor();
   }
+  const backlinks=page.locator("section").filter({has:page.getByRole("heading",{name:"Backlink intelligence",exact:true})}).last();
+  const seed=(rows)=>({name:"backlinks.csv",mimeType:"text/csv",buffer:Buffer.from("Source URL,Target URL\n"+rows)});
+  await backlinks.getByLabel(/Current snapshot.*example.test/).setInputFiles(seed("https://original.test/article,https://example.test/"));
+  await backlinks.getByText("Record provenance",{exact:true}).click();
+  await backlinks.getByLabel("Export source (optional)").fill("Private fixture export");
+  await backlinks.getByLabel("Capture date (optional)").fill("2026-12-06");
+  await backlinks.getByLabel("Coverage or filters (optional)").fill("Selected pages only");
+  await backlinks.getByText("Entered by you; not confirmed by SiteRadar.",{exact:false}).waitFor();
+  await backlinks.getByRole("button",{name:"Add competitor",exact:true}).click();
+  await backlinks.getByLabel(/Enter the competitor’s hostname/).fill("competitor.test");
+  await backlinks.getByRole("button",{name:"Use site",exact:true}).click();
+  await backlinks.getByLabel(/Competitor snapshot.*competitor.test/).setInputFiles(seed("https://referrer.test/example,https://competitor.test/guide"));
+  const gaps=backlinks.getByRole("table",{name:/Only in competitor export/});
+  await gaps.getByText("https://referrer.test/example",{exact:true}).waitFor();
+  await gaps.getByText("https://competitor.test/guide",{exact:true}).waitFor();
+  assert.equal(await gaps.getByRole("link").count(),0,"Evidence must not load or link to arbitrary URLs");
   assert(await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth+1),"Competitors view overflows the viewport");
   await page.evaluate(()=>localStorage.setItem("siteradar-ui-language","ar"));
   await page.reload();

@@ -32,3 +32,10 @@ Baseline: web `bf00975` (Firebase Hosting), API `7f662d6` (Taqat), 2026-12-07. T
 | P5 | Verify roles, client reporting, recurring workloads, limits/usage and operational recovery before scaling. | Tenant and ownership tests, backup rehearsal, quota and cancellation regression; staged migration and downgrade plan. |
 
 The P0 slice must not announce unused provider features, add new data storage, re-enable hidden UI, or trigger a production redeploy by itself.
+
+## Follow-up release gate, 2026-12-07
+
+- P3 remains partial. The browser checklist supports limits, pause/stop and manual outcomes. SiteRadar Repair 1.3.0 reads native WordPress scheduled, overdue and published status for imported drafts. It does not change an existing URL, approve publication, run a campaign job or prove anonymous public access. Durable campaign state, delivery and automatic outcome verification are not enabled.
+- P4 remains partial. Competitor CSV review can record user-supplied source, date and coverage and show observed URL pairs. This is not a live backlink index check; paid AI observations stay hidden. Provider, freshness and coverage acceptance tests are required before publishing new live claims.
+- P5 production release requires isolated tenancy tests, durable storage, quotas, and independently verified recovery. A frontend deploy does not meet that gate.
+- The v5 source specification defines P0–P5 only. Treat P6–P10 as unscoped until a follow-on roadmap identifies their outcomes and dependencies. Do not count checklist progress or mock/test results as completed production phases.

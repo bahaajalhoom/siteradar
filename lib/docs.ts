@@ -183,7 +183,7 @@ const articles: Guide[] = [
       },
       {
         title: "Compare backlink exports",
-        body: "In Competitors, import CSVs with source and target URL columns for your project, a previous snapshot, or a competitor. New and lost entries reflect the supplied snapshots. CSV comparisons use the rows in your exports. The SiteRadar backlink index appears as a separate panel.",
+        body: "In Competitors, import CSVs with source and target URL columns for your project, a previous snapshot, or a competitor. New and lost entries reflect the supplied snapshots. CSV comparisons use the rows in your exports. Record the source, capture date, and coverage under Record provenance if known; these are user-entered, not verified. Competitor gaps show up to three source and target pairs from that file per referring domain. Missing rows do not prove a link was removed. The SiteRadar backlink index appears separately.",
       },
     ],
   },
@@ -291,7 +291,7 @@ const articles: Guide[] = [
     sections: [
       {
         title: "Check compatibility before installing",
-        body: "SiteRadar Repair 1.2.0 requires WordPress 6.2 or later, PHP 7.4 or later, and standard MySQL or MariaDB InnoDB tables with utf8mb4 text columns. It covers built-in posts and pages. Excerpts are available for posts only. Activate per site in multisite. Upload the ZIP under Plugins in WordPress.",
+        body: "SiteRadar Repair 1.3.0 requires WordPress 6.2 or later, PHP 7.4 or later, and standard MySQL or MariaDB InnoDB tables with utf8mb4 text columns. It covers built-in posts and pages. Excerpts are available for posts only. Activate per site in multisite. Upload the ZIP under Plugins in WordPress.",
         link: { href: "/downloads/siteradar-repair.zip", label: "Download SiteRadar Repair", download: true },
       },
       {
@@ -300,8 +300,13 @@ const articles: Guide[] = [
       },
       {
         title: "Bring an approved handoff into WordPress",
-        body: "Download the approved draft package in Content Editor. Update SiteRadar Repair to 1.2.0, then open Tools → SiteRadar Editorial and paste the JSON. For an update, enter the exact original post or page ID. Review the preview, then approve saving a separate draft. This never overwrites the original or publishes it. The SEO description shows as an editorial note, not a Yoast or Rank Math override. If you no longer need the draft, move it to Trash using WordPress.",
+        body: "Download the approved draft package in Content Editor. Update SiteRadar Repair to 1.3.0, then open Tools → SiteRadar Editorial and paste the JSON. For an update, enter the exact original post or page ID. Review the preview, then approve saving a separate draft. This never overwrites the original or publishes it. The SEO description shows as an editorial note, not a Yoast or Rank Math override. If you no longer need the draft, move it to Trash using WordPress.",
         link: { href: "/content-editor/", label: "Open Content Editor" },
+      },
+      {
+        title: "Check scheduled and published drafts",
+        body: "Use the ID shown after import in Tools → SiteRadar Editorial → Check publication status. WordPress reports draft, scheduled (UTC), still unpublished after its scheduled time, or published. For a new page, confirm scheduling in the WordPress editor; for an existing URL, do not publish the separate working copy as a replacement. The status tool never changes a post or schedule. Open the published permalink signed out to verify public access. A checklist pause does not change a WordPress schedule.",
+        link: { href: "https://wordpress.org/documentation/article/page-post-settings-sidebar/", label: "WordPress scheduling guide" },
       },
       {
         title: "Verify and roll back",
@@ -314,6 +319,16 @@ const articles: Guide[] = [
     title: "Changelog",
     description: "Product changes, measurement coverage, and the evidence behind them.",
     sections: [
+      {
+        title: "2026-12-07 · WordPress publication status",
+        body: "SiteRadar Repair 1.3.0 reads the WordPress state of an imported draft. Check schedules in UTC, see when a time passed without publication, and open a published permalink for manual verification. SiteRadar does not publish or set the schedule.",
+        link: { href: "/docs/wordpress-repairs/", label: "Read the WordPress guide" },
+      },
+      {
+        title: "2026-12-07 · Backlink comparison evidence",
+        body: "Record where a snapshot came from, when it was captured, and its coverage. Referring domains found only in a competitor export now include sample source and target pairs from that file. No link is checked live.",
+        link: { href: "/docs/search-rankings/", label: "Read the backlink guide" },
+      },
       {
         title: "2026-12-07 · Track content batch progress",
         body: "Content Editor can track reviewed and skipped URLs by week. Pause the checklist, resume it, stop it permanently or download progress and reopen it later. Outcomes are entered by the reviewer, not measured or published by SiteRadar.",

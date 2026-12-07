@@ -205,5 +205,19 @@ export function compareBacklinkCompetitor(current: BacklinkSnapshot, competitor:
   const projectDomains = new Set(current.domains.map(({ domain }) => domain));
   const competitorOnlyDomains = competitor.domains.filter(({ domain }) => !projectDomains.has(domain));
   const sharedDomains = competitor.domains.length - competitorOnlyDomains.length;
-  return { sharedDomains, projectOnlyDomains: current.domains.length - sharedDomains, competitorOnlyDomains };
+  const examples = new Map<string, Backlink[]>();
+  const indexed = new Set(competitorOnlyDomains.map(({ domain }) => domain));
+  for (const link of competitor.links) {
+    const parsed = webUrl(link.sourceUrl);
+    if (!parsed) continue;
+    const host = referringHost(parsed.hostname);
+    if (!indexed.has(host)) continue;
+    const rows = examples.get(host) ?? [];
+    if (rows.length >= 3) continue;
+    rows.push(link);
+    examples.set(host, rows);
+  }
+  return { sharedDomains, projectOnlyDomains: current.domains.length - sharedDomains,
+    competitorOnlyDomains: competitorOnlyDomains.map(domain => ({...domain, examples: examples.get(domain.domain) ?? []})) };
+
 }

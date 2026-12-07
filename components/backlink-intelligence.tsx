@@ -29,6 +29,12 @@ const arabic = {
   "A valid project URL is required to match backlink targets.": "يلزم عنوان صالح للمشروع لمطابقة وجهات الروابط الخلفية.",
   "Current snapshot": "اللقطة الحالية",
   "Previous snapshot": "اللقطة السابقة",
+  "Export source (optional)": "مصدر التصدير (اختياري)",
+  "Capture date (optional)": "تاريخ اللقطة (اختياري)",
+  "Coverage or filters (optional)": "التغطية أو الفلاتر (اختياري)",
+  "Record provenance": "سجّل مصدر اللقطة",
+  "Entered by you; not confirmed by SiteRadar. Blank fields are unknown.": "مدخلة منك ولم يتحقق منها SiteRadar. الحقول الفارغة غير معروفة.",
+  "Up to three URL pairs from the competitor file": "حتى ثلاثة أزواج روابط من ملف المنافس",
   "Choose CSV": "اختر ملف CSV",
   "Replace CSV": "استبدل ملف CSV",
   "Reading CSV…": "تجري قراءة ملف CSV…",
@@ -87,7 +93,7 @@ function useBacklinkText() {
   };
 }
 
-type SnapshotSelection = { name: string; snapshot: BacklinkSnapshot };
+type SnapshotSelection = { name: string; snapshot: BacklinkSnapshot; source?: string; date?: string; coverage?: string };
 type SnapshotLabel = "Current snapshot" | "Previous snapshot" | "Competitor snapshot";
 type SelectionError = BacklinkImportError | "readFailed";
 
@@ -177,6 +183,22 @@ function SnapshotPicker({ label, site, value, onChange }: {
           </button>
         )}
       </div>
+      {value && <details className="space-y-2 text-xs">
+        <summary>{t("Record provenance")}</summary>
+        <p className="muted">{t("Entered by you; not confirmed by SiteRadar. Blank fields are unknown.")}</p>
+        <label className="block">{t("Export source (optional)")}
+          <input className="block max-w-full" type="text" value={value.source ?? ""} maxLength={100}
+            onChange={(event) => onChange({...value, source:event.target.value})} />
+        </label>
+        <label className="block">{t("Capture date (optional)")}
+          <input className="block max-w-full" type="date" value={value.date ?? ""}
+            onChange={(event) => onChange({...value, date:event.target.value})} />
+        </label>
+        <label className="block">{t("Coverage or filters (optional)")}
+          <input className="block max-w-full" type="text" value={value.coverage ?? ""} maxLength={160}
+            onChange={(event) => onChange({...value, coverage:event.target.value})} />
+        </label>
+      </details>}
       <div role="status" className="space-y-1 text-xs">
         {reading && <p>{t("Reading CSV…")}</p>}
         {value && <>
@@ -340,10 +362,13 @@ function CompetitorComparison({ site, current, competitor }: {
           </div>
         ))}
       </dl>
-      <BacklinkTable label={`${t("Only in competitor export")} · ${site}`} columns={[shared("Domain"), t("Unique backlinks")]}
+      <BacklinkTable label={`${t("Only in competitor export")} · ${site}`} columns={[shared("Domain"), t("Unique backlinks"), t("Up to three URL pairs from the competitor file")]}
         rows={comparison.competitorOnlyDomains} empty={t("No referring domains appear exclusively in this competitor export.")}
-        renderRow={({ domain, links }) => <tr key={domain}>
+        renderRow={({ domain, links, examples }) => <tr key={domain}>
           <td className="[overflow-wrap:anywhere]"><bdi>{domain}</bdi></td><td>{number(links)}</td>
+          <td className="[overflow-wrap:anywhere]"><ul className="space-y-2">{examples.map(({sourceUrl,targetUrl}) =>
+            <li key={JSON.stringify([sourceUrl,targetUrl])}><bdi>{sourceUrl}</bdi><br/><bdi>{targetUrl}</bdi></li>
+          )}</ul></td>
         </tr>} />
     </div>
   );

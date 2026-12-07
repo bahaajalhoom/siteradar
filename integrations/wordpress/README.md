@@ -34,11 +34,15 @@ SiteRadar Repair runs in WordPress admin. Each repair targets an exact numeric p
 - **Applied and verified** and **Rolled back and verified** refer to the stored override. Yoast’s indexables may need a refresh because the update skips Yoast’s metadata hooks. Page caches and frontend filters can also affect the rendered title or description. Check the public output separately after refreshing the relevant index and caches.
 - SEO repairs additionally require InnoDB and an `utf8mb4` `longtext` value column in the WordPress post metadata table. Existing SiteRadar journals work with the updated plugin.
 
-## Editorial handoff (1.2.0)
+## Editorial handoff (1.3.0)
 
 Use Tools → SiteRadar Editorial. Paste the approved JSON from Content Editor. For Update, give the exact built-in post or page ID that matches the HTTPS target. For a new page, leave the ID blank. Inspect the converted draft and click **Approve and save draft**.
 
 The normal WordPress permissions apply. Preview expires after 15 minutes and is scoped to its creator. A stale existing page requires a new preview. The original is not updated. The approved operation creates a separate draft only; review Markdown formatting in the editor. A proposed description appears in SiteRadar editorial notes, not in Yoast or Rank Math. The exact same handoff will not create another draft; if the result is unclear, check drafts instead of retrying with an altered file. Use the WordPress Trash action to discard a draft. No outbound request, automatic publish, or recurring campaign is created.
+
+## Publication status (1.3.0)
+
+Use the ID shown on draft import in **Tools → SiteRadar Editorial → Check publication status**. It reports the native WordPress state and scheduled UTC time. A passed schedule is not publication. Confirm scheduling for a new page in the WordPress editor, and verify a published permalink signed out. A working copy for an existing page is not a replacement for the original. The status check never writes a post or changes its schedule.
 
 ## Scoped tests
 
