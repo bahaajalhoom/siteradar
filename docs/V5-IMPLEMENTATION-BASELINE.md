@@ -44,3 +44,5 @@ The P0 slice must not announce unused provider features, add new data storage, r
 
 - SiteRadar Repair 1.4.0 schedules new imported WordPress pages one at a time with explicit approval, UTC time and stale-content guard. It confirms a native WordPress scheduled event; cancel through WordPress. This does not enable a SiteRadar campaign worker, budgeting or autonomous publication across CMSes.
 - Organic competitor movement uses source-matched saved samples with confirmation of provider, market, device, language and observed positions. Legacy data with incomplete provenance does not qualify. Live AI measurements remain disabled.
+
+- P5 adds a point-in-time API status view, not a service-level monitor. Disposable backup, roles, report-access and lease checks do not constitute production recovery. Full P5 remains blocked by durable staging, verified restore, tenant roles and quotas/billing acceptance.

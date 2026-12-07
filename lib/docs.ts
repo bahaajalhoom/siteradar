@@ -263,6 +263,11 @@ const articles: Guide[] = [
     description: "Clear reasons and practical next steps.",
     sections: [
       {
+        title: "Check SiteRadar service status",
+        body: "The status page checks whether the public SiteRadar API answers from your browser, without signing in. It shows UTC time and separates an HTTP error, an unexpected response, a timeout and a connection problem. This one check does not verify sign-in, scan workers, external integrations, historical uptime or any SLA.",
+        link: { href: "/status/", label: "Open SiteRadar service status" },
+      },
+      {
         title: "A scan is queued",
         body: "Open Overview to check progress. A queued audit waits for a worker; avoid repeatedly starting the same project. If it remains queued or fails, keep the audit URL, time and visible status for support. A cancelled or failed scan can contain partial evidence; use a completed scan for your baseline.",
       },
@@ -328,6 +333,11 @@ const articles: Guide[] = [
     title: "Changelog",
     description: "Product changes, measurement coverage, and the evidence behind them.",
     sections: [
+      {
+        title: "2026-12-07 · Check SiteRadar API status",
+        body: "Check whether the SiteRadar API responds from your browser, with a UTC timestamp and separate timeout, connection and HTTP error states. No sign-in is required.",
+        link: { href: "/status/", label: "Open service status" },
+      },
       {
         title: "2026-12-07 · Compare organic competitor snapshots",
         body: "See the capture time, search source, confirmed market and result depth behind a competitor result. Changes require comparably measured saved snapshots; unknown sources do not count.",
