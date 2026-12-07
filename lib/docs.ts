@@ -205,6 +205,10 @@ const articles: Guide[] = [
         body: "Open Export report and choose Branded report to prepare a client copy with your name or logo. Choose which detail sections to include in the preview, then print to PDF or download HTML. In Project settings, open Client report access and create a report key to give the holder read-only access to recent audit summaries. Paste the key into the client report page. Owners can revoke keys from the project. The same read-only key shows recent completed scheduled scans, so clients can revisit the report after each scheduled run.",
       },
       {
+        title: "Share an aggregate summary without audit details",
+        body: "In Branded report, set Report format to Summary without audit details. The preview, HTML and print output include recorded scores and aggregate page and issue counts, with any sample or partial-data warning. This format excludes the audited site, project and audit identifiers, URLs, raw findings and settings. Review any branding or logo you add because it remains in the output. Nothing is uploaded by SiteRadar in this workflow.",
+      },
+      {
         title: "Resolve conflicting search signals",
         body: "SEO highlights pages that declare different canonical URLs or conflicting directives for the same crawler. GEO readiness flags cases where separate JSON-LD definitions give the same entity ID different names. Review the linked evidence before editing. Language variants and intentional aliases may be valid.",
       },
@@ -337,6 +341,11 @@ const articles: Guide[] = [
     title: "Changelog",
     description: "Product changes, measurement coverage, and the evidence behind them.",
     sections: [
+      {
+        title: "2026-12-07 · Export a private client summary",
+        body: "Use the aggregate format in Branded report to share saved scores and totals without the audited site, URLs or individual findings. The detailed report is still available.",
+        link: { href: "/docs/reports-and-prompts/", label: "Read the report export guide" },
+      },
       {
         title: "2026-12-07 · Review backlink opportunities",
         body: "Shortlist link opportunities from observed competitor exports, note evidence and complete an editorial checklist before downloading a private review. No outreach is sent.",

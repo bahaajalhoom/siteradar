@@ -46,3 +46,9 @@ The P0 slice must not announce unused provider features, add new data storage, r
 - Organic competitor movement uses source-matched saved samples with confirmation of provider, market, device, language and observed positions. Legacy data with incomplete provenance does not qualify. Live AI measurements remain disabled.
 
 - P5 adds a point-in-time API status view, not a service-level monitor. Disposable backup, roles, report-access and lease checks do not constitute production recovery. Full P5 remains blocked by durable staging, verified restore, tenant roles and quotas/billing acceptance.
+
+## No new API credentials or persistent platform storage
+
+- P3: compare imported Search Console page observations over equal non-overlapping windows for campaign URLs. No automatic provider pull, persistent runner or cross-CMS deployment.
+- P4: shortlist source-backed competitor backlink opportunities and download an editorial review locally; no outreach or live link checks. Hidden AI measurements are excluded.
+- P5: export a redacted, aggregate report in the existing Branded report flow. No centralized team roles, client data store, recurring billing, quotas or historical service levels were enabled by this frontend release.
