@@ -84,7 +84,11 @@ export function LiveCompetitors({ audit, history, onConnect }: {
                   <details className={styles.sourceRow}>
                     <summary><strong><bdi>{c.domain}</bdi></strong></summary>
                     <ul>{c.evidence.map((item,index)=><li key={index}>
-                      <bdi>{item.phrase}</bdi> · <bdi>#{item.position}</bdi>{item.market && <> · <bdi>{item.market}</bdi></>} · <bdi>{item.provider}</bdi> · <a href={item.url} target="_blank" rel="noopener noreferrer">{l(["Open result","فتح النتيجة"])}</a>
+                      <bdi>{item.phrase}</bdi> · <bdi>#{item.position}</bdi>{item.market && <> · <bdi>{item.market}</bdi></>} · <bdi>{item.provider}</bdi> · <time dateTime={item.checkedAt} dir="ltr">{new Date(item.checkedAt).toISOString()}</time>
+                      {item.googleDomain && <> · <bdi>{item.googleDomain}</bdi></>}
+                      {!item.market && item.requestedMarket && <> · {l(["Requested market","السوق المطلوب"])}: <bdi>{item.requestedMarket}</bdi></>}
+                      {" · "}{item.searched} {l(["results returned","نتيجة مرصودة"])}{item.partial && <> · {l(["Partial","جزئي"])}</>}
+                      {" · "}<a href={item.url} target="_blank" rel="noopener noreferrer">{l(["Open result","فتح النتيجة"])}</a>
                     </li>)}</ul>
                   </details>
                 </td>
@@ -100,13 +104,24 @@ export function LiveCompetitors({ audit, history, onConnect }: {
           </tbody>
         </table>
       </div>
+      {!benchmark && <p className="muted">{l(["No matching earlier snapshot with recorded provider, market and comparable result coverage. Missing comparison does not mean no change.",
+        "ما في لقطة سابقة مطابقة بمزوّد وسوق وتغطية نتائج موثّقة. غياب المقارنة لا يعني عدم وجود تغيّر."])}</p>}
       {benchmark && (
         <section>
           <div className="section-heading">
             <div>
               <h2><UiText text="Competitor changes" /></h2>
               <p><UiText text="Matched queries" /> · {benchmark.queries} · <bdi>{benchmark.previousAt.slice(0, 10)}</bdi></p>
-              <p><UiText text="Compares queries with matching search context and equal returned result counts. Mean position change uses only queries where the domain appeared in both audits." /></p>
+              <p>{l(["Shows matched saved Google samples from the same provider and market, with the same returned positions. Mean position change uses only domains observed in both samples.",
+                "يعرض لقطات Google المحفوظة المتطابقة بالمزوّد والسوق والمواضع المرصودة. متوسط تغيّر الموضع يُحسب للنطاقات التي ظهرت في اللقطتين فقط."])}</p>
+              <details className={styles.sourceRow}>
+                <summary>{l(["Matched snapshot evidence","أدلة اللقطات المطابقة"])}</summary>
+                <ul>{benchmark.provenance.map(item=><li key={item.phrase}>
+                  <bdi>{item.phrase}</bdi> · <bdi>{item.provider}</bdi> · <bdi>{item.market}</bdi> · <bdi>{item.googleDomain}</bdi> · <bdi>{item.language}</bdi> · <bdi>{item.device}</bdi> · {item.depth} {l(["results","نتائج"])}
+                  <br/><time dateTime={item.before} dir="ltr">{new Date(item.before).toISOString()}</time>
+                  {" → "}<time dateTime={item.after} dir="ltr">{new Date(item.after).toISOString()}</time>
+                </li>)}</ul>
+              </details>
             </div>
           </div>
           {notable.length>0 && <aside className="measurement-note">

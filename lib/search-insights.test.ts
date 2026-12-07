@@ -106,20 +106,30 @@ it("clusters winning URLs across distinct queries in the same recorded market", 
 });
 
 it("benchmarks against the newest earlier audit with comparable queries and coverage", () => {
-  const audit = savedAudit(["tracked"], [snapshot("tracked")]);
+  const config = {provider:"dataforseo" as const, searched: 2, results: [rival, {...own, position:3}]};
+  const audit = {...savedAudit(["tracked"], [snapshot("tracked",config)]),projectId:"competitors"};
   const earlier = (id: string, checkedAt: string, rank: RankRecord) => ({
     ...audit, id, createdAt: checkedAt, rankings: [{ ...rank, checkedAt }],
   });
-  const baseline = earlier("baseline", "2026-11-25", snapshot("tracked", { results: [{ ...rival, position: 3 }] }));
+  const baseline = earlier("baseline", "2026-11-25", snapshot("tracked", { ...config, results: [{ ...rival, position: 3, domain:"forged.example" }, {...own, position:1}] }));
   const otherQuery = earlier("different-query", "2026-11-28", snapshot("different"));
   otherQuery.config = { ...audit.config, keywords: ["different"] };
   const differentLocation = earlier("different-location", "2026-11-27", snapshot("tracked", {
-    context: { ...context, locationUsed: "Canada" },
+    ...config, context: { ...context, locationUsed: "Canada" },
   }));
-  const deeper = earlier("deeper", "2026-11-26", snapshot("tracked", { searched: 2, results: [rival, own] }));
-
-  expect(compareSearchCompetitors(audit, [otherQuery, differentLocation, deeper, baseline], [rival.domain])).toEqual({
+  const deeper = earlier("deeper", "2026-11-26", snapshot("tracked", {...config, results: [rival, own] }));
+  const wrongProvider = earlier("wrong-provider", "2026-11-28T09:30Z", snapshot("tracked", {...config, provider:"serpapi"}));
+  const missingProvider = earlier("missing-provider","2026-11-28T11:00Z",snapshot("tracked",{...config,provider:undefined}));
+  const unverifiedMarket = earlier("requested","2026-11-28T12:00Z",snapshot("tracked",{...config,context:{...context,locationUsed:undefined}}));
+  const duplicated = earlier("duplicate-positions","2026-11-28T13:00Z",snapshot("tracked",{...config,results:[rival,{...own,position:1}]}));
+  const badUrl = earlier("private-url","2026-11-28T13:05Z",snapshot("tracked",{...config,results:[rival,{...own,position:3,url:"https://127.0.0.1/"}]}));
+  const otherProject = {...earlier("other-project","2026-11-28T13:10Z",snapshot("tracked",config)),projectId:"other"};
+  const incomparable = [otherQuery, differentLocation, deeper, wrongProvider, missingProvider, unverifiedMarket, duplicated, badUrl, otherProject];
+  expect(compareSearchCompetitors(audit, incomparable, [rival.domain])).toBeNull();
+  expect(compareSearchCompetitors(audit, [...incomparable, baseline], [rival.domain])).toEqual({
     previousAt: "2026-11-25", queries: 1,
+    provenance:[{phrase:"tracked",before:"2026-11-25",after:"2026-11-29T09:00:00Z",provider:"DataForSEO",market:"United States",
+      googleDomain:"google.com",depth:2,language:audit.config.language,device:audit.config.device}],
     rows: [{ domain: rival.domain, before: 1, after: 1, averageChange: 2 }],
   });
 });

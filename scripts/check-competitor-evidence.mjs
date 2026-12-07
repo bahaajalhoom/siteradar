@@ -49,9 +49,14 @@ try {
     config:{url,country:"United States",language:"English",device:"Desktop",maxPages:10,keywords:["website audit"],authorized:true},
     pages:[],findings:[],score:72,scores:[],events:[],auditV2,
     rankings:[{phrase:"website audit",provider:"dataforseo",checkedAt:measuredAt,searched:2,position:null,url:null,
+      context:{requestedLocation:"United States",locationUsed:"United States",googleDomain:"google.com"},
       results:[{url:"https://rival.example/results",domain:"rival.example",title:"Result",position:2},
         {url:"https://www.rival.example/duplicate",domain:"rival.example",title:"Duplicate",position:4}]}],
   };
+  const before="2026-12-05T14:00:00Z";
+  const older={...audit,id:"older-evidence-audit-fixture",createdAt:before,rankings:[{
+    ...audit.rankings[0],checkedAt:before,results:audit.rankings[0].results.map(item=>({...item,position:item.position===2?4:2,domain:"untrusted.example"})),
+  }]};
   const page=await browser.newPage({viewport:{width:360,height:800},reducedMotion:"reduce"});
   await page.route("https://api-siteradar.apps.taqat.academy/**", route=>{
     const path=new URL(route.request().url()).pathname;
@@ -59,7 +64,7 @@ try {
         results:[{domain:"catalog-rival.example",title:"Website audit documentation",url:"https://catalog-rival.example/audit",checkedAt:measuredAt,
           signals:[{query:"website audit",terms:["website","audit"]}]}]}
       : path==="/api/auth/session"?{id:"fixture",name:"UI Fixture",email:"fixture@example.test"}
-      : path==="/api/audits"?[audit]:path.startsWith("/api/audits/")?audit:null;
+      : path==="/api/audits"?[audit,older]:path.startsWith("/api/audits/")?audit:null;
     return route.fulfill({json:{data},headers:{"Access-Control-Allow-Origin":host,"Access-Control-Allow-Credentials":"true"}});
   });
   await page.goto(host+"/app/audits/"+audit.id+"/competitors/");
@@ -74,6 +79,10 @@ try {
   await organic.getByRole("link",{name:"Open result",exact:true}).waitFor();
   assert.equal(await organic.getByRole("link",{name:"Open result",exact:true}).getAttribute("href"),"https://rival.example/results");
   assert.equal(await organic.getByText("publisher.example",{exact:true}).count(),0);
+  await organic.getByText(measuredAt.replace("00Z","00.000Z"),{exact:true}).first().waitFor();
+  await organic.getByText("Matched snapshot evidence",{exact:true}).click();
+  await organic.getByText(before.replace("00Z","00.000Z"),{exact:true}).waitFor();
+
   if (hidden) { assert.equal(await ai.count(),0); } else {
   const publisher=ai.locator('details').filter({has:page.getByText("publisher.example",{exact:true})});
   await publisher.locator("summary").click();

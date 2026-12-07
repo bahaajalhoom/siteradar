@@ -13,7 +13,7 @@ function evidenceUrl(value:unknown) {
   return {url:url.href,domain};
 }
 const isOwn = (host:string, site:string) => host===site || host.endsWith("." + site);
-type OrganicAppearance = {phrase:string; position:number; url:string; provider:"SerpApi"|"DataForSEO"|"Saved search result"; market?:string};
+type OrganicAppearance = {phrase:string; position:number; url:string; provider:"SerpApi"|"DataForSEO"|"Saved search result"; checkedAt:string; searched:number; market?:string; requestedMarket?:string; googleDomain?:string; partial:boolean};
 type OrganicRival = {domain:string; appearances:number; positions:number[]; evidence:OrganicAppearance[]};
 type AiAppearance = {phrase:string; engine:string; provider:string; market:string; language:string; device:string;
   url:string; gap:boolean; reason:"named_domain"|"incomplete"|"unknown_scope"|"own_cited"|"gap"};
@@ -43,7 +43,8 @@ export function organicCompetitorEvidence(audit:Audit) {
       if (!saved || result.position<saved.position) bestByDomain.set(link.domain,{
         phrase:rank.phrase, position:result.position, url:link.url,
         provider:rank.provider==="dataforseo"?"DataForSEO":rank.provider==="serpapi"?"SerpApi":"Saved search result",
-        market:rank.context?.locationUsed || rank.context?.requestedLocation,
+        checkedAt:rank.checkedAt, searched:rank.results.length, partial:!!rank.coverageNote,
+        market:rank.context?.locationUsed, requestedMarket:rank.context?.requestedLocation, googleDomain:rank.context?.googleDomain,
       });
     }
     if (anyValid) measuredQueries++;

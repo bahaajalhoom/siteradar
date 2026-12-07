@@ -1,4 +1,5 @@
 import type { Audit, RankRecord } from "./types";
+import { normalizeAiVisibilityDomain } from "./ai-visibility-insights";
 
 type SearchResult = RankRecord["results"][number];
 type Opportunity = {
@@ -220,26 +221,50 @@ export function keywordSerpHistory(audit: Audit, history: Audit[]): KeywordSerpH
   });
 }
 
+function observedCompetitorHost(value: string) {
+  if (!URL.canParse(value)) return null;
+  const url = new URL(value);
+  return ["https:", "http:"].includes(url.protocol) && !url.username && !url.password
+    ? normalizeAiVisibilityDomain(url.hostname) : null;
+}
+
+/** Only a fully interpretable saved sample can establish changes in appearances. */
+function comparableCompetitorRank(rank: RankRecord) {
+  const context = rank.context;
+  const positions = new Set(rank.results.map(result => result.position));
+  return (rank.provider === "serpapi" || rank.provider === "dataforseo") &&
+    Number.isFinite(Date.parse(rank.checkedAt)) &&
+    !!context?.googleDomain?.trim() && !!context.locationUsed?.trim() &&
+    !context.spellingSuggestion?.trim() && hasCompleteResults(rank) &&
+    positions.size === rank.searched &&
+    rank.results.every(result => observedCompetitorHost(result.url) !== null);
+}
+
 export function compareSearchCompetitors(audit: Audit, history: Audit[], domains: string[]) {
-  const observed = [...configuredKeywordSnapshots(audit).values()].filter(hasCompleteResults);
+  const { country, language, device } = audit.config;
+  if (!audit.projectId || !URL.canParse(audit.url) || !country?.trim() || !language?.trim() || !device?.trim()) return null;
+  const observed = [...configuredKeywordSnapshots(audit).values()].filter(comparableCompetitorRank);
   if (!observed.length || !domains.length) return null;
 
   const earlierAudits = history.filter(other =>
-    comparableAudit(audit, other) && Date.parse(other.createdAt) < Date.parse(audit.createdAt),
+    other.projectId === audit.projectId && comparableAudit(audit, other) &&
+    Date.parse(other.createdAt) < Date.parse(audit.createdAt),
   ).sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
 
   for (const previous of earlierAudits) {
     const earlier = configuredKeywordSnapshots(previous);
     const pairs = observed.flatMap(rank => {
       const prior = earlier.get(rank.phrase);
-      return prior && hasCompleteResults(prior) && prior.searched === rank.searched &&
+      const ranks = new Set(rank.results.map(result => result.position));
+      return prior && comparableCompetitorRank(prior) && prior.provider === rank.provider &&
+        prior.searched === rank.searched && prior.results.every(result => ranks.has(result.position)) &&
         Date.parse(prior.checkedAt) < Date.parse(rank.checkedAt) &&
         comparableContexts(rank, prior) ? [{ prior, rank }] : [];
     });
     if (!pairs.length) continue;
 
     const bestPosition = (rank: RankRecord, domain: string) => {
-      const positions = rank.results.filter(result => hostname(result.domain) === hostname(domain)).map(result => result.position);
+      const positions = rank.results.filter(result => observedCompetitorHost(result.url) === domain).map(result => result.position);
       return positions.length ? Math.min(...positions) : null;
     };
     const rows = domains.slice(0, 3).map(domain => {
@@ -259,7 +284,13 @@ export function compareSearchCompetitors(audit: Audit, history: Audit[], domains
       }
       return { domain, before, after, averageChange: common ? delta / common : null };
     });
-    return { previousAt: previous.createdAt, queries: pairs.length, rows };
+    const provenance = pairs.map(({prior, rank}) => ({
+      phrase: rank.phrase, before: prior.checkedAt, after: rank.checkedAt,
+      provider: rank.provider === "dataforseo" ? "DataForSEO" : "SerpApi",
+      market: rank.context?.locationUsed ?? "", googleDomain: rank.context?.googleDomain ?? "",
+      depth: rank.searched, language, device,
+    }));
+    return { previousAt: previous.createdAt, queries: pairs.length, rows, provenance };
   }
   return null;
 }
