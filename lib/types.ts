@@ -110,6 +110,8 @@ export type Audit = {
   status: "queued" | "running" | "completed" | "failed" | "cancelled";
   createdAt: string;
   completedAt?: string;
+  startedAt?: string;
+  finishedAt?: string;
   config: AuditConfig;
   pages: AuditPage[];
   findings: Finding[];

@@ -9,7 +9,7 @@ type Key = { id: string; label: string; expiresAt: string };
 type Report = {
   name: string;
   origin: string;
-  reports: { completedAt: string; score: number | null; pages: number; findings: number; scheduled: boolean }[];
+  reports: { completedAt: string; score: number | null; pages: number; findings: number; scheduled: boolean; auditVersion?: "2" | "legacy"; scoreState?: "measured" | "provisional" | "insufficient" | null }[];
 };
 
 export function ClientReportAccess({ projectId }: { projectId: string }) {
@@ -134,7 +134,12 @@ export function ClientReportReader() {
           <thead><tr><th><UiText text="Completed" /></th><th><UiText text="Score" /></th><th><UiText text="Pages" /></th><th><UiText text="Findings" /></th></tr></thead>
           <tbody>{report.reports.map((item, index) => (
             <tr key={`${item.completedAt}-${index}`}>
-              <td>{new Date(item.completedAt).toLocaleString(language)}</td><td>{item.score ?? "—"}</td><td>{item.pages}</td><td>{item.findings}</td>
+              <td>{new Date(item.completedAt).toLocaleString(language)}</td>
+              <td>{item.score ?? "—"}
+                {item.scoreState === "insufficient" && <small className="table-sub"><UiText text="Not enough data" /></small>}
+                {item.scoreState === "provisional" && <small className="table-sub"><UiText text="Provisional score" /></small>}
+                {item.auditVersion === "legacy" && <small className="table-sub"><UiText text="Earlier audit method" /></small>}
+              </td><td>{item.pages}</td><td>{item.findings}</td>
             </tr>
           ))}</tbody>
         </table></div>

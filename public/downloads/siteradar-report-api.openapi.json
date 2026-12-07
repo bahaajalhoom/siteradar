@@ -27,6 +27,9 @@
       "AuditSummary": {"type":"object","required":["completedAt","score","pages","findings","scores","scheduled"],"properties":{
         "completedAt":{"type":"string","format":"date-time"},
         "score":{"type":["number","null"]},
+        "auditVersion":{"type":"string","enum":["2","legacy"]},
+        "ruleVersion":{"type":["string","null"]},
+        "scoreState":{"type":["string","null"],"enum":["measured","provisional","insufficient",null]},
         "pages":{"type":"integer","minimum":0},
         "findings":{"type":"integer","minimum":0},
         "scheduled":{"type":"boolean"},

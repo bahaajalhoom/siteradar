@@ -307,7 +307,7 @@ function CrawlCard({ crawl, format }: { crawl: AuditV2Report['crawl']; format: R
     <section className={`panel ${styles.card}`}>
       <h3>{l(['Crawl coverage', 'تغطية الزحف'])}</h3>
       <dl className={styles.facts}>
-        <Fact label={l(['Site coverage', 'تغطية الموقع'])}>{crawl.coverage === null ? l(unknown) : percent(crawl.coverage)}</Fact>
+        <Fact label={l(['Whole-site coverage', 'تغطية الموقع بالكامل'])}>{crawl.coverage === null ? l(unknown) : percent(crawl.coverage)}</Fact>
         {crawl.sampleCoverage != null && <Fact label={l(['Coverage of discovered URLs', 'تغطية الروابط المكتشفة'])}>{percent(crawl.sampleCoverage)}</Fact>}
         {crawl.startUrl && <Fact label={l(['Start URL', 'رابط بدء الزحف'])}><ReportLink value={crawl.startUrl} /></Fact>}
         <Fact label={l(['Discovered URLs', 'الروابط المكتشفة'])}>{crawl.discovered === null ? l(unknown) : number(crawl.discovered)}</Fact>
@@ -318,6 +318,10 @@ function CrawlCard({ crawl, format }: { crawl: AuditV2Report['crawl']; format: R
         {crawl.limits.seconds != null && <Fact label={l(['Time limit in seconds', 'الحد الزمني بالثواني'])}>{number(crawl.limits.seconds)}</Fact>}
         {crawl.end && <Fact label={l(['Crawl end reason', 'سبب انتهاء الزحف'])}>{reasonLabel(crawl.end)}</Fact>}
       </dl>
+      {crawl.coverage === null && <p className={styles.note}>{l([
+        'The crawl can report coverage of discovered URLs, not the size or coverage of the entire site.',
+        'الفحص بيقدر يوضح تغطية الروابط اللي اكتشفها، مش حجم الموقع أو تغطيته بالكامل.',
+      ])}</p>}
       {crawl.inventoryLimited && <p className={styles.note}>{l([
         'The crawl recorded a limited inventory of discovered URLs.',
         'سجّل الزحف قائمة محدودة من الروابط المكتشفة.',
@@ -789,10 +793,14 @@ function Issues({ report, promptHref, format, rescan }: { report: AuditV2Report;
   );
 }
 
-export function AuditV2ReportPanel({ report, previous, issuesHref, promptHref, view, rescan, visibilityUrl }: { visibilityUrl?: string; report: AuditV2Report; previous?: AuditV2Report; issuesHref: string; promptHref: string; view: 'overview' | 'issues'; rescan?: Rescan }) {
+export function AuditV2ReportPanel({ report, previous, issuesHref, promptHref, view, rescan, visibilityUrl, partial }: { partial?: boolean; visibilityUrl?: string; report: AuditV2Report; previous?: AuditV2Report; issuesHref: string; promptHref: string; view: 'overview' | 'issues'; rescan?: Rescan }) {
   const format = useReportFormat();
   return (
     <div className={styles.report} dir={format.direction}>
+      {partial && <p role="status" className={`panel ${styles.card}`}>{format.l([
+        'Partial report. Only evidence saved before the scan stopped is shown. Do not use it as a completed baseline.',
+        'تقرير جزئي. يظهر فقط الدليل المحفوظ قبل توقف الفحص. ما تستخدمه كمرجع لفحص مكتمل.',
+      ])}</p>}
       {view === 'overview' ? <Overview report={report} previous={previous} issuesHref={issuesHref} format={format} visibilityUrl={visibilityUrl} /> : <Issues report={report} promptHref={promptHref} format={format} rescan={rescan} />}
     </div>
   );

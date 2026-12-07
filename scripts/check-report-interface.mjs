@@ -33,7 +33,7 @@ try {
   const scoringInputs = { sampleUrls: [url], siteCoverage: .5 };
   const auditV2 = { auditVersion: "2", ruleVersion: "2.0.0", mode: "visible", measuredAt: "2026-12-06T14:00:00Z",
     ...scoreAuditV2({ ...scoringInputs, checks: findings }), scoringInputs,
-    crawl: { analyzed: 6, discovered: 12, eligible: 6, coverage: .5, limits: { pages: 100, depth: null }, skipped: [{ reason: "robots", count: 1, examples: [url+"hidden"] }] },
+    crawl: { analyzed: 6, discovered: 12, eligible: 6, coverage: null, sampleCoverage: .5, limits: { pages: 100, depth: null }, skipped: [{ reason: "robots", count: 1, examples: [url+"hidden"] }] },
     visibility: { organic: { observations: 0, latestAt: null, sources: [] }, ai: { observations: 1, latestAt: "2026-12-06T14:00:00Z", sources: ["SerpApi"] },
       aiQueries: [
         { engine:"Google AI Overview", provider:"SerpApi", phrase:"audit tool", checkedAt:"2026-12-06T14:00:00Z", language:"en", device:"Desktop", market:"US", state:"citations_observed", citations:2, siteCitations:1 },
@@ -48,6 +48,9 @@ try {
   const audit = { id: "ui-audit-fixture", projectId: "fixture", name: "Example", url, status: "completed", createdAt: auditV2.measuredAt,
     config: { url, country: "United States", language: "English", device: "Desktop", maxPages: 100, keywords: [], authorized: true },
     pages: [], findings: [], score: 84, scores: [], events: [], auditV2 };
+  const partial = { ...audit, id: "interrupted-fixture", status: "failed", finishedAt: "2026-12-06T14:15:00Z",
+    startedAt: "2026-12-06T14:00:00Z", error: "Worker restarted during this scan. Run a new scan to retry.",
+    pages: [{url, title:"Saved page"}] };
   const page = await browser.newPage({ viewport: { width: 1440, height: 1000 }, reducedMotion: "reduce" });
   const postedAudits = [];
   await page.route("https://api-siteradar.apps.taqat.academy/**", async route => {
@@ -56,13 +59,14 @@ try {
     const response = path === "/api/integrations" ? { data: { serpapi: true, personalSerpapi: true, googleAiMode: true, platformAi: true } }
       : path === "/api/audits" && route.request().method() === "POST" ? { data: audit }
       : path === "/api/auth/session" ? { data: { id: "fixture", name: "UI Fixture", email: "fixture@example.test" } }
-      : path === "/api/audits" ? { data: [audit] } : path.startsWith("/api/audits/") ? { data: audit } : { data: null };
+      : path === "/api/audits" ? { data: [audit, partial] } : path.endsWith("/"+partial.id) ? { data: partial } : path.startsWith("/api/audits/") ? { data: audit } : { data: null };
     const headers = { "Access-Control-Allow-Origin": host, "Access-Control-Allow-Credentials": "true" };
     await route.fulfill({ json: response, headers });
   });
   const base = host + "/app/audits/" + audit.id;
   await page.goto(base);
   await page.getByRole("heading", { name: "Overall audit score" }).waitFor();
+  await page.getByText("The crawl can report coverage of discovered URLs",{exact:false}).waitFor();
   if (hidden) {
     assert.equal(await page.getByRole("region", { name: "Observed AI visibility" }).count(), 0);
     assert.equal(await page.getByText("AI visibility query results", { exact:false }).count(), 0);
@@ -174,6 +178,14 @@ try {
   assert.deepEqual(postedAudits.at(-1).keywords, ["website audit tools"]);
   assert.equal(postedAudits.at(-1).keywordSource, "provided");
   }
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(host + "/app/audits/" + partial.id);
+  await page.getByText("Scan failed · partial observations saved",{exact:true}).waitFor();
+  await page.getByText("Finished at",{exact:true}).waitFor();
+  await page.getByText("Partial report. Only evidence saved",{exact:false}).waitFor();
+  await page.getByRole("button",{name:"التبديل إلى العربية"}).click();
+  await page.getByText("فشل الفحص · تم حفظ نتائج جزئية",{exact:true}).waitFor();
+  assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),"Interrupted RTL audit overflows");
   console.log("Report UI passed: desktop/mobile, one report, expandable evidence, all checks toggle, full repair brief.");
 } finally {
   await browser?.close();

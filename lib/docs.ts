@@ -244,7 +244,7 @@ const articles: Guide[] = [
     sections: [
       {
         title: "A scan is queued",
-        body: "Open Overview to check progress. A queued audit waits for a worker; avoid repeatedly starting the same project. If it remains queued or fails, keep the audit URL, time and visible status for support.",
+        body: "Open Overview to check progress. A queued audit waits for a worker; avoid repeatedly starting the same project. If it remains queued or fails, keep the audit URL, time and visible status for support. A cancelled or failed scan can contain partial evidence; use a completed scan for your baseline.",
       },
       {
         title: "A score is unavailable",

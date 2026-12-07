@@ -6,7 +6,7 @@ import { publicMetadata } from '@/lib/seo';
 const endpoint = "https://api-siteradar.apps.taqat.academy/mcp";
 export const metadata = publicMetadata(
   'Connect to SiteRadar Remote MCP | SiteRadar',
-  'Connect SiteRadar to ChatGPT, Codex, Claude or supported Gemini surfaces. Sign in to read projects, create a project, and run an authorized website audit.',
+  'Connect SiteRadar to a supported remote MCP client. Sign in to read projects, create a project, and run an authorized website audit.',
   '/mcp',
 );
 
@@ -26,9 +26,11 @@ export default function McpPage() {
             <li><strong>ChatGPT Plugins:</strong> Add a custom plugin using Server URL, choose OAuth, and sign in when prompted. If client registration is offered, choose dynamic registration.</li>
             <li><strong>Codex:</strong> Settings → MCP servers → Add → Streamable HTTP. Save the URL, then choose Authenticate.</li>
             <li><strong>Claude:</strong> Add a custom remote connector in Connectors and follow its OAuth sign-in.</li>
-            <li><strong>Gemini:</strong> Use a supported custom-app connection or Gemini CLI. Availability varies by surface. Custom app registration has not been tested end-to-end on a real Gemini account.</li>
           </ul>
-          <p>ChatGPT plugin connection has been tested. The server accepts the documented OAuth callback types for the clients above; individual accounts and clients can have additional requirements.</p>
+          <p>SiteRadar uses the same secure connection URL for supported clients. If a client asks for a name, enter SiteRadar.</p>
+          <h2>Gemini availability</h2>
+          <p>Gemini web Custom Apps is restricted by Google. Its current requirements include US availability, an eligible personal account, and History enabled. SiteRadar is not confirmed end-to-end in Gemini web. A separate option for developers is Gemini CLI with remote HTTP and OAuth; this is not the Gemini web connector.</p>
+          <p><a href="https://support.google.com/gemini/answer/17209137">Google’s Custom Apps requirements</a> · <a href="https://geminicli.com/docs/tools/mcp-server/">Gemini CLI setup</a></p>
           <p>If you do not have a SiteRadar account, <Link href="/sign-up/">create one</Link> first. No report key is needed for remote OAuth.</p>
           <h2>What the connection can do</h2>
           <p>List your projects and audits, create a project, and queue an audit only when you authorize scanning the website. It cannot edit your site, delete projects, or publish changes.</p>

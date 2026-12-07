@@ -83,6 +83,7 @@ import { BacklinkIntelligence } from "./backlink-intelligence";
 import { KeywordResearch } from "./keyword-research";
 import { SearchInsights } from "./search-insights";
 import { AuditV2ReportPanel } from "./audit-v2-report";
+import { savedAuditState } from "@/lib/audit-job-display";
 import { previousAuditV2 } from "@/lib/audit-v2-comparison";
 import { auditV2PromptItems, auditV2RepairPrompt } from "@/lib/audit-v2-prompt";
 import { DiscoveryFiles, PositiveSignals } from "./audit-evidence";
@@ -179,7 +180,7 @@ export function Workspace({
   onHistoryUpdate?: (audits: Audit[]) => void;
 }) {
   const router=useRouter();
-  const { t } = useUiLanguage();
+  const { t, language } = useUiLanguage();
   const currentRoute=route??{view:demo?'Overview':'Projects',scope:'workspace'} as WorkspaceRoute;
   const {view,scope:routeScope,resourceId:requestedResourceId}=currentRoute;
   const showAuditControls = view === "Overview";
@@ -404,6 +405,10 @@ export function Workspace({
     );
   }
   const active = ["queued", "running"].includes(audit.status);
+  const job = savedAuditState(audit);
+  const auditDate = (iso: string) => new Intl.DateTimeFormat(language, {
+    dateStyle: "medium", timeStyle: "short", timeZone: "UTC",
+  }).format(new Date(iso));
   const promptTool = audit.status === "completed" ? requestedPromptTool : "brief";
   const projects = [
     ...new Map(
@@ -947,11 +952,7 @@ export function Workspace({
             <div className="example-label live-label">
               <ShieldCheck size={15} />
               <span>
-                {audit.performance
-                  ? <UiText text={"Browser measurements collected · open Performance for page coverage"} />
-                  : active
-                    ? <UiText text={"Audit in progress · measurements will appear as checks finish"} />
-                    : <UiText text={"Page observations collected · run again to add current browser measurements"} />}
+                <UiText text={job.banner} />
               </span>
               <button onClick={() => navigate("Integrations")}>
                 <UiText text={"View capabilities"} />
@@ -992,15 +993,16 @@ export function Workspace({
                   </button>
                 )}
               </div>
-              <p>{audit.error ?? audit.events.at(-1)?.message}</p>
+              <p role="status">{audit.error ?? audit.events.at(-1)?.message ?? t(job.banner)}</p>
+              <dl className="audit-job-facts">
+                {job.startedAt && <div><dt><UiText text="Started at" /></dt><dd><time dateTime={job.startedAt}>{auditDate(job.startedAt)} <bdi>UTC</bdi></time></dd></div>}
+                {job.finishedAt && <div><dt><UiText text="Finished at" /></dt><dd><time dateTime={job.finishedAt}>{auditDate(job.finishedAt)} <bdi>UTC</bdi></time></dd></div>}
+                <div><dt><UiText text="Pages saved so far" /></dt><dd><bdi>{new Intl.NumberFormat(language).format(job.pagesSaved)}</bdi></dd></div>
+              </dl>
               <div className="event-log">
                 {audit.events.slice(-5).map((e, i) => (
                   <div key={i}>
-                    <time>
-                      {new Date(e.time).toLocaleTimeString("en-GB", {
-                        timeZone: "Asia/Jerusalem",
-                      })}
-                    </time>
+                    <time dateTime={e.time}>{Number.isFinite(Date.parse(e.time)) ? <>{auditDate(e.time)} <bdi>UTC</bdi></> : "—"}</time>
                     <span>{e.message}</span>
                   </div>
                 ))}
@@ -1075,6 +1077,7 @@ export function Workspace({
             <AuditV2ReportPanel
               key={audit.id}
               report={v2Report}
+              partial={audit.status === "failed" || audit.status === "cancelled"}
               visibilityUrl={!demo && !audit.synthetic && audit.status === "completed" ? audit.url : undefined}
               issuesHref={hrefFor("Issues")}
               promptHref={hrefFor("Fix prompt", {selectedIds: []})}

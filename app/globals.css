@@ -1798,6 +1798,9 @@ td strong {
   padding: 20px;
   margin-bottom: 20px;
 }
+.audit-job-facts { display: flex; flex-wrap: wrap; gap: 12px 24px; margin: 12px 0; }
+.audit-job-facts dt { font-size: 12px; font-weight: 650; }
+.audit-job-facts dd { margin: 2px 0 0; font-size: 13px; overflow-wrap: anywhere; }
 .progress-panel > p {
   font-size: 11px;
   color: #66725a;
