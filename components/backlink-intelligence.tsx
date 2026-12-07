@@ -17,6 +17,8 @@ import {
   type BacklinkSnapshot,
 } from "@/lib/backlink-intelligence";
 
+import { backlinkOpportunityReview, backlinkReviewLimit } from "@/lib/backlink-opportunity-review";
+
 const MAX_COMPETITORS = 3;
 const PAGE_SIZE = 15;
 
@@ -35,6 +37,12 @@ const arabic = {
   "Record provenance": "سجّل مصدر اللقطة",
   "Entered by you; not confirmed by SiteRadar. Blank fields are unknown.": "مدخلة منك ولم يتحقق منها SiteRadar. الحقول الفارغة غير معروفة.",
   "Up to three URL pairs from the competitor file": "حتى ثلاثة أزواج روابط من ملف المنافس",
+  "Select for opportunity review": "أضف لمراجعة الفرص",
+  "Review opportunities": "راجع فرص الروابط",
+  "Choose up to 20 domains from the competitor-only snapshot. These are research candidates, not recommendations to contact anyone. The comparison does not check links live.": "اختَر حتى 20 نطاقًا من لقطة المنافس. هاي فرص للدراسة، مش توصيات للتواصل. المقارنة ما بتفحص الروابط مباشرة.",
+  "Selected domains": "النطاقات المختارة",
+  "I reviewed these examples for editorial relevance and will not use spam, paid links, or automated outreach.": "راجعت الأمثلة من ناحية صلتها بالمحتوى، وما رح أستخدم رسائل مزعجة أو روابط مدفوعة أو تواصل آلي.",
+  "Download reviewed shortlist": "نزّل قائمة الفرص المُراجَعة",
   "Choose CSV": "اختر ملف CSV",
   "Replace CSV": "استبدل ملف CSV",
   "Reading CSV…": "تجري قراءة ملف CSV…",
@@ -93,7 +101,7 @@ function useBacklinkText() {
   };
 }
 
-type SnapshotSelection = { name: string; snapshot: BacklinkSnapshot; source?: string; date?: string; coverage?: string };
+type SnapshotSelection = { id: number; name: string; snapshot: BacklinkSnapshot; source?: string; date?: string; coverage?: string };
 type SnapshotLabel = "Current snapshot" | "Previous snapshot" | "Competitor snapshot";
 type SelectionError = BacklinkImportError | "readFailed";
 
@@ -143,7 +151,7 @@ function SnapshotPicker({ label, site, value, onChange }: {
       if (id !== request.current) return;
       const csv = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
       const result = parseBacklinkCsv(csv, site);
-      if (result.ok) onChange({ name: file.name, snapshot: result.snapshot });
+      if (result.ok) onChange({ id, name: file.name, snapshot: result.snapshot });
       else setError(result.error);
     } catch {
       if (id === request.current) setError("readFailed");
@@ -338,14 +346,30 @@ function ProjectBacklinks({ current, previous }: { current?: BacklinkSnapshot; p
   );
 }
 
-function CompetitorComparison({ site, current, competitor }: {
+function CompetitorComparison({ site, project, current, competitor }: {
   site: string;
-  current: BacklinkSnapshot;
-  competitor: BacklinkSnapshot;
+  project: string;
+  current: SnapshotSelection;
+  competitor: SnapshotSelection;
 }) {
   const { t, number } = useBacklinkText();
   const { t: shared } = useUiLanguage();
-  const comparison = useMemo(() => compareBacklinkCompetitor(current, competitor), [current, competitor]);
+  const comparison = useMemo(() => compareBacklinkCompetitor(current.snapshot, competitor.snapshot), [current.snapshot, competitor.snapshot]);
+  const [selected,setSelected] = useState<string[]>([]);
+  const [approved,setApproved] = useState<string|null>(null);
+  const metadata = (selection: SnapshotSelection, scope: string) => ({
+    site:scope,name:selection.name,source:selection.source,date:selection.date,coverage:selection.coverage,
+  });
+  const projectSource = metadata(current,project);
+  const competitorSource = metadata(competitor,site);
+  const reviewKey = JSON.stringify([projectSource,competitorSource,selected]);
+  const plan = backlinkOpportunityReview(projectSource,competitorSource,comparison.competitorOnlyDomains,selected,approved===reviewKey);
+  const download = () => {
+    if (!plan) return;
+    const url=URL.createObjectURL(new Blob([JSON.stringify(plan,null,2)+"\n"],{type:"application/json"}));
+    const anchor=document.createElement("a"); anchor.href=url; anchor.download="siteradar-backlink-review.json"; anchor.click();
+    setTimeout(()=>URL.revokeObjectURL(url),2000);
+  };
   const metrics = [
     { label: "Shared referring domains", count: comparison.sharedDomains },
     { label: "Only in project export", count: comparison.projectOnlyDomains },
@@ -362,14 +386,29 @@ function CompetitorComparison({ site, current, competitor }: {
           </div>
         ))}
       </dl>
-      <BacklinkTable label={`${t("Only in competitor export")} · ${site}`} columns={[shared("Domain"), t("Unique backlinks"), t("Up to three URL pairs from the competitor file")]}
+      <BacklinkTable label={`${t("Only in competitor export")} · ${site}`} columns={[shared("Domain"), t("Unique backlinks"), t("Up to three URL pairs from the competitor file"), t("Select for opportunity review")]}
         rows={comparison.competitorOnlyDomains} empty={t("No referring domains appear exclusively in this competitor export.")}
         renderRow={({ domain, links, examples }) => <tr key={domain}>
           <td className="[overflow-wrap:anywhere]"><bdi>{domain}</bdi></td><td>{number(links)}</td>
           <td className="[overflow-wrap:anywhere]"><ul className="space-y-2">{examples.map(({sourceUrl,targetUrl}) =>
             <li key={JSON.stringify([sourceUrl,targetUrl])}><bdi>{sourceUrl}</bdi><br/><bdi>{targetUrl}</bdi></li>
           )}</ul></td>
+          <td><input type="checkbox" aria-label={`${t("Select for opportunity review")} · ${domain}`}
+            checked={selected.includes(domain)} disabled={!examples.length || (!selected.includes(domain) && selected.length>=backlinkReviewLimit)}
+            onChange={event=>{setApproved(null);setSelected(values=>event.target.checked?[...values,domain]:values.filter(value=>value!==domain));}} /></td>
         </tr>} />
+      {comparison.competitorOnlyDomains.length>0 && <section className="space-y-2" aria-label={t("Review opportunities")}>
+        <h5 className="font-semibold">{t("Review opportunities")}</h5>
+        <p className="muted text-xs">{t("Choose up to 20 domains from the competitor-only snapshot. These are research candidates, not recommendations to contact anyone. The comparison does not check links live.")}</p>
+        <p role="status">{t("Selected domains")}: {number(selected.length)}</p>
+        {selected.length>0 && <ul className="flex flex-wrap gap-2 text-xs">{selected.map(domain=><li key={domain}><bdi className="[overflow-wrap:anywhere]">{domain}</bdi></li>)}</ul>}
+        <label className="flex items-start gap-2 text-xs">
+          <input type="checkbox" checked={approved===reviewKey} disabled={!selected.length}
+            onChange={event=>setApproved(event.target.checked?reviewKey:null)}/>
+          {t("I reviewed these examples for editorial relevance and will not use spam, paid links, or automated outreach.")}
+        </label>
+        <button className="btn" type="button" disabled={!plan} onClick={download}>{t("Download reviewed shortlist")}</button>
+      </section>}
     </div>
   );
 }
@@ -379,7 +418,7 @@ function CompetitorSlot({ position, site, project, otherSites, current, onSelect
   site?: string;
   project: string;
   otherSites: string[];
-  current?: BacklinkSnapshot;
+  current?: SnapshotSelection;
   onSelect: (site: string) => void;
   onRemove: () => void;
 }) {
@@ -401,7 +440,7 @@ function CompetitorSlot({ position, site, project, otherSites, current, onSelect
           {t("Remove competitor")}
         </button>
       </div>
-      {site ? <CompetitorSnapshot site={site} current={current} /> : (
+      {site ? <CompetitorSnapshot site={site} project={project} current={current} /> : (
         <form className="space-y-2" onSubmit={(event) => {
           event.preventDefault();
           setAttempted(true);
@@ -422,13 +461,13 @@ function CompetitorSlot({ position, site, project, otherSites, current, onSelect
   );
 }
 
-function CompetitorSnapshot({ site, current }: { site: string; current?: BacklinkSnapshot }) {
+function CompetitorSnapshot({ site, project, current }: { site: string; project: string; current?: SnapshotSelection }) {
   const [value, setValue] = useState<SnapshotSelection>();
   const { t } = useBacklinkText();
   return (
     <>
       <SnapshotPicker label="Competitor snapshot" site={site} value={value} onChange={setValue} />
-      {value && (current ? <CompetitorComparison site={site} current={current} competitor={value.snapshot} />
+      {value && (current ? <CompetitorComparison key={`${current.id}:${value.id}`} site={site} project={project} current={current} competitor={value} />
         : <p className="muted text-xs">{t("Add your current project snapshot to compare referring domains.")}</p>)}
     </>
   );
@@ -477,7 +516,7 @@ function BacklinkPanel({ site }: { site: string | null }) {
             }}>{t("Add competitor")}</button>}
           </div>
           {competitors.map(({ id, site: competitorSite }, index) => (
-            <CompetitorSlot key={id} position={index + 1} project={site} site={competitorSite} current={current?.snapshot}
+            <CompetitorSlot key={id} position={index + 1} project={site} site={competitorSite} current={current}
               otherSites={competitors.flatMap((item) => item.id !== id && item.site ? [item.site] : [])}
               onSelect={(site) => setCompetitors((items) => items.map((item) => item.id === id ? { id, site } : item))}
               onRemove={() => setCompetitors((items) => items.filter((item) => item.id !== id))} />
