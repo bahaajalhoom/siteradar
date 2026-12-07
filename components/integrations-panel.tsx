@@ -1,5 +1,5 @@
 "use client";
-import { UiText } from '@/components/ui-language';
+import { UiText, useUiLanguage } from '@/components/ui-language';
 import Link from "next/link";
 import { useEffect, useState, type FormEvent } from "react";
 import { toast } from "sonner";
@@ -13,6 +13,9 @@ import {
 } from "@phosphor-icons/react";
 import {apiFetch} from "@/lib/api";
 export function IntegrationsPanel({ demo = false }: { demo?: boolean }) {
+  const { language } = useUiLanguage();
+  const ar = language === "ar";
+  const [platform, setPlatform] = useState(false);
   const [connected, setConnected] = useState(false),
     [key, setKey] = useState(""),
     [pending, setPending] = useState(false),
@@ -22,7 +25,9 @@ export function IntegrationsPanel({ demo = false }: { demo?: boolean }) {
     try {
       const r = await apiFetch("/api/integrations");
       if (!r.ok) throw new Error();
-      setConnected((await r.json()).data.serpapi);
+      const { data } = await r.json();
+      setConnected(data.serpapi);
+      setPlatform(data.platformAi === true);
       setError("");
     } catch {
       setError("Could not load provider status. Try again.");
@@ -127,6 +132,13 @@ export function IntegrationsPanel({ demo = false }: { demo?: boolean }) {
           </span>
         </div>
       </div>
+      <section className="panel report-panel">
+        <h3>{ar ? "قياس AI من SiteRadar" : "SiteRadar-managed AI visibility"}</h3>
+        <p>{ar ? "من إعدادات الفحص، بدون حساب خارجي أو مفتاح منك. ما بغيّر اتصال SerpApi اختياريًا." : "Runs from scan settings without your own API key. Does not replace your optional SerpApi connection."}</p>
+        <p className="muted">{!loaded ? (ar ? "جارٍ التحقق" : "Checking availability") :
+          platform ? (ar ? "متاح في إعدادات الفحص" : "Available in scan settings") :
+          (ar ? "لم يُفعّل على هذا الخادم" : "Not enabled on this server")}</p>
+      </section>
       {error && (
         <p className="form-error">
           {error}

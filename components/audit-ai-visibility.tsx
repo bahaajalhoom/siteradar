@@ -54,7 +54,7 @@ export function AuditAiVisibility({ url, report }: { url: string; report: AuditV
   const rows = assessVisibilityFrequency(evidence?.rows ?? [], domain ?? "", evidence?.aliases ?? []);
   const overview = auditOverviewVisibility(report.visibility);
   const aiMode = auditOverviewVisibility(report.visibility, googleAiModeEngine);
-  const platformRows = (report.visibility.aiQueries ?? []).filter(row => row.engine === "OpenAI API web search" || row.engine === "Claude API web search").slice(0,2);
+  const platformRows = (report.visibility.aiQueries ?? []).filter(row => ["OpenAI API web search", "Claude API web search", "Perplexity Sonar API web search", "Grok API web search"].includes(row.engine)).slice(0,4);
   const coverageText = loaded
     ? t("This scan may include Google AI Overview and optional Google AI Mode evidence. Saved browser answers appear separately and are not live checks.", "الفحص ممكن يجيب رصد Google AI Overview، ورصد Google AI Mode إذا فعّلته. إجابات المتصفح المحفوظة مبينة بشكل منفصل، ومش فحص حي.")
     : t("Loading saved AI answers…", "جاري تحميل إجابات الذكاء الاصطناعي المحفوظة…");

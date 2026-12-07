@@ -20,7 +20,7 @@ type AiAppearance = {phrase:string; engine:string; provider:string; market:strin
 type AiSource = {domain:string; answers:number; gapAnswers:number; evidence:AiAppearance[]};
 type Query = NonNullable<AuditV2Report["visibility"]["aiQueries"]>[number];
 const googleEngines = new Set(["Google AI Overview","Google AI Mode"]);
-const directEngines = new Set(["OpenAI API web search","Claude API web search","Gemini API web search"]);
+const directEngines = new Set(["OpenAI API web search","Claude API web search","Gemini API web search","Perplexity Sonar API web search","Grok API web search"]);
 const namesDomain = (phrase:string,host:string) =>
   queryKey(phrase).split(/[^a-z0-9.-]+/gu).some(part=>isOwn(part.replace(/\.+$/u,""),host));
 
