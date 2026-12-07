@@ -1,0 +1,73 @@
+import assert from "node:assert/strict";
+import { createServer } from "node:http";
+import { readFile } from "node:fs/promises";
+import { resolve } from "node:path";
+import { chromium } from "playwright";
+import { scoreAuditV2 } from "../lib/audit-v2.ts";
+
+const root = resolve(".firebase/export");
+const mime = { js: "text/javascript", css: "text/css", json: "application/json", html: "text/html", svg: "image/svg+xml", woff2: "font/woff2" };
+const server = createServer(async (req, res) => {
+  try {
+    const path = new URL(req.url, "http://localhost").pathname;
+    const file = resolve(root, "." + (path.startsWith("/app") ? "/app/index.html" : /\.[a-z0-9]+$/i.test(path) ? path : path.replace(/\/$/, "") + "/index.html"));
+    if (!file.startsWith(root + "/")) return res.writeHead(400).end();
+    res.writeHead(200, { "Content-Type": mime[file.split(".").at(-1)] ?? "application/octet-stream" }).end(await readFile(file));
+  } catch { if (!res.headersSent) res.writeHead(404); res.end(); }
+});
+await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
+const host = "http://127.0.0.1:" + server.address().port;
+
+let browser;
+try {
+  browser = await chromium.launch();
+  const url = "https://example.test/";
+  const measuredAt = "2026-12-06T14:00:00Z";
+  const auditV2 = { auditVersion:"2", ruleVersion:"2.0.0",mode:"visible", measuredAt,
+    ...scoreAuditV2({checks:[],sampleUrls:[],siteCoverage:0}), checks:[],
+    crawl:{analyzed:1,discovered:1,eligible:1,coverage:1,limits:{pages:10,depth:null},skipped:[]},
+    visibility:{organic:{observations:1,latestAt:measuredAt,sources:["DataForSEO"]},ai:{observations:1,latestAt:measuredAt,sources:["SerpApi"]},
+      aiQueries:[{engine:"Google AI Mode",provider:"SerpApi",phrase:"website audit",checkedAt:measuredAt,language:"en",
+        device:"Desktop",market:"US",state:"citations_observed",citations:2,siteCitations:0,
+        sourceLinks:["https://publisher.example/guide","https://another.example/page"]},
+      {engine:"Google AI Mode",provider:"SerpApi",phrase:"SEO checks",checkedAt:measuredAt,language:"en",
+        device:"Desktop",market:"US",state:"data_incomplete",citations:5,siteCitations:0,
+        sourceLinks:["https://publisher.example/other","http://127.0.0.1/sensitive"]}]},
+    baseline:{score:72,scores:[]},
+  };
+  const audit={ id:"evidence-audit-fixture", projectId:"fixture", name:"Example",url,status:"completed",createdAt:measuredAt,
+    config:{url,country:"United States",language:"English",device:"Desktop",maxPages:10,keywords:["website audit"],authorized:true},
+    pages:[],findings:[],score:72,scores:[],events:[],auditV2,
+    rankings:[{phrase:"website audit",provider:"dataforseo",checkedAt:measuredAt,searched:2,position:null,url:null,
+      results:[{url:"https://rival.example/results",domain:"rival.example",title:"Result",position:2},
+        {url:"https://www.rival.example/duplicate",domain:"rival.example",title:"Duplicate",position:4}]}],
+  };
+  const page=await browser.newPage({viewport:{width:360,height:800},reducedMotion:"reduce"});
+  await page.route("https://api-siteradar.apps.taqat.academy/**", route=>{
+    const path=new URL(route.request().url()).pathname;
+    const data=path==="/api/auth/session"?{id:"fixture",name:"UI Fixture",email:"fixture@example.test"}
+      : path==="/api/audits"?[audit]:path.startsWith("/api/audits/")?audit:null;
+    return route.fulfill({json:{data},headers:{"Access-Control-Allow-Origin":host,"Access-Control-Allow-Credentials":"true"}});
+  });
+  await page.goto(host+"/app/audits/"+audit.id+"/competitors/");
+  const organic=page.getByRole("region",{name:"Organic search visibility rivals"});
+  const ai=page.getByRole("region",{name:"AI-cited sources and gaps"});
+  await organic.getByText("Configured queries with saved results: 1",{exact:true}).waitFor();
+  await organic.getByText("rival.example",{exact:true}).click();
+  await organic.getByRole("link",{name:"Open result",exact:true}).waitFor();
+  assert.equal(await organic.getByRole("link",{name:"Open result",exact:true}).getAttribute("href"),"https://rival.example/results");
+  assert.equal(await organic.getByText("publisher.example",{exact:true}).count(),0);
+  const publisher=ai.locator('details').filter({hasText:"publisher.example"});
+  await publisher.locator("summary").click();
+  await publisher.getByText("Cited source; your site was not cited in this answer",{exact:false}).waitFor();
+  await publisher.getByText("Cited source; no gap established",{exact:false}).waitFor();
+  assert.equal(await publisher.getByRole("link",{name:"Open cited page"}).count(),2);
+  assert.equal(await ai.locator('a[href*="127.0.0.1/sensitive"]').count(),0);
+  assert(await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth+1),"Competitors view overflows the viewport");
+  await page.evaluate(()=>localStorage.setItem("siteradar-ui-language","ar"));
+  await page.reload();
+  await page.getByRole("region",{name:"نطاقات تنافسك في نتائج البحث العضوية"}).waitFor();
+  await page.getByRole("region",{name:"المصادر التي استشهد بها الذكاء الاصطناعي والفجوات"}).waitFor();
+  assert.equal(await page.locator("html").getAttribute("dir"),"rtl");
+  console.log("Competitor evidence browser test passed: separated sources and gaps, safe links, Arabic, mobile.");
+} finally { await browser?.close(); server.close(); }

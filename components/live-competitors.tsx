@@ -1,33 +1,39 @@
+import { aiCitationSourceEvidence, organicCompetitorEvidence } from "@/lib/competitor-evidence";
+import styles from "./competitor-evidence.module.css";
 import { compareSearchCompetitors, configuredKeywordSnapshots } from '@/lib/search-insights';
-import { UiText } from '@/components/ui-language';
+import { UiText, useUiLanguage } from '@/components/ui-language';
 import type { Audit } from "@/lib/types";
 import { ChartPieSlice, ArrowRight } from "@phosphor-icons/react";
 export function observedCompetitors(audit: Audit) {
-  const map = new Map<
-    string,
-    { domain: string; appearances: number; positions: number[] }
-  >();
-  const own = new URL(audit.url).hostname.replace(/^www\./, "");
-  for (const rank of configuredKeywordSnapshots(audit).values()) {
-    if (rank.error) continue;
-    const seen = new Set<string>();
-    for (const r of rank.results) {
-      if (r.domain === own || r.domain.endsWith(`.${own}`)) continue;
-      if (seen.has(r.domain)) continue;
-      seen.add(r.domain);
-      const c = map.get(r.domain) ?? {
-        domain: r.domain,
-        appearances: 0,
-        positions: [],
-      };
-      c.appearances++;
-      c.positions.push(r.position);
-      map.set(r.domain, c);
-    }
-  }
-  return [...map.values()]
-    .sort((a, b) => b.appearances - a.appearances)
-    .slice(0, 20);
+  return organicCompetitorEvidence(audit).rivals;
+}
+
+type Copy = readonly [en:string,ar:string];
+function EvidenceRows({ audit }: { audit:Audit }) {
+  const {language}=useUiLanguage();
+  const l=(value:Copy)=>value[language==="ar"?1:0];
+  const f=(n:number)=>n.toLocaleString(language);
+  const ai=aiCitationSourceEvidence(audit);
+  return <section className={styles.evidence} aria-labelledby="ai-cited-sources">
+    <h3 id="ai-cited-sources">{l(["AI-cited sources and gaps","المصادر التي استشهد بها الذكاء الاصطناعي والفجوات"])}</h3>
+    <p>{l(["These domains were cited by an AI answer. A citation does not make a domain a business competitor.",
+      "ظهرت هذه النطاقات كمصادر في إجابات الذكاء الاصطناعي؛ هذا لا يعني أنها منافسة تجارياً."])}</p>
+    {ai.withSourceLinks>0 && <p className="muted">
+      {l(["Answers with saved source links","إجابات بروابط مصادر محفوظة"])}: {f(ai.withSourceLinks)} · {l(["Complete answers comparable for gaps","إجابات مكتملة قابلة للمقارنة"])}: {f(ai.comparableAnswers)}
+    </p>}
+    {ai.sources.length ? <div className={styles.sourceRows}>{ai.sources.map(row=>
+      <details key={row.domain} className={styles.sourceRow}>
+        <summary><bdi>{row.domain}</bdi> · {l(["Cited answers","إجابات تستشهد به"])}: {f(row.answers)} · {l(["Gap answers","إجابات بفجوة"])}: {f(row.gapAnswers)}</summary>
+        <ul>{row.evidence.map((item,index)=><li key={index}>
+          <bdi>{item.phrase}</bdi> · <bdi>{item.engine}</bdi>{item.market && <> · <bdi>{item.market}</bdi></>}{item.provider && <> · <bdi>{item.provider}</bdi></>} · {item.gap
+            ? l(["Cited source; your site was not cited in this answer","استُشهد بالمصدر دون موقعك في هذه الإجابة"])
+            : l(["Cited source; no gap established","مصدر مستشهد به؛ لم تثبت فجوة"])} · <a href={item.url} target="_blank" rel="noopener noreferrer">{l(["Open cited page","فتح الصفحة المستشهد بها"])}</a>
+        </li>)}</ul>
+      </details>)}</div> : <p className="muted">{l(["No other cited domains are available in the saved source evidence. This is not a measured absence.",
+      "لا توجد نطاقات أخرى متاحة في أدلة المصادر المحفوظة. هذا لا يثبت أنها غابت عن الإجابات."])}</p>}
+    <p className="muted">{l(["A gap counts only when the complete saved citation list includes this source but excludes your domain.",
+      "تُحسب الفجوة فقط عندما تضم قائمة الاستشهادات المحفوظة الكاملة هذا المصدر دون نطاقك."])}</p>
+  </section>;
 }
 
 export function LiveCompetitors({ audit, history, onConnect }: {
@@ -35,11 +41,17 @@ export function LiveCompetitors({ audit, history, onConnect }: {
   history: Audit[];
   onConnect: () => void;
 }) {
-  const competitors = observedCompetitors(audit);
+  const {language}=useUiLanguage();
+  const l=(value:Copy)=>value[language==="ar"?1:0];
+  const {rivals:competitors,measuredQueries}=organicCompetitorEvidence(audit);
   const benchmark = compareSearchCompetitors(audit, history, competitors.map(competitor => competitor.domain));
   const notable=benchmark?.rows.filter(row=>Math.abs(row.after-row.before)>=2 || (row.averageChange!==null && Math.abs(row.averageChange)>=3))
     .sort((a,b)=>Math.abs(b.after-b.before)-Math.abs(a.after-a.before)).slice(0,5) ?? [];
-  return competitors.length ? (
+  return <>
+    <section className={styles.evidence} aria-labelledby="organic-search-rivals">
+    <h3 id="organic-search-rivals">{l(["Organic search visibility rivals","نطاقات تنافسك في نتائج البحث العضوية"])}</h3>
+    {measuredQueries>0 && <p className="muted">{l(["Configured queries with saved results","استعلامات محفوظة بنتائج مرصودة"])}: {measuredQueries.toLocaleString(language)}</p>}
+    {competitors.length ? (
     <>
       <div className="measurement-note">
         <ChartPieSlice size={20} />
@@ -52,7 +64,7 @@ export function LiveCompetitors({ audit, history, onConnect }: {
           <thead>
             <tr>
               <th><UiText text={"Domain"} /></th>
-              <th>Query appearances</th>
+              <th>{l(["Query appearances","مرات الظهور حسب الاستعلام"])}</th>
               <th><UiText text={"Average position"} /></th>
               <th><UiText text={"Source"} /></th>
             </tr>
@@ -61,7 +73,12 @@ export function LiveCompetitors({ audit, history, onConnect }: {
             {competitors.map((c) => (
               <tr key={c.domain}>
                 <td>
-                  <strong>{c.domain}</strong>
+                  <details className={styles.sourceRow}>
+                    <summary><strong><bdi>{c.domain}</bdi></strong></summary>
+                    <ul>{c.evidence.map((item,index)=><li key={index}>
+                      <bdi>{item.phrase}</bdi> · <bdi>#{item.position}</bdi>{item.market && <> · <bdi>{item.market}</bdi></>} · <bdi>{item.provider}</bdi> · <a href={item.url} target="_blank" rel="noopener noreferrer">{l(["Open result","فتح النتيجة"])}</a>
+                    </li>)}</ul>
+                  </details>
                 </td>
                 <td>{c.appearances}</td>
                 <td>
@@ -69,7 +86,7 @@ export function LiveCompetitors({ audit, history, onConnect }: {
                     c.positions.reduce((a, b) => a + b, 0) / c.positions.length
                   ).toFixed(1)}
                 </td>
-                <td>SerpApi · Google</td>
+                <td><bdi>{[...new Set(c.evidence.map(item=>item.provider))].join(" · ")}</bdi></td>
               </tr>
             ))}
           </tbody>
@@ -109,15 +126,15 @@ export function LiveCompetitors({ audit, history, onConnect }: {
   ) : (
     <div className="empty-state">
       <ChartPieSlice size={35} />
-      <h3>Your comparison starts with shared search results.</h3>
-      <p>
-        Competitor comparisons use automatic search snapshots for the same keywords and market.
-        Open Keywords to explore the results directly on Google.
-      </p>
+      <p>{l(["No rival domains are shown in the saved organic results. Add search evidence to compare your visibility for the same queries.",
+        "لا تظهر نطاقات منافسة في نتائج البحث العضوية المحفوظة. أضف أدلة بحث لمقارنة الظهور لنفس الاستعلامات."])}</p>
       <button className="btn" onClick={onConnect}>
-        Set up search results
+        {l(["Set up search results","إعداد نتائج البحث"])}
         <ArrowRight size={17} />
       </button>
     </div>
-  );
+    )}
+    </section>
+    <EvidenceRows audit={audit} />
+  </>;
 }
