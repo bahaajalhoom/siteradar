@@ -36,7 +36,8 @@ try {
     visibility: { organic: { observations: 0, latestAt: null, sources: [] }, ai: { observations: 1, latestAt: "2026-12-06T14:00:00Z", sources: ["SerpApi"] },
       aiQueries: [
         { engine:"Google AI Overview", provider:"SerpApi", phrase:"audit tool", checkedAt:"2026-12-06T14:00:00Z", language:"en", device:"Desktop", market:"US", state:"citations_observed", citations:2, siteCitations:1 },
-        { engine:"Google AI Overview", provider:"SerpApi", phrase:"SEO checks", checkedAt:"2026-12-06T14:00:00Z", language:"en", device:"Desktop", market:"US", state:"data_incomplete", citations:0, siteCitations:0 }
+        { engine:"Google AI Overview", provider:"SerpApi", phrase:"SEO checks", checkedAt:"2026-12-06T14:00:00Z", language:"en", device:"Desktop", market:"US", state:"data_incomplete", citations:0, siteCitations:0 },
+        { engine:"Google AI Mode", provider:"SerpApi", phrase:"website tooling", checkedAt:"2026-12-06T14:00:00Z", language:"en", device:"Desktop", market:"US", state:"citations_observed", citations:2, siteCitations:0 }
       ] },
     checks: findings, baseline: { score: 84, scores: [] },
     aeoCoverage: { candidates: 8, questionPages: 4, missingNearby: 1, vagueCandidates: 1, rated: 0, good: 0, moderate: 0, weak: 0 },
@@ -45,9 +46,13 @@ try {
     config: { url, country: "United States", language: "English", device: "Desktop", maxPages: 100, keywords: [], authorized: true },
     pages: [], findings: [], score: 84, scores: [], events: [], auditV2 };
   const page = await browser.newPage({ viewport: { width: 1440, height: 1000 }, reducedMotion: "reduce" });
+  const postedAudits = [];
   await page.route("https://api-siteradar.apps.taqat.academy/**", async route => {
     const path = new URL(route.request().url()).pathname;
-    const response = path === "/api/auth/session" ? { data: { id: "fixture", name: "UI Fixture", email: "fixture@example.test" } }
+    if (path === "/api/audits" && route.request().method() === "POST") postedAudits.push(route.request().postDataJSON());
+    const response = path === "/api/integrations" ? { data: { serpapi: true, personalSerpapi: true, googleAiMode: true } }
+      : path === "/api/audits" && route.request().method() === "POST" ? { data: audit }
+      : path === "/api/auth/session" ? { data: { id: "fixture", name: "UI Fixture", email: "fixture@example.test" } }
       : path === "/api/audits" ? { data: [audit] } : path.startsWith("/api/audits/") ? { data: audit } : { data: null };
     const headers = { "Access-Control-Allow-Origin": host, "Access-Control-Allow-Credentials": "true" };
     await route.fulfill({ json: response, headers });
@@ -58,7 +63,8 @@ try {
   const visibility = page.getByRole("region", { name: "Observed AI visibility" });
   const row = name => visibility.getByRole("row").filter({ has: page.getByRole("rowheader", { name, exact: true }) });
   await row("Google AI Overview").getByText("1/1", { exact: true }).waitFor();
-  assert.equal(await row("Google AI Mode").getByText("Not measured", { exact: true }).count(), 2);
+  await row("Google AI Mode").getByText("0/1", { exact: true }).waitFor();
+  assert.equal(await row("Google AI Mode").getByText("Not measured", { exact: true }).count(), 1);
   const sample = { engine:"chatgpt", query:"What audit tools are there?", checkedAt:"2026-12-05T09:00:00.000Z", source:"manual", status:"observed", answer:"Example Brand is one option.", citations:[url] };
   await page.evaluate(({ key, sample }) => {
     localStorage.setItem(key, JSON.stringify({ siteDomain:"other.example", brands:"Example Brand", observations:[sample] }));
@@ -123,6 +129,23 @@ try {
   await aeoGroup.locator("summary").filter({ hasText: "Answer needs more context" }).click();
   await aeoGroup.getByText("Demonstration excerpt", { exact: false }).waitFor({ state: "visible" });
   assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), "Mobile findings overflow horizontally");
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.goto(base);
+  await page.getByRole("button", { name: "Scan settings" }).click();
+  const dialog = page.getByRole("dialog");
+  const aiModeOptIn = dialog.getByRole("checkbox", { name: /Check Google AI Mode with this audit/ });
+  await aiModeOptIn.waitFor();
+  assert.equal(await aiModeOptIn.isChecked(), false);
+  await aiModeOptIn.check();
+  await dialog.getByRole("button", { name: "Start website audit" }).click();
+  await dialog.getByText("Enter or edit at least one search phrase yourself", { exact: false }).waitFor();
+  assert.equal(postedAudits.length, 0);
+  await dialog.getByRole("textbox", { name: /Keywords/ }).fill("website audit tools");
+  await dialog.getByRole("button", { name: "Start website audit" }).click();
+  await dialog.waitFor({ state: "hidden" });
+  assert.equal(postedAudits.at(-1).trackGoogleAiMode, true);
+  assert.deepEqual(postedAudits.at(-1).keywords, ["website audit tools"]);
+  assert.equal(postedAudits.at(-1).keywordSource, "provided");
   console.log("Report UI passed: desktop/mobile, one report, expandable evidence, all checks toggle, full repair brief.");
 } finally {
   await browser?.close();

@@ -1,6 +1,6 @@
 "use client";
 import { UiText, useUiLanguage } from '@/components/ui-language';
-import { useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import {
   X,
@@ -25,7 +25,23 @@ export function NewAudit({
   onCreated: (a: Audit) => void;
   initialConfig?: AuditConfig;
 }) {
-  const { t } = useUiLanguage();
+  const { t, language } = useUiLanguage();
+  const ar = language === "ar";
+  const [searchSetup, setSearchSetup] = useState<{ supported: boolean; connected: boolean } | null>(null);
+  useEffect(() => {
+    if (!open) return;
+    const controller = new AbortController();
+    setSearchSetup(null);
+    void apiFetch("/api/integrations", { signal: controller.signal })
+      .then(async response => {
+        const data = response.ok ? (await response.json()).data : null;
+        if (!controller.signal.aborted) setSearchSetup({ supported: data?.googleAiMode === true, connected: data?.personalSerpapi === true });
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setSearchSetup({ supported: false, connected: false });
+      });
+    return () => controller.abort();
+  }, [open]);
   const urlList = useRef<HTMLTextAreaElement>(null);
   const [pending, setPending] = useState(false),
     [error, setError] = useState("");
@@ -40,6 +56,14 @@ export function NewAudit({
       const origin = new URL(url).origin;
       const included = parseScanUrlList(String(fd.get("includedUrls") ?? ""), origin);
       const depth = String(fd.get("maxDepth") ?? "");
+      const keywords = String(fd.get("keywords") ?? "").split(/[\n,]/).map(x => x.trim()).filter(Boolean);
+      const extractedUnchanged = initialConfig?.keywordSource === "extracted"
+        && keywords.length === initialConfig.keywords.length
+        && keywords.every((keyword, index) => keyword === initialConfig.keywords[index]);
+      const trackGoogleAiMode = searchSetup?.supported && searchSetup?.connected && fd.get("trackGoogleAiMode") === "on";
+      if (trackGoogleAiMode && (!keywords.length || extractedUnchanged)) {
+        throw new Error(ar ? "أدخل أو عدّل عبارة بحث بنفسك لتفعيل Google AI Mode." : "Enter or edit at least one search phrase yourself to enable Google AI Mode.");
+      }
       const response = await apiFetch("/api/audits", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -54,10 +78,11 @@ export function NewAudit({
           includeUrls: included.length ? included : undefined,
           performancePages: Number(fd.get("performancePages")),
           indexPublicBacklinks: fd.get("indexPublicBacklinks") === "on",
-          keywords: String(fd.get("keywords"))
-            .split(/[\n,]/)
-            .map((x) => x.trim())
-            .filter(Boolean),
+          keywords,
+          ...(searchSetup?.supported ? {
+            trackGoogleAiMode: !!trackGoogleAiMode,
+            keywordSource: extractedUnchanged ? "extracted" : keywords.length ? "provided" : undefined,
+          } : {}),
           authorized: fd.get("authorized") === "on",
         }),
       });
@@ -210,6 +235,17 @@ export function NewAudit({
                 defaultValue={initialConfig?.keywords.join("\n") ?? ""}
               />
             </label>
+            {searchSetup?.supported && <label className="check-label">
+              <input type="checkbox" name="trackGoogleAiMode" disabled={!searchSetup.connected}
+                defaultChecked={!!initialConfig?.trackGoogleAiMode && searchSetup.connected} />
+              <span>
+                <strong>{ar ? "افحص Google AI Mode مع التدقيق" : "Check Google AI Mode with this audit"}</strong>
+                <br />
+                {searchSetup.connected
+                  ? ar ? "لأول عبارتي بحث تدخلهم. حتى رصيدين من SerpApi لكل فحص، بما فيه إعادة الفحص من MCP." : "Uses the first two phrases entered and up to two SerpApi credits per run, including reruns through MCP."
+                  : ar ? "وصّل مفتاح SerpApi من صفحة التكاملات لتفعيل القياس." : "Connect your personal SerpApi key in Integrations to enable this check."}
+              </span>
+            </label>}
             <div className="notice">
               <Info size={18} />
               <p>

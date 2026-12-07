@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import styles from "@/app/audit-v2.module.css";
 import { useUiLanguage } from "./ui-language";
-import { auditOverviewVisibility } from "@/lib/audit-observed-visibility";
+import { auditOverviewVisibility, googleAiModeEngine } from "@/lib/audit-observed-visibility";
 import { auditDomain } from "@/lib/visibility-readiness";
 import {
   AI_VISIBILITY_ENGINES, assessVisibilityFrequency, normalizeAiVisibilityDomain,
@@ -53,9 +53,9 @@ export function AuditAiVisibility({ url, report }: { url: string; report: AuditV
   const evidence = local && domain === local.domain ? local : null;
   const rows = assessVisibilityFrequency(evidence?.rows ?? [], domain ?? "", evidence?.aliases ?? []);
   const overview = auditOverviewVisibility(report.visibility);
-  const { matched: overviewCited, measured: overviewMeasured, state: overviewState } = overview.citations;
+  const aiMode = auditOverviewVisibility(report.visibility, googleAiModeEngine);
   const coverageText = loaded
-    ? t("The website scan can include Google AI Overview citations when search evidence is returned. The other engines below show actual answers saved for this domain in this browser, not a new live query to each engine.", "فحص الموقع ممكن يجيب استشهادات Google AI Overview إذا رجعت من مزوّد البحث. باقي المحركات بتعرض إجابات فعلية محفوظة لهذا الدومين بنفس المتصفح، مش فحص مباشر جديد لكل محرك.")
+    ? t("This scan may include Google AI Overview and optional Google AI Mode evidence. Saved browser answers appear separately and are not live checks.", "الفحص ممكن يجيب رصد Google AI Overview، ورصد Google AI Mode إذا فعّلته. إجابات المتصفح المحفوظة مبينة بشكل منفصل، ومش فحص حي.")
     : t("Loading saved AI answers…", "جاري تحميل إجابات الذكاء الاصطناعي المحفوظة…");
   const count = (hits: number, total: number) => `${number(hits)}/${number(total)}`;
   return <section className={`panel ${styles.card} ${styles.stack}`} aria-labelledby="report-ai-visibility">
@@ -69,14 +69,14 @@ export function AuditAiVisibility({ url, report }: { url: string; report: AuditV
           <th scope="col">{t("Mentioned the brand", "ذكر اسمك")}</th>
         </tr></thead>
         <tbody>
-          <tr>
-            <th scope="row">{overview.engine}</th>
-            <td>{overviewMeasured ? <><bdi>{count(overviewCited, overviewMeasured)}</bdi> · {overviewCited ? t("Cited in this scan", "استشهد بموقعك في الفحص") : t("No site link in measured answers", "ما استشهد بموقعك في الإجابات المقاسة")}</>
-              : overviewState === "no_usable_data" ? t("No usable citation data", "ما في بيانات استشهاد صالحة للقياس") : t("Not measured", "لم يُقَس")}</td>
+          {[overview, aiMode].map(({ engine, citations: { matched, measured, state } }) => <tr key={engine}>
+            <th scope="row">{engine}</th>
+            <td>{measured ? <><bdi>{count(matched, measured)}</bdi> · {matched ? t("Cited in this scan", "استشهد بموقعك في الفحص") : t("No site link in measured answers", "ما استشهد بموقعك في الإجابات المقاسة")}</>
+              : state === "no_usable_data" ? t("No usable citation data", "ما في بيانات استشهاد صالحة للقياس") : t("Not measured", "لم يُقَس")}</td>
             <td>{t("Not measured", "لم يُقَس")}</td>
-          </tr>
-          {rows.map(row => <tr key={row.engine}>
-            <th scope="row">{AI_VISIBILITY_ENGINES[row.engine]}</th>
+          </tr>)}
+          {rows.filter(row => row.engine !== "google_ai_mode" || row.citations.total > 0 || row.mentions.total > 0 || row.partialPositive > 0).map(row => <tr key={row.engine}>
+            <th scope="row">{AI_VISIBILITY_ENGINES[row.engine]}{row.engine === "google_ai_mode" && <><br/><small>{t("Saved answers", "إجابات محفوظة")}</small></>}</th>
             {[row.citations, row.mentions].map((metric, index) => <td key={index}>
               {metric.total > 0 && <><bdi>{count(metric.hits, metric.total)}</bdi> · </>}
               {status[metric.state][ar ? 1 : 0]}
