@@ -109,7 +109,7 @@ try {
   await backlinks.getByRole("button",{name:"Add competitor",exact:true}).click();
   await backlinks.getByLabel(/Enter the competitor’s hostname/).fill("competitor.test");
   await backlinks.getByRole("button",{name:"Use site",exact:true}).click();
-  await backlinks.getByLabel(/Competitor snapshot.*competitor.test/).setInputFiles(seed("https://referrer.test/example,https://competitor.test/guide"));
+  await backlinks.getByLabel(/^Competitor snapshot.*competitor.test/).setInputFiles(seed("https://referrer.test/example,https://competitor.test/guide"));
   const gaps=backlinks.getByRole("table",{name:/Only in competitor export/});
   await gaps.getByText("https://referrer.test/example",{exact:true}).waitFor();
   await gaps.getByText("https://competitor.test/guide",{exact:true}).waitFor();
@@ -127,10 +127,10 @@ try {
   assert.equal(exported.outreachAuthorized,false);
   assert.equal(exported.project.source,"Private fixture export");
   assert.equal(exported.opportunities[0].evidence[0].targetUrl,"https://competitor.test/guide");
-  await backlinks.getByLabel("Export source (optional)").fill("Changed fixture export");
+  await backlinks.getByLabel("Export source (optional)").first().fill("Changed fixture export");
   assert(await exportButton.isDisabled(),"Changing provenance must invalidate the approval");
   await accept.check();
-  await backlinks.getByLabel(/Competitor snapshot.*competitor.test/).setInputFiles(seed("https://alternate.test/link,https://competitor.test/replacement"));
+  await backlinks.getByLabel(/^Competitor snapshot.*competitor.test/).setInputFiles(seed("https://alternate.test/link,https://competitor.test/replacement"));
   await gaps.getByText("https://alternate.test/link",{exact:true}).waitFor();
   assert(await exportButton.isDisabled(),"Replacing the CSV must clear shortlist and approval");
   assert(await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth+1),"Competitors view overflows the viewport");
