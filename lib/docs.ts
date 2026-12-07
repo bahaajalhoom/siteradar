@@ -189,6 +189,10 @@ const articles: Guide[] = [
         title: "Compare backlink exports",
         body: "In Competitors, import CSVs with source and target URL columns for your project, a previous snapshot, or a competitor. New and lost entries reflect the supplied snapshots. CSV comparisons use the rows in your exports. Record the source, capture date, and coverage under Record provenance if known; these are user-entered, not verified. Competitor gaps show up to three source and target pairs from that file per referring domain. Missing rows do not prove a link was removed. The SiteRadar backlink index appears separately.",
       },
+      {
+        title: "Review potential backlink opportunities",
+        body: "In Competitors → Backlink intelligence, load your project CSV and a competitor CSV. Under Only in competitor export, shortlist up to 20 domains with observed source and target URLs. Review whether they are editorially relevant and confirm the checklist against spam, paid links and automated outreach before downloading the local JSON. It retains file provenance; it is not live link verification and never contacts anyone.",
+      },
     ],
   },
   {
@@ -333,6 +337,11 @@ const articles: Guide[] = [
     title: "Changelog",
     description: "Product changes, measurement coverage, and the evidence behind them.",
     sections: [
+      {
+        title: "2026-12-07 · Review backlink opportunities",
+        body: "Shortlist link opportunities from observed competitor exports, note evidence and complete an editorial checklist before downloading a private review. No outreach is sent.",
+        link: { href: "/docs/search-rankings/", label: "Read the backlink opportunities guide" },
+      },
       {
         title: "2026-12-07 · Compare content campaign outcomes",
         body: "Compare Search Console page exports for two equivalent periods within a content batch without connecting an account. The result shows matched page counts, click and impression changes, and unmeasured pages. Input remains in your tab.",
