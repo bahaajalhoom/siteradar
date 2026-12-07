@@ -204,3 +204,5 @@
   .docs-mobile-nav { display: inline-flex; align-items: center; gap: 6px; margin-bottom: 18px; text-decoration: underline; text-underline-offset: 3px; }
   .docs-reading-nav { grid-template-columns: 1fr; }
 }
+
+.docs-release-date { display:inline-block; padding:4px 9px; margin-bottom:8px; background:#eaf1e3; border-radius:7px; color:#294c2e; font:600 .75rem/1.4 ui-monospace,monospace; }

@@ -1,7 +1,10 @@
 "use client";
-import { useId, useMemo, useState } from "react";
+import { useId, useMemo, useState, type ChangeEvent } from "react";
 import { ArrowUpRight, ListChecks } from "@phosphor-icons/react";
 import { actionRescanLimit, actionRescanUrls, actionStages, buildActionQueue, compareActionEvidence, type ActionDraft } from "@/lib/audit-actions";
+import { maxPlanBytes, readRepairPlan, repairPlanExport } from "@/lib/repair-plan-io";
+import { PageSnapshotChanges } from "./page-snapshot-changes";
+import type { ReturnPageComparison } from "@/lib/page-snapshot-comparison";
 import type { AuditV2Report } from "@/lib/audit-v2";
 import { useUiLanguage } from "./ui-language";
 import styles from "@/app/audit-v2.module.css";
@@ -25,8 +28,8 @@ const reasons = {
 } as const;
 const empty: ActionDraft = {assignee:"",due:"",stage:"planned"};
 
-export function AuditActions({report, previous, issuesHref, rescan}:{
-  report:AuditV2Report; previous?:AuditV2Report; issuesHref:string; rescan?:Rescan;
+export function AuditActions({auditId, report, previous, issuesHref, rescan, pageComparison}:{
+  auditId:string; report:AuditV2Report; previous?:AuditV2Report; issuesHref:string; rescan:Rescan; pageComparison:ReturnPageComparison;
 }) {
   const {language}=useUiLanguage();
   const l=(pair:Pair)=>pair[language==="ar"?1:0];
@@ -34,6 +37,11 @@ export function AuditActions({report, previous, issuesHref, rescan}:{
   const percent=new Intl.NumberFormat(language,{style:"percent",maximumFractionDigits:0});
   const titleId=useId();
   const [all,setAll]=useState(false);
+  const [message,setMessage]=useState("");
+  const [importing,setImporting]=useState(false);
+  const fileId=useId();
+  const scope={auditId, measuredAt:report.measuredAt, ruleVersion:report.ruleVersion, origin:rescan.origin};
+  const date=new Intl.DateTimeFormat(language,{dateStyle:"medium",timeStyle:"short",timeZone:"UTC"});
   const [drafts,setDrafts]=useState<Record<string,ActionDraft>>({});
   const queue=useMemo(()=>buildActionQueue(report.checks),[report.checks]);
   const changes=useMemo(()=>compareActionEvidence(report,previous),[report,previous]);
@@ -42,22 +50,40 @@ export function AuditActions({report, previous, issuesHref, rescan}:{
   const edit=(key:string,part:Partial<ActionDraft>)=>setDrafts(previousValues=>({
     ...previousValues,[key]:{...(previousValues[key] ?? empty),...part},
   }));
+  async function importPlan(event:ChangeEvent<HTMLInputElement>) {
+    const file=event.currentTarget.files?.[0];
+    event.currentTarget.value="";
+    if (!file||importing) return;
+    setImporting(true);
+    try {
+      const result=readRepairPlan(file.size<=maxPlanBytes?await file.text():"",scope,queue);
+      if (result.state==="different_audit") {
+        setMessage(l(["This plan belongs to a different audit. Open the original report.","الخطة من فحص ثاني. افتح تقريرها الأصلي."]));
+      } else if (result.state==="ready") {
+        // Existing edits take precedence over any values read from a file.
+        setDrafts(current=>({...result.drafts,...current}));
+        if (Object.keys(result.drafts).length) setAll(true);
+        setMessage(l([
+          `Plan loaded: ${number.format(Object.keys(result.drafts).length)} recognized, ${number.format(result.skipped)} skipped. Existing drafts were kept.`,
+          `تم فتح الخطة: ${number.format(Object.keys(result.drafts).length)} مهمة معروفة، و${number.format(result.skipped)} متخطّاة. مسوداتك الحالية بقيت زي ما هي.`,
+        ]));
+      } else setMessage(l(["Use a valid SiteRadar plan JSON file under 2 MB.","اختَر ملف خطة SiteRadar بصيغة JSON وحجمه أقل من 2 ميغابايت."]));
+    } catch {
+      setMessage(l(["The file could not be read.","ما قدرنا نقرأ الملف."]));
+    } finally {setImporting(false);}
+  }
   function downloadPlan() {
-    const body={
-      version:1, auditMeasuredAt:report.measuredAt, ruleVersion:report.ruleVersion,
-      tasks:planned.map(({key,check,priority:rank,urls})=>({
-        finding:check.ruleId,source:check.source,priority:rank,evidenceStatus:check.status,
-        recommendation:check.recommendation,affectedPages:urls.length,
-        ...(rescan?{verificationUrls:actionRescanUrls(urls,rescan.origin).slice(0,actionRescanLimit)}:{}),
-        ...drafts[key],
-      })),
-    };
-    const address=URL.createObjectURL(new Blob([JSON.stringify(body,null,2)+"\n"],{type:"application/json"}));
+    const payload=JSON.stringify(repairPlanExport(scope,queue,drafts),null,2)+"\n";
+    if (planned.length>1000||new TextEncoder().encode(payload).byteLength>maxPlanBytes) {
+      setMessage(l(["This plan is too large. Remove some drafts and download again.","الخطة كبيرة. شيل بعض المسودات ونزّلها مرة ثانية."]));
+      return;
+    }
+    const address=URL.createObjectURL(new Blob([payload],{type:"application/json"}));
     const anchor=document.createElement("a");
     anchor.href=address;anchor.download="siteradar-repair-plan.json";anchor.click();
     setTimeout(()=>URL.revokeObjectURL(address),2000);
   }
-  return <section className={`panel ${styles.card} ${styles.actionPanel}`} aria-labelledby={titleId}>
+  return <section id="repair-priorities" className={`panel ${styles.card} ${styles.actionPanel}`} aria-labelledby={titleId}>
     <header className={styles.actionHeader}>
       <div><span className={styles.iconBadge}><ListChecks size={19} aria-hidden="true"/></span>
         <h2 id={titleId}>{l(["Repair priorities","أولويات الإصلاح"])}</h2>
@@ -101,6 +127,12 @@ export function AuditActions({report, previous, issuesHref, rescan}:{
     {queue.length>5 && <button className="btn outline" type="button" aria-expanded={all} onClick={()=>setAll(value=>!value)}>
       {all ? l(["Show top five","اعرض أول خمس"]) : l(["Show all priorities","اعرض كل الأولويات"])}
     </button>}
+    {queue.length>0 && <div className={styles.actionFields}>
+      <label htmlFor={fileId}>{l(["Import repair plan","استورد خطة الإصلاح"])}
+        <input id={fileId} type="file" accept=".json,application/json" disabled={importing} onChange={importPlan}/>
+      </label>
+    </div>}
+    {message && <p role="status">{message}</p>}
     {queue.length>0 && <p className="muted">{l(["Drafts stay in this open report only. Assigning an owner does not notify anyone. Download your plan to keep a copy.","المسودات هون بس طالما التقرير مفتوح. تعيين مسؤول ما ببعت إشعار. نزّل الخطة إذا بدك تحتفظ فيها."])}</p>}
     {planned.length>0 && <button className="btn primary" type="button" onClick={downloadPlan}>{l(["Download repair plan","نزّل خطة الإصلاح"])} ({number.format(planned.length)})</button>}
     <details className={styles.miniDetails}>
@@ -116,5 +148,6 @@ export function AuditActions({report, previous, issuesHref, rescan}:{
           </section>)}
         </div>}
     </details>
+    <PageSnapshotChanges comparison={pageComparison} l={l} number={number} date={date} />
   </section>;
 }

@@ -47,7 +47,11 @@ try {
   };
   const audit = { id: "ui-audit-fixture", projectId: "fixture", name: "Example", url, status: "completed", createdAt: auditV2.measuredAt,
     config: { url, country: "United States", language: "English", device: "Desktop", maxPages: 100, keywords: [], authorized: true },
-    pages: [], findings: [], score: 84, scores: [], events: [], auditV2 };
+    pages: [{url,status:200,title:"Current fixture title",description:"",canonical:url,indexable:true,rendered:false,h1:[],schema:[]}],
+    findings: [], score: 84, scores: [], events: [], auditV2 };
+  const previousJob = {...audit,id:"reference-audit",createdAt:"2026-12-05T14:00:00Z",
+    pages:[{...audit.pages[0],title:"Previous fixture title"}],
+    auditV2:{...auditV2,measuredAt:"2026-12-05T14:00:00Z"}};
   const partial = { ...audit, id: "interrupted-fixture", status: "failed", finishedAt: "2026-12-06T14:15:00Z",
     startedAt: "2026-12-06T14:00:00Z", error: "Worker restarted during this scan. Run a new scan to retry.",
     pages: [{url, title:"Saved page"}] };
@@ -68,7 +72,7 @@ try {
     const response = path === "/api/integrations" ? { data: { serpapi: true, personalSerpapi: true, googleAiMode: true, platformAi: true } }
       : path === "/api/audits" && route.request().method() === "POST" ? { data: audit }
       : path === "/api/auth/session" ? { data: { id: "fixture", name: "UI Fixture", email: "fixture@example.test" } }
-      : path === "/api/audits" ? { data: [audit, partial] } : path.endsWith("/"+partial.id) ? { data: partial } : path.startsWith("/api/audits/") ? { data: audit } : { data: null };
+      : path === "/api/audits" ? { data: [audit, partial, previousJob] } : path.endsWith("/"+partial.id) ? { data: partial } : path.startsWith("/api/audits/") ? { data: audit } : { data: null };
     const headers = { "Access-Control-Allow-Origin": host, "Access-Control-Allow-Credentials": "true" };
     await route.fulfill({ json: response, headers });
   });
@@ -89,6 +93,14 @@ try {
   assert.equal(plan.tasks[0].finding,"REVIEW-LOW");
   assert.equal(plan.tasks[0].assignee,"QA fixture");
   assert.equal(plan.tasks[0].stage,"ready_to_verify");
+  await actions.getByRole("button",{name:"Remove from plan",exact:true}).click();
+  await actions.getByLabel("Import repair plan",{exact:true}).setInputFiles({
+    name:"plan.json",mimeType:"application/json",buffer:Buffer.from(JSON.stringify(plan)),
+  });
+  assert.equal(await actions.getByLabel("Owner",{exact:true}).inputValue(),"QA fixture");
+  await actions.getByText("Compare page snapshots",{exact:true}).click();
+  await actions.getByText("Previous fixture title",{exact:true}).waitFor();
+  await actions.getByText("Current fixture title",{exact:true}).waitFor();
   await actions.getByRole("button",{name:"Verify with a targeted scan",exact:true}).click();
   const targeted=page.getByRole("dialog");
   await targeted.waitFor();

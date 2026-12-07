@@ -44,6 +44,12 @@ try {
     });
     assert.equal(await article.locator("h1").count(),1,route);
     assert(!noHidden.test(await main.innerText()),"Hidden features advertised on "+route);
+    if (route==="/docs/changelog/") {
+      const dates=await article.locator("section time").evaluateAll(list=>list.map(t=>t.dateTime));
+      assert(dates.length>=6 && dates.every(value=>/^\d{4}-\d{2}-\d{2}$/.test(value)));
+      assert.deepEqual(dates,[...dates].sort().reverse());
+      await article.getByRole("heading",{name:"Import a repair plan and compare page snapshots"}).waitFor();
+    }
     for (const href of await article.locator("a").evaluateAll(all=>all.map(a=>a.getAttribute("href")))) {
       if (href.startsWith("#")) assert.equal(await article.locator(href).count(),1,route+href);
       if (href.startsWith("/")) await access(resolve(root,"."+href+(href.endsWith("/")?"index.html":"")));

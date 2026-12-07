@@ -210,7 +210,11 @@ const articles: Guide[] = [
       },
       {
         title: "Plan repairs from saved findings",
-        body: "In a completed audit, open Repair priorities to see why checks rank first. Add a finding to a draft, enter an owner and a date, and download the plan to keep it. The draft is not stored on the server and does not notify anyone. Use a targeted scan to verify affected URLs. The comparison counts changes only where the same URL and check were observed in both scans; a missing check is not a fix.",
+        body: "In a completed audit, open Repair priorities to see why checks rank first. Add a finding to a draft, enter an owner and a date, and download the plan to keep it. Reopen the same report and choose Import repair plan. Tasks that do not belong to that report are skipped or rejected; current drafts are kept. The draft is not stored on the server and does not notify anyone. Use a targeted scan to verify affected URLs. The comparison counts changes only where the same URL and check were observed in both scans; a missing check is not a fix.",
+      },
+      {
+        title: "Compare page snapshots",
+        body: "Open Compare page snapshots under Repair priorities. SiteRadar checks the last completed audit for the same project, start URL, market, language and device. Only URLs with saved HTTP responses in both scans are compared. Title, description, headings, canonical, indexability and detected schema types require a successful response and the same rendering method in both scans. Differences do not prove that a release caused them.",
       },
       {
         title: "Verify your changes",
@@ -297,6 +301,54 @@ const articles: Guide[] = [
     title: "Changelog",
     description: "Product changes, measurement coverage, and the evidence behind them.",
     sections: [
+      {
+        "title": "2026-12-07 · Import a repair plan and compare page snapshots",
+        "body": "Open Repair priorities in a completed audit to import a plan for that report. Compare saved HTTP status, indexability, canonical, title, description, H1 and schema observations across matching full or targeted scans. An absent page is not marked deleted or fixed.",
+        "link": {
+          "href": "/docs/reports-and-prompts/",
+          "label": "Read the repair workflow"
+        }
+      },
+      {
+        "title": "2026-12-07 · Prioritize fixes and download a repair plan",
+        "body": "Audit v2 gives a reason for each priority, links it to affected URLs, and opens a targeted scan for verification. Add an owner, due date and status and download the plan. Drafts do not notify anyone and are not stored on the server.",
+        "link": {
+          "href": "/docs/reports-and-prompts/",
+          "label": "See repair priorities"
+        }
+      },
+      {
+        "title": "2026-12-07 · Scan reliability and Google retry",
+        "body": "Delayed progress responses no longer move a stopped or completed audit back to running. Retry Google reporting from Overview; when evidence is no longer available, stale provider data is not included in a new repair brief.",
+        "link": {
+          "href": "/docs/troubleshooting/",
+          "label": "Open troubleshooting"
+        }
+      },
+      {
+        "title": "2026-12-07 · Report consistency and partial evidence",
+        "body": "Cancelled and failed scans identify saved partial evidence. The client report and Report API use the saved Audit v2 score, including a missing score when there is insufficient evidence. Whole-site coverage is separate from the discovered URL sample.",
+        "link": {
+          "href": "/docs/audit-v2/",
+          "label": "Read the methodology"
+        }
+      },
+      {
+        "title": "2026-12-07 · SiteRadar MCP sign-in and logo",
+        "body": "The OAuth sign-in uses SiteRadar branding. The MCP endpoint serves the SiteRadar icon and advertises it to compatible clients. The client controls which icon it displays.",
+        "link": {
+          "href": "/docs/developer-integrations/",
+          "label": "Open connection setup"
+        }
+      },
+      {
+        "title": "2026-12-07 · New documentation hub",
+        "body": "Guides are organized into five topics with search, category filters, and mobile navigation. The Audit v2 guide explains category weights, deductions and missing evidence.",
+        "link": {
+          "href": "/docs/",
+          "label": "Browse all guides"
+        }
+      },
       {
         title: "2026-11-29 · Coverage, performance samples, and operational checks",
         body: "Targeted URL imports, crawl depth and coverage diagnostics show what was checked. Lighthouse aggregates the measured sample. Keyword Research supports metric imports and seasonality, and Competitors includes independent Common Crawl captures. Search Console combines decline signals with saved audit evidence. GEO readiness and WCAG guidance are visible in reports. WordPress Repair adds Yoast SEO and Rank Math overrides. ",

@@ -53,7 +53,12 @@ export default async function Article({params}:{params:Promise<{slug:string}>}) 
             {current.sections.map((section,i)=><a href={`#section-${i}`} key={section.title}>{section.title}</a>)}
           </nav>
           {current.sections.map((section,i)=><section id={`section-${i}`} key={section.title}>
-            <h2>{section.title}</h2>
+            {current.slug === "changelog" && /^\d{4}-\d{2}-\d{2} · /.test(section.title)
+              ? <>
+                <time className="docs-release-date" dateTime={section.title.slice(0,10)}>{section.title.slice(0,10)}</time>
+                <h2>{section.title.slice(13)}</h2>
+              </>
+              : <h2>{section.title}</h2>}
             <p>{section.body}</p>
             {section.link && <a className="text-link docs-section-link" href={section.link.href} download={section.link.download||undefined}>
               {section.link.label}<ArrowRight size={15} aria-hidden="true" />

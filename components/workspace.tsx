@@ -84,6 +84,7 @@ import { KeywordResearch } from "./keyword-research";
 import { SearchInsights } from "./search-insights";
 import { AuditV2ReportPanel } from "./audit-v2-report";
 import { savedAuditState, keepLatestJob, mergeJobHistory } from "@/lib/audit-job-display";
+import { comparePageSnapshots } from "@/lib/page-snapshot-comparison";
 import { previousAuditV2 } from "@/lib/audit-v2-comparison";
 import { auditV2PromptItems, auditV2RepairPrompt } from "@/lib/audit-v2-prompt";
 import { DiscoveryFiles, PositiveSignals } from "./audit-evidence";
@@ -208,6 +209,7 @@ export function Workspace({
   const [historyReady, setHistoryReady] = useState(Boolean(initialAudit));
   const v2Report = !demo && audit.auditV2?.mode === "visible" ? audit.auditV2 : undefined;
   const showV2 = Boolean(v2Report);
+  const pageComparison=useMemo(()=>view==="Overview" && showV2?comparePageSnapshots(audit,history):null,[audit,history,view,showV2]);
   const refreshHistory = useCallback(async () => {
     if (demo) return;
     try {
@@ -1082,6 +1084,8 @@ export function Workspace({
             <AuditV2ReportPanel
               key={audit.id}
               report={v2Report}
+              auditId={audit.id}
+              pageComparison={pageComparison}
               partial={audit.status === "failed" || audit.status === "cancelled"}
               visibilityUrl={!demo && !audit.synthetic && audit.status === "completed" ? audit.url : undefined}
               issuesHref={hrefFor("Issues")}
