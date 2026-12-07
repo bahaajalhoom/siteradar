@@ -329,3 +329,17 @@
 }
 .deductionList li > bdi { color: #8a431f; font-variant-numeric: tabular-nums; font-size: .78rem; }
 .deductionList li > small { grid-column: 1 / -1; font-weight: 400; }
+
+/* Audit v2: evidence-backed action planning */
+.actionPanel { display:grid; gap:14px; min-width:0 }
+.actionHeader { display:flex; justify-content:space-between; align-items:start; gap:16px; flex-wrap:wrap }
+.actionHeader h2 { margin-top:8px }
+.actionHeader p { max-width:65ch; margin-top:4px }
+.actionList { list-style:none; padding:0; margin:0; display:grid; gap:10px; min-width:0 }
+.actionRow { display:grid; gap:8px; border:1px solid var(--border); border-radius:12px; padding:clamp(12px,2.5vw,18px); min-width:0; overflow-wrap:anywhere }
+.actionRow p { margin:0 }
+.actionRowTop { display:flex; justify-content:space-between; align-items:start; gap:10px; flex-wrap:wrap }
+.actionRow > button, .actionPanel > button { justify-self:start }
+.actionFields { display:flex; flex-wrap:wrap; align-items:end; gap:10px; padding-top:6px }
+.actionFields label { display:grid; gap:4px; min-width:0; font-size:.9rem; flex:1 1 145px }
+.actionFields input, .actionFields select { width:100%; min-width:0; min-height:40px; padding:5px 8px; border:1px solid var(--border); border-radius:7px; font:inherit }

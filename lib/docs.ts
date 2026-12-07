@@ -209,6 +209,10 @@ const articles: Guide[] = [
         body: "JSON contains the full audit snapshot. CSV contains findings and affected URLs, with spreadsheet-formula protection. PDF opens your browser’s print dialog for the current report view; choose Save as PDF.",
       },
       {
+        title: "Plan repairs from saved findings",
+        body: "In a completed audit, open Repair priorities to see why checks rank first. Add a finding to a draft, enter an owner and a date, and download the plan to keep it. The draft is not stored on the server and does not notify anyone. Use a targeted scan to verify affected URLs. The comparison counts changes only where the same URL and check were observed in both scans; a missing check is not a fix.",
+      },
+      {
         title: "Verify your changes",
         body: "After applying fixes, choose Run again. Compare observations and lab measurements against a scan with the same device. A fix is not marked as verified until new evidence supports it.",
       },

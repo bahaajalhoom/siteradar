@@ -4,6 +4,7 @@ import { showAiVisibility } from "@/lib/release-flags";
 import { useId, useMemo, useState, type ReactNode } from 'react';
 import { ArrowUpRight, ChartBar, Code, Crosshair, Gauge, Globe, ListChecks, MagnifyingGlass, TextAa } from '@phosphor-icons/react';
 import styles from '@/app/audit-v2.module.css';
+import { AuditActions } from "./audit-actions";
 import { AuditAiVisibility } from './audit-ai-visibility';
 import { useUiLanguage } from '@/components/ui-language';
 import { compareAuditV2Scores } from '@/lib/audit-v2-comparison';
@@ -801,7 +802,9 @@ export function AuditV2ReportPanel({ report, previous, issuesHref, promptHref, v
         'Partial report. Only evidence saved before the scan stopped is shown. Do not use it as a completed baseline.',
         'تقرير جزئي. يظهر فقط الدليل المحفوظ قبل توقف الفحص. ما تستخدمه كمرجع لفحص مكتمل.',
       ])}</p>}
-      {view === 'overview' ? <Overview report={report} previous={previous} issuesHref={issuesHref} format={format} visibilityUrl={visibilityUrl} /> : <Issues report={report} promptHref={promptHref} format={format} rescan={rescan} />}
+      {view === 'overview' ? <><Overview report={report} previous={previous} issuesHref={issuesHref} format={format} visibilityUrl={visibilityUrl} />
+        {!partial && rescan && <AuditActions report={report} previous={previous} issuesHref={issuesHref} rescan={rescan} />}
+      </> : <Issues report={report} promptHref={promptHref} format={format} rescan={rescan} />}
     </div>
   );
 }
