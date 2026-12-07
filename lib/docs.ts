@@ -226,7 +226,7 @@ const articles: Guide[] = [
       },
       {
         title: "Plan repairs from saved findings",
-        body: "In a completed audit, Repair priorities shows three rows at a time. Expand a row for its reason, recommendation, URLs, and Add to plan. Enter an owner and a date, then open Repair plan to download it. Reopen the same report and use Import repair plan in that section. Earlier scan comparisons are under Compare and verify changes. Tasks that do not belong to that report are skipped or rejected; current drafts are kept. The draft is not stored on the server and does not notify anyone. Use a targeted scan to verify affected URLs. The comparison counts changes only where the same URL and check were observed in both scans; a missing check is not a fix.",
+        body: "In a completed audit, Repair priorities shows three rows at a time. Choose View fix to see the recommended change and affected URLs immediately. Open Why this is a priority to see the evidence source and reason. Add to plan, enter an owner and a date, then open Manage repair plan to download or import your draft. Earlier results are under Compare with an earlier scan. Tasks that do not belong to that report are skipped or rejected; current drafts are kept. The draft is not stored on the server and does not notify anyone. Use a targeted scan to verify affected URLs. The comparison counts changes only where the same URL and check were observed in both scans; a missing check is not a fix.",
       },
       {
         title: "Compare page snapshots",
@@ -345,6 +345,11 @@ const articles: Guide[] = [
     title: "Changelog",
     description: "Product changes, measurement coverage, and the evidence behind them.",
     sections: [
+      {
+        title: "2026-12-07 · Clear repair actions",
+        body: "Each repair priority has a visible View fix button. It immediately reveals the recommendation and affected pages without adding height to the closed list. Open Manage repair plan or Compare with an earlier scan for those workflows.",
+        link: { href: "/docs/reports-and-prompts/", label: "Read the repair workflow" },
+      },
       {
         title: "2026-12-07 · SiteRadar page audit fixes",
         body: "Fixed the heading structure on the client report and example performance pages, aligned pricing markup with the visible heading, and clarified answers on the homepage and website audit guide. Utility and sample pages remain excluded from search.",

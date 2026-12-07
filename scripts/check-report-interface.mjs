@@ -100,12 +100,17 @@ try {
   const actions=page.getByRole("region",{name:"Repair priorities",exact:true});
   await actions.getByText("Review first",{exact:true}).waitFor();
   assert(await actions.getByRole("button",{name:"Add to plan",exact:true}).isHidden());
-  await actions.locator("[data-priority-row] summary").first().click();
+  const firstFix=actions.getByRole("button",{name:"View fix: Answer needs more context",exact:true});
+  await firstFix.press("Enter");
+  await actions.getByRole("heading",{name:"What to change",exact:true}).waitFor();
+  await actions.getByRole("heading",{name:"Affected pages",exact:true}).waitFor();
+  await actions.locator("[data-priority-row]").first().getByText(url,{exact:true}).waitFor();
+  assert.equal(await actions.getByRole("button",{name:"Hide fix: Answer needs more context",exact:true}).getAttribute("aria-expanded"),"true");
   await actions.getByRole("button",{name:"Add to plan",exact:true}).click();
   await actions.getByLabel("Owner",{exact:true}).fill("QA fixture");
   await actions.getByRole("combobox",{name:/Task status/}).selectOption("ready_to_verify");
-  await actions.getByRole("heading",{name:"Recommended action and URLs",exact:true}).waitFor();
-  await actions.getByText("Repair plan (1)",{exact:true}).click();
+  await actions.getByRole("heading",{name:"What to change",exact:true}).waitFor();
+  await actions.getByText("Manage repair plan (1)",{exact:true}).click();
   await actions.getByRole("button",{name:"Verify with a targeted scan",exact:true}).waitFor();
   const planDownload=page.waitForEvent("download");
   await actions.getByRole("button",{name:/Download repair plan/}).click();
@@ -118,7 +123,7 @@ try {
     name:"plan.json",mimeType:"application/json",buffer:Buffer.from(JSON.stringify(plan)),
   });
   assert.equal(await actions.getByLabel("Owner",{exact:true}).inputValue(),"QA fixture");
-  await actions.getByText("Compare and verify changes",{exact:true}).click();
+  await actions.getByText("Compare with an earlier scan",{exact:true}).click();
   await actions.getByText("Compare page snapshots",{exact:true}).click();
   await actions.getByText("Previous fixture title",{exact:true}).waitFor();
   await actions.getByText("Current fixture title",{exact:true}).waitFor();
@@ -291,12 +296,12 @@ try {
   const height=await rows.first().boundingBox();
   assert(height&&height.height<75,"Collapsed priority rows must stay compact on desktop");
   if(process.env.SITERADAR_TEST_SCREENSHOTS) await actions.screenshot({path:"/tmp/siteradar-priorities-compact.png",animations:"disabled"});
-  const first=await rows.first().locator("summary").first().innerText();
+  const first=await rows.first().getByRole("button",{name:/View fix/}).innerText();
   await actions.getByRole("button",{name:"Next priorities",exact:true}).click();
-  assert.notEqual(await rows.first().locator("summary").first().innerText(),first);
-  await rows.first().locator("summary").first().click();
-  await rows.nth(1).locator("summary").first().click();
-  assert.equal(await actions.locator("[data-priority-row] > details[open]").count(),1,"At most one priority expands at a time");
+  assert.notEqual(await rows.first().getByRole("button",{name:/View fix/}).innerText(),first);
+  await rows.first().getByRole("button",{name:/View fix/}).click();
+  await rows.nth(1).getByRole("button",{name:/View fix/}).click();
+  assert.equal(await actions.locator("[data-priority-row] > button[aria-expanded=true]").count(),1,"At most one priority expands at a time");
   await actions.getByRole("button",{name:"Previous priorities",exact:true}).click();
   await page.setViewportSize({width:360,height:680});
   assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),"Compact priority rows must fit a small mobile viewport");

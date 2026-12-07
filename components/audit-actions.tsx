@@ -1,6 +1,6 @@
 "use client";
 import { useId, useMemo, useState, type ChangeEvent } from "react";
-import { ArrowUpRight, CaretDown, ListChecks } from "@phosphor-icons/react";
+import { ArrowUpRight, CaretDown, ListChecks, ListPlus, ArrowsLeftRight } from "@phosphor-icons/react";
 import { actionRescanLimit, actionRescanUrls, actionStages, buildActionQueue, compareActionEvidence, type ActionDraft } from "@/lib/audit-actions";
 import { maxPlanBytes, readRepairPlan, repairPlanExport } from "@/lib/repair-plan-io";
 import { RepairPlanVerification } from "./repair-plan-verification";
@@ -95,35 +95,50 @@ export function AuditActions({auditId, report, previous, issuesHref, rescan, pag
       <div className={styles.actionHeading}><span className={styles.iconBadge}><ListChecks size={17} aria-hidden="true"/></span>
         <h2 id={titleId}>{l(["Repair priorities","أولويات الإصلاح"])}</h2>
       </div>
-      <a href={issuesHref} className={styles.reportAction}>{l(["Open issue evidence","افتح أدلة المشكلات"])}<ArrowUpRight size={15} aria-hidden="true"/></a>
+      <a href={issuesHref} className={styles.reportAction}>{l(["All issues","كل المشكلات"])}<ArrowUpRight size={15} aria-hidden="true"/></a>
     </header>
-    <p className={`muted ${styles.actionHint}`}>{l(["Open a priority for the fix and evidence. Small notices stay in the full repair brief.","افتح الأولوية لتشوف الإصلاح والدليل. الملاحظات الصغيرة بتضل ببرومبت الإصلاح الكامل."])}</p>
+    <p className={`muted ${styles.actionHint}`}>{l(["Choose View fix to see what to change and which pages are affected.","اضغط «اعرض الإصلاح» لتشوف شو تعدّل وأي صفحات متأثرة."])}</p>
     {!queue.length && <p>{l(["No actionable issue was saved in this sample. That does not cover untested pages.","ما انحفظت مشكلة إلها إجراء بهاي العينة. هذا ما بيحكم على الصفحات غير المفحوصة."])}</p>}
-    {visible.length>0 && <ul className={styles.actionList}>{visible.map(item=>{
+    {visible.length>0 && <ul className={styles.actionList}>{visible.map((item,index)=>{
       const task=drafts[item.key];
       const validUrls=rescan?actionRescanUrls(item.urls,rescan.origin):[];
       const selectedUrls=validUrls.slice(0,actionRescanLimit);
       const expanded=openKey===item.key;
+      const detailsId=`${titleId}-priority-${start+index}`;
+      const label=expanded?l(["Hide fix","سكّر الإصلاح"]):l(["View fix","اعرض الإصلاح"]);
+      const sample=item.urls.slice(0,3);
       return <li key={item.key} className={styles.actionRow} data-priority-row>
-        <details className={styles.actionItem} open={expanded}>
-          <summary className={styles.actionRowTop} onClick={event=>{
-            event.preventDefault();setOpenKey(expanded?"":item.key);
-          }}>
-            <strong dir="auto">{item.check.title}</strong>
-            <span className={styles.actionMeta}>
-              <span className="muted">{number.format(item.urls.length)} {l(["URLs","روابط"])}</span>
-              <span className={`badge ${item.priority==="review"?"notice":item.priority}`}>{l(priority[item.priority])}</span>
-              <CaretDown size={15} aria-hidden="true" className={styles.actionCaret}/>
+          <button className={styles.actionRowTop} type="button" aria-expanded={expanded}
+            aria-controls={detailsId} aria-label={`${label}: ${item.check.title}`}
+            onClick={()=>setOpenKey(expanded?"":item.key)}>
+            <span className={styles.actionTitle}>
+              <strong dir="auto">{item.check.title}</strong>
+              <span className={styles.actionMeta}>
+                <span className={`badge ${item.priority==="review"?"notice":item.priority}`}>{l(priority[item.priority])}</span>
+                <span className="muted">{l([
+                  `${number.format(item.urls.length)} ${item.urls.length===1?"page":"pages"}`,
+                  `${number.format(item.urls.length)} ${item.urls.length===1?"صفحة":"صفحات"}`,
+                ])}</span>
+              </span>
             </span>
-          </summary>
-          <div className={styles.actionEvidence}>
-          <p className="muted" dir="auto"><bdi>{item.check.ruleId}</bdi> · <bdi>{item.check.source || l(["Source unavailable","المصدر غير متاح"])}</bdi></p>
-          <p>{l(reasons[item.priority])}{item.reach!==null && <> {l(["Affected share of eligible URLs:","نسبة المتأثر من الروابط المؤهلة:"])} <bdi>{percent.format(item.reach)}</bdi>.</>}</p>
-          <h3>{l(["Recommended action and URLs","الإجراء المقترح والروابط"])}</h3>
+            <span className={styles.actionToggle} aria-hidden="true">{label}<CaretDown size={14} className={styles.actionCaret}/></span>
+          </button>
+          <div className={styles.actionEvidence} id={detailsId} hidden={!expanded}>
+          <h3>{l(["What to change","شو تعدّل؟"])}</h3>
           <p dir="auto">{item.check.recommendation}</p>
-          {item.urls.length>0 && <details className={styles.miniDetails}><summary>{l(["Show affected URLs","اعرض الروابط المتأثرة"])}</summary>
-            <ul className={styles.list}>{item.urls.map(url=><li key={url}><bdi>{url}</bdi></li>)}</ul>
-          </details>}
+          {sample.length>0 && <>
+            <h3>{l(["Affected pages","الصفحات المتأثرة"])}</h3>
+            <ul className={styles.list}>{sample.map(url=><li key={url}><bdi>{url}</bdi></li>)}</ul>
+            {item.urls.length>sample.length && <details className={styles.miniDetails}>
+              <summary>{l(["Show remaining pages","اعرض الصفحات الباقية"])} ({number.format(item.urls.length-sample.length)})</summary>
+              <ul className={styles.list}>{item.urls.slice(sample.length).map(url=><li key={url}><bdi>{url}</bdi></li>)}</ul>
+            </details>}
+          </>}
+          <details className={styles.miniDetails}>
+            <summary>{l(["Why this is a priority","ليش إلها أولوية؟"])}</summary>
+            <p className="muted" dir="auto"><bdi>{item.check.ruleId}</bdi> · <bdi>{item.check.source || l(["Source unavailable","المصدر غير متاح"])}</bdi></p>
+            <p>{l(reasons[item.priority])}{item.reach!==null && <> {l(["Affected share of eligible URLs:","نسبة المتأثر من الروابط المؤهلة:"])} <bdi>{percent.format(item.reach)}</bdi>.</>}</p>
+          </details>
           {rescan && selectedUrls.length>0 && <p><button className="btn" type="button" onClick={()=>rescan.openSettings(selectedUrls)}>
             {l(["Verify with a targeted scan","تحقّق بفحص للروابط"])}
           </button> <small className="muted">{number.format(selectedUrls.length)} / {number.format(item.urls.length)} {l(["same-site URLs selected","رابط من نفس الموقع مختار"])}</small></p>}
@@ -137,16 +152,18 @@ export function AuditActions({auditId, report, previous, issuesHref, rescan, pag
             <button className="btn outline" type="button" onClick={()=>setDrafts(values=>{const next={...values};delete next[item.key];return next;})}>{l(["Remove from plan","شيل من الخطة"])}</button>
           </div>}
           </div>
-        </details>
       </li>;
     })}</ul>}
     {queue.length>pageSize && <nav className={styles.actionPaging} aria-label={l(["Repair priority pages","صفحات أولويات الإصلاح"])}>
       <button className="btn outline" type="button" disabled={pageIndex===0} onClick={()=>{setPage(pageIndex-1);setOpenKey("");}}>{l(["Previous priorities","الأولويات السابقة"])}</button>
-      <span role="status">{number.format(start+1)}–{number.format(start+visible.length)} / {number.format(queue.length)}</span>
+      <span role="status">{l([
+        `Showing ${number.format(start+1)}–${number.format(start+visible.length)} of ${number.format(queue.length)}`,
+        `عرض ${number.format(start+1)}–${number.format(start+visible.length)} من ${number.format(queue.length)}`,
+      ])}</span>
       <button className="btn outline" type="button" disabled={start+visible.length>=queue.length} onClick={()=>{setPage(pageIndex+1);setOpenKey("");}}>{l(["Next priorities","الأولويات التالية"])}</button>
     </nav>}
-    {queue.length>0 && <details className={styles.miniDetails}>
-      <summary>{l(["Repair plan","خطة الإصلاح"])} ({number.format(planned.length)})</summary>
+    {queue.length>0 && <details className={`${styles.miniDetails} ${styles.actionTool}`}>
+      <summary><ListPlus size={17} aria-hidden="true"/>{l(["Manage repair plan","إدارة خطة الإصلاح"])} ({number.format(planned.length)})</summary>
       <div className={styles.actionFields}>
         <label htmlFor={fileId}>{l(["Import repair plan","استورد خطة الإصلاح"])}
           <input id={fileId} type="file" accept=".json,application/json" disabled={importing} onChange={importPlan}/>
@@ -156,8 +173,8 @@ export function AuditActions({auditId, report, previous, issuesHref, rescan, pag
       {message && <p role="status">{message}</p>}
       <p className="muted">{l(["Drafts stay in this open report. Download your plan to keep it. Assigning an owner does not notify anyone.","المسودات بتضل بالتقرير المفتوح. نزّل الخطة لتحتفظ فيها. تعيين مسؤول ما ببعت إشعار."])}</p>
     </details>}
-    <details className={styles.miniDetails}>
-      <summary>{l(["Compare and verify changes","قارن التغييرات وتحقّق منها"])}</summary>
+    <details className={`${styles.miniDetails} ${styles.actionTool}`}>
+      <summary><ArrowsLeftRight size={17} aria-hidden="true"/>{l(["Compare with an earlier scan","قارن بفحص سابق"])}</summary>
     <details className={styles.miniDetails}>
       <summary>{l(["Compare check evidence","قارن أدلة الفحوص"])}</summary>
       {changes.state==="no_baseline" ? <p>{l(["No comparable earlier completed audit was found.","ما في فحص سابق مكتمل قابل للمقارنة."])}</p>
