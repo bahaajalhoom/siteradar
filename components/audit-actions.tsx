@@ -3,6 +3,8 @@ import { useId, useMemo, useState, type ChangeEvent } from "react";
 import { ArrowUpRight, ListChecks } from "@phosphor-icons/react";
 import { actionRescanLimit, actionRescanUrls, actionStages, buildActionQueue, compareActionEvidence, type ActionDraft } from "@/lib/audit-actions";
 import { maxPlanBytes, readRepairPlan, repairPlanExport } from "@/lib/repair-plan-io";
+import { RepairPlanVerification } from "./repair-plan-verification";
+import type { Audit } from "@/lib/types";
 import { PageSnapshotChanges } from "./page-snapshot-changes";
 import type { ReturnPageComparison } from "@/lib/page-snapshot-comparison";
 import type { AuditV2Report } from "@/lib/audit-v2";
@@ -28,8 +30,8 @@ const reasons = {
 } as const;
 const empty: ActionDraft = {assignee:"",due:"",stage:"planned"};
 
-export function AuditActions({auditId, report, previous, issuesHref, rescan, pageComparison}:{
-  auditId:string; report:AuditV2Report; previous?:AuditV2Report; issuesHref:string; rescan:Rescan; pageComparison:ReturnPageComparison;
+export function AuditActions({auditId, report, previous, issuesHref, rescan, pageComparison, verification}:{
+  auditId:string; report:AuditV2Report; previous?:AuditV2Report; issuesHref:string; rescan:Rescan; pageComparison:ReturnPageComparison; verification?:{audit:Audit;history:readonly Audit[]};
 }) {
   const {language}=useUiLanguage();
   const l=(pair:Pair)=>pair[language==="ar"?1:0];
@@ -148,6 +150,7 @@ export function AuditActions({auditId, report, previous, issuesHref, rescan, pag
           </section>)}
         </div>}
     </details>
+    {verification && <RepairPlanVerification {...verification} />}
     <PageSnapshotChanges comparison={pageComparison} l={l} number={number} date={date} />
   </section>;
 }

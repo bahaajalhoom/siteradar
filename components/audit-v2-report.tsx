@@ -4,6 +4,7 @@ import { showAiVisibility } from "@/lib/release-flags";
 import { useId, useMemo, useState, type ReactNode } from 'react';
 import { ArrowUpRight, ChartBar, Code, Crosshair, Gauge, Globe, ListChecks, MagnifyingGlass, TextAa } from '@phosphor-icons/react';
 import styles from '@/app/audit-v2.module.css';
+import type { Audit } from "@/lib/types";
 import type { ReturnPageComparison } from "@/lib/page-snapshot-comparison";
 import { AuditActions } from "./audit-actions";
 import { AuditAiVisibility } from './audit-ai-visibility';
@@ -796,7 +797,7 @@ function Issues({ report, promptHref, format, rescan }: { report: AuditV2Report;
   );
 }
 
-export function AuditV2ReportPanel({ report, previous, issuesHref, promptHref, view, rescan, visibilityUrl, partial, auditId, pageComparison }: { auditId?: string; pageComparison?: ReturnPageComparison; partial?: boolean; visibilityUrl?: string; report: AuditV2Report; previous?: AuditV2Report; issuesHref: string; promptHref: string; view: 'overview' | 'issues'; rescan?: Rescan }) {
+export function AuditV2ReportPanel({ report, previous, issuesHref, promptHref, view, rescan, visibilityUrl, partial, auditId, pageComparison, verification }: { auditId?: string; verification?:{audit:Audit;history:readonly Audit[]}; pageComparison?: ReturnPageComparison; partial?: boolean; visibilityUrl?: string; report: AuditV2Report; previous?: AuditV2Report; issuesHref: string; promptHref: string; view: 'overview' | 'issues'; rescan?: Rescan }) {
   const format = useReportFormat();
   return (
     <div className={styles.report} dir={format.direction}>
@@ -805,7 +806,7 @@ export function AuditV2ReportPanel({ report, previous, issuesHref, promptHref, v
         'تقرير جزئي. يظهر فقط الدليل المحفوظ قبل توقف الفحص. ما تستخدمه كمرجع لفحص مكتمل.',
       ])}</p>}
       {view === 'overview' ? <Overview report={report} previous={previous} issuesHref={issuesHref} format={format} visibilityUrl={visibilityUrl}
-        actions={!partial && rescan && auditId ? <AuditActions auditId={auditId} report={report} previous={previous} issuesHref={issuesHref} rescan={rescan} pageComparison={pageComparison??null} /> : undefined} /> : <Issues report={report} promptHref={promptHref} format={format} rescan={rescan} />}
+        actions={!partial && rescan && auditId ? <AuditActions auditId={auditId} report={report} previous={previous} issuesHref={issuesHref} rescan={rescan} pageComparison={pageComparison??null} verification={verification} /> : undefined} /> : <Issues report={report} promptHref={promptHref} format={format} rescan={rescan} />}
     </div>
   );
 }

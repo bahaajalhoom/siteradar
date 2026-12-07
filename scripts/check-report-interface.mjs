@@ -101,6 +101,14 @@ try {
   await actions.getByText("Compare page snapshots",{exact:true}).click();
   await actions.getByText("Previous fixture title",{exact:true}).waitFor();
   await actions.getByText("Current fixture title",{exact:true}).waitFor();
+  await actions.getByText("Verify a plan from an earlier audit",{exact:true}).click();
+  await actions.getByLabel("Select plan to verify",{exact:true}).setInputFiles({
+    name:"previous-plan.json",mimeType:"application/json",buffer:Buffer.from(JSON.stringify({
+      ...plan,auditId:previousJob.id,auditMeasuredAt:previousJob.auditV2.measuredAt,
+    })),
+  });
+  await actions.getByText("Needs human review",{exact:true}).waitFor();
+  assert.equal(postedAudits.length,0,"Verifying saved evidence must not queue a new scan");
   await actions.getByRole("button",{name:"Verify with a targeted scan",exact:true}).click();
   const targeted=page.getByRole("dialog");
   await targeted.waitFor();

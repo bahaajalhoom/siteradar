@@ -1086,6 +1086,7 @@ export function Workspace({
               report={v2Report}
               auditId={audit.id}
               pageComparison={pageComparison}
+              verification={view==="Overview"?{audit,history}:undefined}
               partial={audit.status === "failed" || audit.status === "cancelled"}
               visibilityUrl={!demo && !audit.synthetic && audit.status === "completed" ? audit.url : undefined}
               issuesHref={hrefFor("Issues")}

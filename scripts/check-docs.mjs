@@ -49,6 +49,7 @@ try {
       assert(dates.length>=6 && dates.every(value=>/^\d{4}-\d{2}-\d{2}$/.test(value)));
       assert.deepEqual(dates,[...dates].sort().reverse());
       await article.getByRole("heading",{name:"Import a repair plan and compare page snapshots"}).waitFor();
+      await article.getByRole("heading",{name:"Verify a repair plan against a newer audit"}).waitFor();
     }
     for (const href of await article.locator("a").evaluateAll(all=>all.map(a=>a.getAttribute("href")))) {
       if (href.startsWith("#")) assert.equal(await article.locator(href).count(),1,route+href);

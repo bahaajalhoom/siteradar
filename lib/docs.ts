@@ -217,6 +217,10 @@ const articles: Guide[] = [
         body: "Open Compare page snapshots under Repair priorities. SiteRadar checks the last completed audit for the same project, start URL, market, language and device. Only URLs with saved HTTP responses in both scans are compared. Title, description, headings, canonical, indexability and detected schema types require a successful response and the same rendering method in both scans. Differences do not prove that a release caused them.",
       },
       {
+        title: "Verify an earlier repair plan",
+        body: "Open a newer completed audit for the same project. In Repair priorities, open Verify a plan from an earlier audit and select the version 2 SiteRadar plan JSON. The original audit must still exist in project history. The report checks matching rules and URLs in the same market, language and device. An item is verified in the new scan only when every saved affected URL explicitly passes the same check. Anything missing or uncertain is not counted as fixed. Site-wide and low-confidence findings need human review. Nothing is uploaded or run automatically.",
+      },
+      {
         title: "Verify your changes",
         body: "After applying fixes, choose Run again. Compare observations and lab measurements against a scan with the same device. A fix is not marked as verified until new evidence supports it.",
       },
@@ -301,6 +305,11 @@ const articles: Guide[] = [
     title: "Changelog",
     description: "Product changes, measurement coverage, and the evidence behind them.",
     sections: [
+      {
+        title: "2026-12-07 · Verify a repair plan against a newer audit",
+        body: "Open a plan from a prior audit in the same project and see which tasks explicitly passed, still show the original problem, or need more evidence. The plan stays in the browser and does not start any new scan.",
+        link: { href: "/docs/reports-and-prompts/", label: "Verify a repair plan" },
+      },
       {
         "title": "2026-12-07 · Import a repair plan and compare page snapshots",
         "body": "Open Repair priorities in a completed audit to import a plan for that report. Compare saved HTTP status, indexability, canonical, title, description, H1 and schema observations across matching full or targeted scans. An absent page is not marked deleted or fixed.",
