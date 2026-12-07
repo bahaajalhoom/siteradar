@@ -226,7 +226,7 @@ const articles: Guide[] = [
       },
       {
         title: "Plan repairs from saved findings",
-        body: "In a completed audit, open Repair priorities to see why checks rank first. Add a finding to a draft, enter an owner and a date, and download the plan to keep it. Reopen the same report and choose Import repair plan. Tasks that do not belong to that report are skipped or rejected; current drafts are kept. The draft is not stored on the server and does not notify anyone. Use a targeted scan to verify affected URLs. The comparison counts changes only where the same URL and check were observed in both scans; a missing check is not a fix.",
+        body: "In a completed audit, Repair priorities shows three rows at a time. Expand a row for its reason, recommendation, URLs, and Add to plan. Enter an owner and a date, then open Repair plan to download it. Reopen the same report and use Import repair plan in that section. Earlier scan comparisons are under Compare and verify changes. Tasks that do not belong to that report are skipped or rejected; current drafts are kept. The draft is not stored on the server and does not notify anyone. Use a targeted scan to verify affected URLs. The comparison counts changes only where the same URL and check were observed in both scans; a missing check is not a fix.",
       },
       {
         title: "Compare page snapshots",
@@ -341,6 +341,11 @@ const articles: Guide[] = [
     title: "Changelog",
     description: "Product changes, measurement coverage, and the evidence behind them.",
     sections: [
+      {
+        title: "2026-12-07 · Compact repair priorities",
+        body: "Overview shows three compact priorities at a time. Expand one item for recommendations, affected URLs and draft controls. Repair plans and comparisons remain available in separate expandable sections.",
+        link: { href: "/docs/reports-and-prompts/", label: "Read the repair priorities guide" },
+      },
       {
         title: "2026-12-07 · Simpler scan setup",
         body: "The scan dialog now puts the website, device, country and language first. Crawl and search options expand separately, and the permission and Start controls stay visible while you scroll. The scan rules and default limits are unchanged.",

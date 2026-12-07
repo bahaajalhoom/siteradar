@@ -60,7 +60,8 @@ try {
     pages: [{url, title:"Saved page"}] };
   const page = await browser.newPage({ viewport: { width: 1440, height: 1000 }, reducedMotion: "reduce" });
   const postedAudits = [];
-  let googleAttempts=0, pairedRequests=0, supplyPairs=false;
+  let googleAttempts=0, pairedRequests=0, supplyPairs=false, manyPriorities=false;
+  const largeAudit={...audit,auditV2:{...auditV2,checks:[...findings,...Array.from({length:7},(_,i)=>({...findings[0],ruleId:"COMPACT-"+i,dedupeKey:"compact-"+i,title:"Sample extra priority "+i,status:"observed"}))]}};
   await page.route("https://api-siteradar.apps.taqat.academy/**", async route => {
     const requestUrl=new URL(route.request().url());
     const path=requestUrl.pathname;
@@ -88,7 +89,7 @@ try {
     const response = path === "/api/integrations" ? { data: { serpapi: true, personalSerpapi: true, googleAiMode: true, platformAi: true } }
       : path === "/api/audits" && route.request().method() === "POST" ? { data: audit }
       : path === "/api/auth/session" ? { data: { id: "fixture", name: "UI Fixture", email: "fixture@example.test" } }
-      : path === "/api/audits" ? { data: [audit, partial, previousJob] } : path.endsWith("/"+partial.id) ? { data: partial } : path.startsWith("/api/audits/") ? { data: audit } : { data: null };
+      : path === "/api/audits" ? { data: [manyPriorities?largeAudit:audit, partial, previousJob] } : path.endsWith("/"+partial.id) ? { data: partial } : path.startsWith("/api/audits/") ? { data: manyPriorities?largeAudit:audit } : { data: null };
     const headers = { "Access-Control-Allow-Origin": host, "Access-Control-Allow-Credentials": "true" };
     await route.fulfill({ json: response, headers });
   });
@@ -98,10 +99,13 @@ try {
   await page.getByText("The crawl can report coverage of discovered URLs",{exact:false}).waitFor();
   const actions=page.getByRole("region",{name:"Repair priorities",exact:true});
   await actions.getByText("Review first",{exact:true}).waitFor();
+  assert(await actions.getByRole("button",{name:"Add to plan",exact:true}).isHidden());
+  await actions.locator("[data-priority-row] summary").first().click();
   await actions.getByRole("button",{name:"Add to plan",exact:true}).click();
   await actions.getByLabel("Owner",{exact:true}).fill("QA fixture");
   await actions.getByRole("combobox",{name:/Task status/}).selectOption("ready_to_verify");
-  await actions.getByText("Recommended action and URLs",{exact:true}).click();
+  await actions.getByRole("heading",{name:"Recommended action and URLs",exact:true}).waitFor();
+  await actions.getByText("Repair plan (1)",{exact:true}).click();
   await actions.getByRole("button",{name:"Verify with a targeted scan",exact:true}).waitFor();
   const planDownload=page.waitForEvent("download");
   await actions.getByRole("button",{name:/Download repair plan/}).click();
@@ -114,6 +118,7 @@ try {
     name:"plan.json",mimeType:"application/json",buffer:Buffer.from(JSON.stringify(plan)),
   });
   assert.equal(await actions.getByLabel("Owner",{exact:true}).inputValue(),"QA fixture");
+  await actions.getByText("Compare and verify changes",{exact:true}).click();
   await actions.getByText("Compare page snapshots",{exact:true}).click();
   await actions.getByText("Previous fixture title",{exact:true}).waitFor();
   await actions.getByText("Current fixture title",{exact:true}).waitFor();
@@ -239,6 +244,7 @@ try {
   await dialog.getByRole("button", { name: "Start website audit" }).click();
   await dialog.getByText("Enter or edit at least one search phrase yourself", { exact: false }).waitFor();
   assert.equal(postedAudits.length, 0);
+  await dialog.getByText("Keywords & city",{exact:true}).click();
   await dialog.getByRole("textbox", { name: /Keywords/ }).fill("website audit tools");
   await dialog.getByRole("button", { name: "Start website audit" }).click();
   await dialog.waitFor({ state: "hidden" });
@@ -276,6 +282,24 @@ try {
   await pairPanel.getByText("Review overlap",{exact:false}).last().waitFor();
   await pairPanel.getByText("8 clicks lost",{exact:false}).waitFor();
   assert.equal(pairedRequests,1);
+  manyPriorities=true;
+  await page.setViewportSize({width:1602,height:809});
+  await page.goto(base);
+  const rows=actions.locator("[data-priority-row]");
+  await rows.first().waitFor();
+  assert.equal(await rows.count(),3,"Overview keeps only three priorities visible at once");
+  const height=await rows.first().boundingBox();
+  assert(height&&height.height<75,"Collapsed priority rows must stay compact on desktop");
+  if(process.env.SITERADAR_TEST_SCREENSHOTS) await actions.screenshot({path:"/tmp/siteradar-priorities-compact.png",animations:"disabled"});
+  const first=await rows.first().locator("summary").first().innerText();
+  await actions.getByRole("button",{name:"Next priorities",exact:true}).click();
+  assert.notEqual(await rows.first().locator("summary").first().innerText(),first);
+  await rows.first().locator("summary").first().click();
+  await rows.nth(1).locator("summary").first().click();
+  assert.equal(await actions.locator("[data-priority-row] > details[open]").count(),1,"At most one priority expands at a time");
+  await actions.getByRole("button",{name:"Previous priorities",exact:true}).click();
+  await page.setViewportSize({width:360,height:680});
+  assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),"Compact priority rows must fit a small mobile viewport");
   console.log("Report UI passed: desktop/mobile, one report, expandable evidence, all checks toggle, full repair brief.");
 } finally {
   await browser?.close();
