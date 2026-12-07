@@ -75,7 +75,7 @@ try {
   const organic=page.getByRole("region",{name:"Organic search visibility rivals"});
   const ai=page.getByRole("region",{name:"AI-cited sources and gaps"});
   await organic.getByText("Configured queries with saved results: 1",{exact:true}).waitFor();
-  await organic.getByText("rival.example",{exact:true}).click();
+  await organic.locator("summary").getByText("rival.example",{exact:true}).click();
   await organic.getByRole("link",{name:"Open result",exact:true}).waitFor();
   assert.equal(await organic.getByRole("link",{name:"Open result",exact:true}).getAttribute("href"),"https://rival.example/results");
   assert.equal(await organic.getByText("publisher.example",{exact:true}).count(),0);
