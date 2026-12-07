@@ -206,3 +206,6 @@
 }
 
 .docs-release-date { display:inline-block; padding:4px 9px; margin-bottom:8px; background:#eaf1e3; border-radius:7px; color:#294c2e; font:600 .75rem/1.4 ui-monospace,monospace; }
+
+[dir="rtl"] .docs-direction { transform: scaleX(-1); }
+.docs-layout[dir="rtl"] .docs-article { overflow-wrap:anywhere; }

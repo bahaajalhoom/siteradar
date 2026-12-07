@@ -342,6 +342,11 @@ const articles: Guide[] = [
     description: "Product changes, measurement coverage, and the evidence behind them.",
     sections: [
       {
+        title: "2026-12-07 · Arabic documentation",
+        body: "Switch languages to read the guide text, navigation, search and changelog in Arabic, not just change the layout direction. Section links and release dates are unchanged.",
+        link: { href: "/docs/", label: "Open SiteRadar documentation" },
+      },
+      {
         title: "2026-12-07 · Export a private client summary",
         body: "Use the aggregate format in Branded report to share saved scores and totals without the audited site, URLs or individual findings. The detailed report is still available.",
         link: { href: "/docs/reports-and-prompts/", label: "Read the report export guide" },

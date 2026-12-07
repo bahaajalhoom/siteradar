@@ -70,10 +70,30 @@ try {
   await page.getByRole("button",{name:"التبديل إلى العربية"}).click();
   await page.getByRole("heading",{name:"دليل SiteRadar"}).waitFor();
   assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),"RTL hub overflows");
-  await main.locator(".docs-index").getByRole("link",{name:/Remote MCP/}).click();
-  await page.locator(".docs-article h1").waitFor();
-  await page.getByRole("link",{name:"All documentation",exact:true}).last().waitFor();
+  await page.getByRole("button",{name:"كل الأدلة",exact:true}).click();
+  await search.fill("حملات المحتوى");
+  await main.locator('.docs-index a[href="/docs/changelog/"]').waitFor();
+  await search.fill("");
+  await main.locator(".docs-index").getByRole("link",{name:/ربط MCP عن بُعد/}).click();
+  await page.getByRole("heading",{name:"ربط MCP عن بُعد وواجهة التقارير",exact:true,level:1}).waitFor();
+  assert.equal(await main.getAttribute("lang"),"ar");
+  assert.equal(await main.getAttribute("dir"),"rtl");
+  await page.getByRole("link",{name:"كل الأدلة",exact:true}).last().waitFor();
   assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),"Article overflows on mobile");
+  for (const route of links) {
+    assert.equal((await page.goto(base+route))?.status(),200,route);
+    const article=page.locator(".docs-layout[lang=ar] .docs-article");
+    await article.locator("h1").filter({hasText:/\p{Script=Arabic}/u}).waitFor();
+    for(const str of await article.locator("h1, header p, section h2, section p, .docs-section-link").allTextContents()) {
+      assert(/\p{Script=Arabic}/u.test(str),route+" Untranslated: "+str);
+    }
+    assert(!noHidden.test(await article.innerText()),"Hidden feature advertised on "+route);
+  }
+  await page.locator("time[datetime='2026-12-07']").first().waitFor();
+  await page.getByRole("heading",{name:"تعريب أدلة SiteRadar",exact:true}).waitFor();
+  await page.getByRole("button",{name:"Switch to English"}).click();
+  await page.getByRole("heading",{name:"Arabic documentation",exact:true}).waitFor();
+  assert.equal(await main.getAttribute("dir"),"ltr");
   console.log("Docs verified: 19 guides, 5 topics, sitemap, links, anchors, search, filtering and mobile RTL.");
 } finally {
   await browser?.close();

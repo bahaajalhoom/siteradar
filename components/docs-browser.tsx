@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { MagnifyingGlass, ArrowRight, BookOpen, X } from "@phosphor-icons/react";
+import { arabicGuide, arabicGroupDescriptions } from "@/lib/docs-ar";
 import { docs, docsGroups } from "@/lib/docs";
 import { useUiLanguage } from "@/components/ui-language";
 
@@ -22,9 +23,11 @@ export function DocsBrowser() {
   const terms = normalize(q).split(/\s+/).filter(Boolean);
   const groups = docsGroups.filter(group => active === "all" || group.id === active).map(group => ({
     ...group,
-    guides:docs.filter(guide => group.slugs.includes(guide.slug) && terms.every(term =>
-      normalize([group.title, group.ar, searchAliases[group.id], guide.title, guide.description,
-        ...guide.sections.flatMap(section => [section.title, section.body])].join(" ")).includes(term))),
+    guides:docs.filter(guide => group.slugs.includes(guide.slug) && terms.every(term => {
+      const ar=arabicGuide(guide);
+      return normalize([group.title,group.ar,searchAliases[group.id],guide.title,guide.description,ar.title,ar.description,
+        ...[...guide.sections,...ar.sections].flatMap(section=>[section.title,section.body])].join(" ")).includes(term);
+    })).map(guide=>language==="ar"?arabicGuide(guide):guide),
   })).filter(group => group.guides.length);
   const count = groups.reduce((sum, group) => sum + group.guides.length, 0);
 
@@ -34,7 +37,7 @@ export function DocsBrowser() {
       <h1>{t("SiteRadar Documentation","دليل SiteRadar")}</h1>
       <p>{t("Run your first audit, understand the results, and verify what you fix.","ابدأ أول فحص، افهم النتائج، وتأكد إن الإصلاح حلّ المشكلة.")}</p>
       <div className="docs-hero-actions">
-        <Link className="btn primary" href="/docs/getting-started/">{t("Start with your first audit","ابدأ أول فحص")} <ArrowRight size={17} aria-hidden="true" /></Link>
+        <Link className="btn primary" href="/docs/getting-started/">{t("Start with your first audit","ابدأ أول فحص")} <ArrowRight className="docs-direction" size={17} aria-hidden="true" /></Link>
         <Link className="btn outline" href="/docs/audit-v2/">{t("How scoring works","كيف بنحسب الدرجة")}</Link>
       </div>
     </header>
@@ -53,15 +56,14 @@ export function DocsBrowser() {
     </div>
     <div className="docs-results-meta" role="status">
       {t(`${count} ${count === 1 ? "guide" : "guides"}`,`عدد الأدلة: ${count}`)}
-      {language==="ar" && <small>نص الأدلة بالإنجليزية.</small>}
     </div>
     {groups.map(group => <section className="docs-group" key={group.id} aria-labelledby={`docs-${group.id}`}>
-      <header><h2 id={`docs-${group.id}`}>{t(group.title,group.ar)}</h2>{language==="en" && <p>{group.description}</p>}</header>
-      <div className="docs-index" lang="en" dir="ltr">
+      <header><h2 id={`docs-${group.id}`}>{t(group.title,group.ar)}</h2><p>{t(group.description,arabicGroupDescriptions[group.id])}</p></header>
+      <div className="docs-index" lang={language} dir={language==="ar"?"rtl":"ltr"}>
         {group.guides.map(guide => <Link key={guide.slug} href={`/docs/${guide.slug}/`}>
           <BookOpen size={23} aria-hidden="true" />
           <div><h3>{guide.title}</h3><p>{guide.description}</p></div>
-          <ArrowRight size={18} aria-hidden="true" />
+          <ArrowRight className="docs-direction" size={18} aria-hidden="true" />
         </Link>)}
       </div>
     </section>)}
