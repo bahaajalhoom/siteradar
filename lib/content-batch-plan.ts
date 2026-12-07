@@ -32,9 +32,13 @@ export function planContentBatch(website:string, list:string, starts:string, per
   }
   if(!seen.size) return {ok:false,reason:"urls"};
   const urls=[...seen];
-  const groups=[];
+  if(urls.join("\n").length>batchLimits.characters) return {ok:false,reason:"limit"};
+  const groups: {on:string;urls:string[]}[]=[];
   const week=604800000;
-  for(let offset=0;offset<urls.length;offset+=perWeek)
-    groups.push({on:new Date(at.getTime()+groups.length*week).toISOString().slice(0,10),urls:urls.slice(offset,offset+perWeek)});
+  for(let offset=0;offset<urls.length;offset+=perWeek) {
+    const on=new Date(at.getTime()+groups.length*week).toISOString().split("T")[0];
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(on)) return {ok:false,reason:"date"};
+    groups.push({on,urls:urls.slice(offset,offset+perWeek)});
+  }
   return {ok:true,groups,duplicates,total:urls.length};
 }

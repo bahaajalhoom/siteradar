@@ -1,6 +1,8 @@
 "use client";
 import { useState } from "react";
 import { batchLimits, planContentBatch } from "@/lib/content-batch-plan";
+import { batchOrigin, openCampaign, type Campaign } from "@/lib/content-batch-progress";
+import { ContentBatchProgress } from "./content-batch-progress";
 import { useUiLanguage } from "./ui-language";
 import styles from "./content-editor.module.css";
 
@@ -12,6 +14,7 @@ export function ContentBatchPlan({website}:{website:string}) {
   const [pace,setPace]=useState("3");
   const [limit,setLimit]=useState("20");
   const [block,setBlock]=useState(false);
+  const [campaign,setCampaign]=useState<Campaign|null>(null);
   const result=planContentBatch(website,urls,start,Number(pace),Number(limit));
   function download() {
     if(!result.ok) return;
@@ -24,6 +27,7 @@ export function ContentBatchPlan({website}:{website:string}) {
   return <details className={styles.panel}>
     <summary>{t("Plan a batch of page updates","خطّط لدفعة تحديث صفحات")}</summary>
     <p>{t("Use the website in the brief and paste existing page URLs. This only prepares a dated checklist. It does not schedule jobs, spend credits, or publish changes.","استخدم موقع الخطة والصق روابط صفحات موجودة. هذا بجهّز قائمة مراجعة بتواريخ، بدون جدولة مهام أو صرف رصيد أو نشر.")}</p>
+    <fieldset disabled={campaign!==null} className={styles.campaignSetup}>
     <div className={styles.briefFields}>
       <label>{t("Existing page URLs","روابط الصفحات الموجودة")}<textarea value={urls} maxLength={batchLimits.characters} dir="ltr" rows={4} onChange={e=>{setUrls(e.target.value);setBlock(false);}}/></label>
       <label>{t("First review date","موعد أول مراجعة")}<input type="date" value={start} onChange={e=>{setStart(e.target.value);setBlock(false);}}/></label>
@@ -38,7 +42,10 @@ export function ContentBatchPlan({website}:{website:string}) {
       <p role="status">{result.total} {t("pages planned; duplicate entries skipped:","صفحة بالخطة؛ التكرار المستبعد:")} {result.duplicates}</p>
       <ul className={styles.blockers}>{result.groups.slice(0,12).map(group=><li key={group.on}><time dateTime={group.on}>{group.on}</time> · {group.urls.length} {t("pages","صفحات")}</li>)}</ul>
       {result.groups.length>12 && <p>{t("The download includes all weeks.","الملف فيه كل الأسابيع.")}</p>}
-      <button className="btn primary" type="button" onClick={download}>{t("Download update checklist","نزّل قائمة التحديث")}</button>
+      <div className={styles.campaignActions}><button className="btn outline" type="button" onClick={download}>{t("Download update checklist","نزّل قائمة التحديث")}</button>
+      <button className="btn primary" type="button" onClick={()=>{const scope=batchOrigin(website);if(scope){setCampaign(openCampaign(scope,Number(limit),Number(pace),result.groups));setBlock(false);}}}>{t("Start tracking this batch","ابدأ متابعة الدفعة")}</button></div>
     </>)}
+    </fieldset>
+    <ContentBatchProgress website={website} campaign={campaign} setCampaign={setCampaign}/>
   </details>;
 }

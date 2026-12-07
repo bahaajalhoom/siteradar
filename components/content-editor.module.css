@@ -44,3 +44,15 @@
 .confirmations label input { flex:0 0 16px; width:16px; height:16px; margin-top:3px; }
 .blockers { padding-inline-start:20px; margin-block:10px; }
 @media(max-width:640px){ .briefFields { grid-template-columns:1fr; } }
+
+.campaignSetup { margin: 0; min-inline-size: 0; padding: 0; border: 0; }
+.campaignSetup:disabled { display: none; }
+.campaign { padding-block-start: 1rem; margin-block-start: 1rem; border-block-start: 1px solid var(--line, #334155); }
+.campaign h3 { margin: 0; font-size: 1rem; }
+.campaignActions { display:flex; flex-wrap:wrap; gap:.5rem; margin-block:.7rem; align-items:center; }
+.campaignWeeks { display:grid; gap:.4rem; }
+.campaignWeeks details { border:1px solid var(--line, #334155); padding:.6rem .8rem; border-radius:.6rem; min-inline-size:0; }
+.campaignWeeks label span { overflow-wrap:anywhere; }
+.campaignWeeks ul { list-style:none; padding-inline-start:0; margin-block-end:0; }
+.campaignWeeks li + li { margin-block-start:.7rem; }
+.campaignWeeks select { max-inline-size:100%; }

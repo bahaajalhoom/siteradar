@@ -27,7 +27,7 @@ it("limits old files to exact unambiguous saved same-site findings",()=>{
   expect(readRepairPlan(JSON.stringify({...file,tasks:[{...task,verificationUrls:["https://other.test/"]}]}),scope,[entry])).toMatchObject({state:"ready",skipped:1});
 });
 const page:AuditPage={url:home,status:200,title:"Old title",description:"",h1:["Heading"],canonical:home,words:1,issues:0,indexable:true,rendered:false,schema:["Product","Offer"]};
-const older={id:"before",projectId:"project",url:home,status:"completed",createdAt:"2026-12-06T00:00:00Z",
+const older={id:"before",name:"Earlier test audit",projectId:"project",url:home,status:"completed",createdAt:"2026-12-06T00:00:00Z",
   config:{url:home,country:"US",language:"en",device:"Desktop",maxPages:5,keywords:[],authorized:true},
   pages:[page,{...page,url:home+"old-only"}],findings:[],score:null,scores:[],events:[]} satisfies Audit;
 const present={...older,id:"current",createdAt:scope.measuredAt,pages:[{...page,title:"New title",schema:["Offer","Product"]},{...page,url:home+"new-only"}]};
